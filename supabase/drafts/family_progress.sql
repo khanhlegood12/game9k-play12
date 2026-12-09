@@ -111,9 +111,9 @@ grant select on public.game9k_progress_catalog, public.game9k_progress_catalog_s
 grant select on public.game9k_progress_profiles, public.game9k_play_starts, public.game9k_family_links, public.game9k_family_recommendations, public.game9k_family_suppressed_games to authenticated;
 create policy progress_own on public.game9k_progress_profiles for select to authenticated using (user_id = auth.uid());
 create policy links_participant on public.game9k_family_links for select to authenticated using (parent_id = auth.uid() or player_id = auth.uid());
-create policy starts_owner_or_parent on public.game9k_play_starts for select to authenticated using (
-  play_date >= (now() at time zone 'UTC')::date - 90 and
-  (user_id = auth.uid() or exists (select 1 from public.game9k_family_links l where l.player_id = game9k_play_starts.user_id and l.parent_id = auth.uid() and l.activity_sharing_enabled))
+-- Parents must use the bounded activity RPC, not raw rows with precise timestamps.
+create policy starts_owner_only on public.game9k_play_starts for select to authenticated using (
+  play_date >= (now() at time zone 'UTC')::date - 90 and user_id = auth.uid()
 );
 create policy suppressed_own on public.game9k_family_suppressed_games for select to authenticated using (player_id=auth.uid());
 create policy recommendations_participant on public.game9k_family_recommendations for select to authenticated using (
