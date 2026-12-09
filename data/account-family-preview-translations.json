@@ -1,0 +1,14 @@
+{
+ "vi":{"title":"Gia đình · xem thử","description":"Xem mô phỏng lời mời hai phía, gợi ý game và điểm tham gia. Chưa có liên kết gia đình, lời mời hay tiến độ thật; đăng nhập không kích hoạt các tính năng này.","link":"Mở bản xem thử gia đình"},
+ "en":{"title":"Family · preview","description":"Explore simulated two-way invitations, game suggestions and participation points. There are no real family links, invitations or progress yet; signing in does not enable them.","link":"Open family preview"},
+ "zh":{"title":"家庭 · 预览","description":"体验模拟的双向邀请、游戏推荐和参与积分。目前没有真实的家庭关联、邀请或进度；登录不会启用这些功能。","link":"打开家庭预览"},
+ "es":{"title":"Familia · vista previa","description":"Explora invitaciones simuladas en ambas direcciones, sugerencias de juegos y puntos de participación. Aún no hay vínculos familiares, invitaciones ni progreso reales; iniciar sesión no los activa.","link":"Abrir vista previa familiar"},
+ "hi":{"title":"परिवार · पूर्वावलोकन","description":"दोनों ओर के नमूना निमंत्रण, गेम सुझाव और भागीदारी अंक देखें। वास्तविक पारिवारिक लिंक, निमंत्रण या प्रगति अभी उपलब्ध नहीं हैं; साइन इन करने से वे सक्रिय नहीं होते।","link":"परिवार का पूर्वावलोकन खोलें"},
+ "ar":{"title":"العائلة · معاينة","description":"استكشف دعوات تجريبية من الطرفين واقتراحات الألعاب ونقاط المشاركة. لا توجد روابط عائلية أو دعوات أو تقدم حقيقي بعد؛ تسجيل الدخول لا يفعّلها.","link":"فتح معاينة العائلة"},
+ "fr":{"title":"Famille · aperçu","description":"Découvrez les invitations fictives dans les deux sens, les suggestions de jeux et les points de participation. Aucun lien familial, invitation ou progrès réel n’est encore disponible ; la connexion ne les active pas.","link":"Ouvrir l’aperçu familial"},
+ "pt":{"title":"Família · prévia","description":"Explore convites simulados nos dois sentidos, sugestões de jogos e pontos de participação. Ainda não há vínculos familiares, convites ou progresso reais; entrar não ativa essas funções.","link":"Abrir prévia da família"},
+ "ru":{"title":"Семья · просмотр","description":"Посмотрите пробные приглашения в обе стороны, рекомендации игр и очки участия. Настоящих семейных связей, приглашений и прогресса пока нет; вход их не включает.","link":"Открыть семейный просмотр"},
+ "ja":{"title":"家族 · プレビュー","description":"双方向のサンプル招待、ゲームのおすすめ、参加ポイントを試せます。実際の家族連携、招待、進捗はまだ利用できず、ログインしても有効になりません。","link":"家族プレビューを開く"},
+ "ko":{"title":"가족 · 미리보기","description":"양방향 예시 초대, 게임 추천 및 참여 점수를 살펴보세요. 실제 가족 연결, 초대, 진행 상황은 아직 없으며 로그인해도 활성화되지 않습니다.","link":"가족 미리보기 열기"},
+ "it":{"title":"Famiglia · anteprima","description":"Esplora inviti simulati in entrambe le direzioni, suggerimenti di giochi e punti di partecipazione. Collegamenti familiari, inviti e progressi reali non sono ancora disponibili; l’accesso non li attiva.","link":"Apri l’anteprima famiglia"}
+}
