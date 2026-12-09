@@ -1,0 +1,14 @@
+{
+ "vi":["Tìm theo email liên hệ","Không có đăng ký phù hợp với bộ lọc."],
+ "en":["Search contact email","No registrations match the filters."],
+ "zh":["搜索联系邮箱","没有符合筛选条件的登记。"],
+ "es":["Buscar por correo de contacto","Ningún registro coincide con los filtros."],
+ "hi":["संपर्क ईमेल से खोजें","फ़िल्टर से मेल खाने वाला कोई पंजीकरण नहीं है।"],
+ "ar":["البحث ببريد التواصل","لا توجد تسجيلات تطابق عوامل التصفية."],
+ "fr":["Rechercher par e-mail de contact","Aucune inscription ne correspond aux filtres."],
+ "pt":["Buscar pelo e-mail de contato","Nenhum registro corresponde aos filtros."],
+ "ru":["Поиск по контактной почте","Нет регистраций, соответствующих фильтрам."],
+ "ja":["連絡先メールを検索","条件に一致する登録はありません。"],
+ "ko":["연락 이메일 검색","필터와 일치하는 등록이 없습니다."],
+ "it":["Cerca per e-mail di contatto","Nessuna registrazione corrisponde ai filtri."]
+}
