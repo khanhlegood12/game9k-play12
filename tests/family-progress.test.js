@@ -344,7 +344,7 @@ test('consent versions reject stale confirmations and persist only a minimal mar
   await assert.rejects(db.query("select public.game9k_enable_progress(true,'Sample',$1,$2)",[child,enabled.consent_version]),/Consent changed/);
   assert.equal((await db.query('select * from public.game9k_progress_profiles')).rows.length,0);
   await db.exec('reset role');let marker=(await db.query('select * from public.game9k_progress_consent_versions where user_id=$1',[child])).rows;
-  assert.equal(marker.length,1);assert.deepEqual(Object.keys(marker[0]).sort(),['consent_version','user_id']);
+  assert.equal(marker.length,1);assert.deepEqual(Object.keys(marker[0]).sort(),['consent_version','invite_window_count','invite_window_started_at','user_id']);
   await db.query('delete from auth.users where id=$1',[child]);
   assert.equal((await db.query('select * from public.game9k_progress_consent_versions where user_id=$1',[child])).rows.length,0);
  }finally {await db.close();}
