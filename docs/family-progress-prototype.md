@@ -1,6 +1,6 @@
 # Family progress: prototype and release gates
 
-Status: **database prototype only; not migrated, deployed, or available to users.**
+Status: **real family functionality is a database prototype only; not migrated, deployed, or available to users.** A publicly linked `/family/` screen provides a clearly labeled, in-memory fictional preview, not real family accounts or progress.
 The SQL is deliberately in `supabase/drafts/`, not the migration directory. Do not
 apply it to a live project without the design, privacy and security work below.
 
@@ -75,9 +75,10 @@ apply it to a live project without the design, privacy and security work below.
 
 ## Local visual demo
 
-`FAMILY_PROGRESS_DEMO=1 npm run dev`, then open `/family-demo/`. The route is
-unavailable in production builds even with the flag set. It is not linked from
-navigation. All points, activities, connections and suggestions are in-memory
+`FAMILY_PROGRESS_DEMO=1 npm run dev`, then open `/family-demo/`. This development route is
+unavailable in production builds even with the flag set. The separate `/family/`
+route links the same sample-only UI from the footer and makes its limitations
+and the separate account page explicit. It does not enable the real feature. All points, activities, connections and suggestions are in-memory
 examples; no login, game launch, invitation, database call or storage of family
 information occurs. Switching between the player and parent views is simulated.
 The demo is translated into 12 languages and is not an implementation of consent.

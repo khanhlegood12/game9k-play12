@@ -85,3 +85,4 @@
 .family-demo-role legend { font-weight: 700; padding: 0 4px; }
 .family-demo-role label { display: inline-flex; align-items: center; gap: 8px; }
 .family-demo-role input { accent-color: var(--accent); }
+.family-demo-banner a { display: inline-block; margin-top: 4px; color: var(--ink-alert); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }

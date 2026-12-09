@@ -3,13 +3,14 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import SiteHeader from '../components/site-header';
 import { useLanguage } from '../components/language';
 import translations from '../../data/family-demo-translations.json';
+import publicPreviewText from '../../data/family-public-preview-translations.json';
 import { familyDemoReducer, initialFamilyDemoState, normalizeSampleNickname } from '../../lib/family-demo-state';
 import { getSampleMilestoneProgress } from '../../lib/family-demo-milestones';
 import { SAMPLE_GAMES as samples } from '../../lib/family-demo-plays';
 import './family-demo.css';
 
 // Examples only. No data is sent, read or retained outside React state.
-export default function FamilyDemo() {
+export default function FamilyDemo({ publicPreview = false }) {
   const { lang } = useLanguage();
   const t = translations[lang];
   const [role, setRole] = useState('player');
@@ -104,7 +105,7 @@ export default function FamilyDemo() {
   const formatPoints = value => new Intl.NumberFormat(lang).format(value);
   return <main className="family-demo">
     <SiteHeader />
-    <div className="family-demo-banner" role="note"><strong>{t[0]}</strong><p>{t[1]}</p></div>
+    <div className="family-demo-banner" role="note"><strong>{t[0]}</strong><p>{t[1]}</p>{publicPreview && <><p>{publicPreviewText[lang].note}</p><p>{publicPreviewText[lang].accountNote}</p><a href="/account/">{publicPreviewText[lang].account}</a></>}</div>
     <header className="family-demo-heading"><div><p className="family-demo-kicker">GAME9K</p><h1>{t[2]}</h1><p>{t[3]}</p></div><div className="family-demo-role" role="group" aria-label={`${t[4]} / ${t[5]}`}><button type="button" aria-pressed={role === 'player'} onClick={() => changeRole('player')}>{t[4]}</button><button type="button" aria-pressed={role === 'parent'} onClick={() => changeRole('parent')}>{t[5]}</button></div></header>
     {!progressEnabled ? <section className="family-demo-card family-demo-invite"><h2 ref={progressHeading} tabIndex={-1}>{t[102]}</h2><p>{t[103]}</p>{role === 'player' && <><label><input type="checkbox" checked={ageConfirmed} onChange={e=>setAgeConfirmed(e.target.checked)} /><span>{t[104]}</span></label><button type="button" className="family-demo-action" disabled={!ageConfirmed} onClick={() => {dispatch({type:'enable-progress',role,confirmed:true,ageConfirmed,expectedRevision:consentRevision});setAgeConfirmed(false);}}>{t[105]}</button></>}</section> : <div className="family-demo-layout">
       <div className="family-demo-primary">
