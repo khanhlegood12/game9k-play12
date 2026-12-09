@@ -1348,3 +1348,16 @@ The experimental activity reader and invitation preview view now each capture th
 ### Bounded Next.js request-body waits
 
 The four Studio/Admin Next.js JSON readers also stop locally after 10 seconds or when the request signal aborts, cancel the body stream and return a generic invalid-request response before any Supabase or GitHub call. This is a total body-read bound rather than the per-chunk idle timeout described in [Undici's client options](https://github.com/nodejs/undici/blob/abf04ed5faa7112697ca79e6fe88f0b40a9d99bb/docs/docs/api/Client.md). Mock-stream tests cover stalls and aborts; actual disconnect propagation depends on the runtime. The timer does not cover headers, upstream platform buffering, event-loop starvation, downstream calls, rate limits or any write already dispatched. The Edge functions have separate readers and are not changed.
+
+### Parent activity access boundary (draft only)
+
+Raw play-start rows contain a precise creation timestamp and are now restricted
+by RLS to the owner. A linked parent must use `game9k_read_family_activity`,
+which checks the link, sharing state, expected account and epoch, and returns
+at most eight recent game/date pairs without timestamps. This closes a bypass of
+that bounded view, not a general security audit: owners can still read their own
+raw rows and a parent who also records their own starts can read those. SQL
+snapshot isolation also cannot retract a read already in flight when sharing is
+paused. See PostgREST's explanation of database authorization and RLS:
+https://github.com/PostgREST/postgrest/blob/62ad97665eac8f306826a6474774dc0b2402b2a2/docs/explanations/db_authz.rst.
+The draft remains undeployed; all release gates above still apply.
