@@ -86,3 +86,8 @@
 .family-demo-role label { display: inline-flex; align-items: center; gap: 8px; }
 .family-demo-role input { accent-color: var(--accent); }
 .family-demo-banner a { display: inline-block; margin-top: 4px; color: var(--ink-alert); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.family-demo-guide { margin-bottom: 20px; }
+.family-demo-guide h2 { margin: 0 0 14px; }
+.family-demo-guide ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding-inline-start: 24px; color: var(--ink-muted); line-height: 1.6; }
+.family-demo-guide a { color: var(--accent); font-weight: 700; text-underline-offset: 4px; }
+@media (max-width: 720px) { .family-demo-guide ol { grid-template-columns: 1fr; gap: 10px; } }
