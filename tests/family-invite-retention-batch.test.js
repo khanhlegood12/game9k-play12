@@ -8,6 +8,7 @@ test('invite expiry purge is service-only, bounded, transactional and retains un
  const db=new PGlite();try{
   await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);
   await db.exec(fs.readFileSync('supabase/drafts/family_progress.sql','utf8'));await db.query('insert into auth.users values($1),($2)',[creator,recipient]);
+  await db.query("insert into public.game9k_progress_consent_versions(user_id) values($1),($2)",[creator,recipient]);
   await db.query("insert into public.game9k_progress_profiles(user_id,nickname) values($1,'Creator'),($2,'Recipient')",[creator,recipient]);
   await db.query("insert into public.game9k_family_invites(creator_id,creator_role,code_hash,expires_at,used_at) select $1,'player','hash'||i,clock_timestamp() + (i||' hour')::interval,case when i=1 then clock_timestamp() else null end from generate_series(-4,1) i",[creator]);
   await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[creator]);

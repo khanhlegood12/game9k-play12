@@ -43,9 +43,10 @@ apply it to a live project without the design, privacy and security work below.
   links and associated recommendations. The
   player's suppressions are deleted when that player disables progress, not
   when an individual link is removed, so an unwanted suggestion cannot be
-  immediately resent by relinking. The draft retains a minimal user-ID and random
-  consent-version marker after opt-out to invalidate stale requests. It contains
-  no game, nickname or family data and is deleted when the account is deleted.
+  immediately resent by relinking. The draft retains a user-ID, random
+  consent-version marker, and invitation issuance quota metadata after opt-out.
+  The quota reveals that invitations were issued, but contains no codes, recipients,
+  game activity, nickname or relationship. It is deleted when the account is deleted.
   This is still personal data and requires a lawful-basis, disclosure and retention
   review before deployment. No public leaderboard, screen capture, keystroke or in-game telemetry is intended.
 
@@ -1361,3 +1362,22 @@ snapshot isolation also cannot retract a read already in flight when sharing is
 paused. See PostgREST's explanation of database authorization and RLS:
 https://github.com/PostgREST/postgrest/blob/62ad97665eac8f306826a6474774dc0b2402b2a2/docs/explanations/db_authz.rst.
 The draft remains undeployed; all release gates above still apply.
+
+### Invitation issuance quota (draft only)
+
+In addition to five outstanding codes, the draft now permits at most ten
+successful invitation issuances per account in a fixed one-hour window starting
+at the first issuance. Cancellation, use, and opt-out/re-enable do not reset the
+quota. The private consent marker holds a count and window start until account
+deletion, including after the window expires unless issuance resets it. This is
+personal data requiring disclosure and retention review. Marker and profile
+locks are acquired in the same order as opt-out; a rolled-back transaction does
+not consume quota. A fixed window permits bursts on either side of a boundary.
+
+This is not a general rate limiter: failed requests, preview/accept, account
+creation, distributed accounts and network-level abuse remain unbounded. Other
+release gates and independent concurrency/security review still apply. Supabase
+Auth's [burst limiter](https://github.com/supabase/auth/blob/825170ff1a020491467a94d1d7d22f62080b3f6d/internal/ratelimit/burst.go)
+uses a token bucket; this simpler database window intentionally behaves
+differently and is limited to successful issuance. The limits are provisional,
+not product or legal policy. Tests run against isolated PGlite, not production.

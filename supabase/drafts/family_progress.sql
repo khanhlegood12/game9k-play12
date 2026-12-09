@@ -15,12 +15,16 @@ create table public.game9k_progress_profiles (
   nickname text not null check (char_length(nickname) between 1 and 40 and nickname = btrim(nickname) and nickname !~ '[[:cntrl:]]' and translate(nickname,chr(1564) || chr(8206) || chr(8207) || chr(8232) || chr(8233) || chr(8234) || chr(8235) || chr(8236) || chr(8237) || chr(8238) || chr(8294) || chr(8295) || chr(8296) || chr(8297),'') = nickname),
   participation_points bigint not null default 0 check (participation_points >= 0)
 );
--- Minimal revocation marker retained after opt-out until account deletion. It
--- contains no game activity, nickname or family relationship. Privacy and
--- retention review is required before a migration or collection of real data.
+-- Revocation marker and invitation issuance quota retained after opt-out until
+-- account deletion. Quota metadata reveals that invitations were issued, but
+-- stores no codes, recipients, game activity, nickname or family relationship.
+-- Privacy and retention review is required before collection of real data.
 create table public.game9k_progress_consent_versions (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  consent_version uuid not null default gen_random_uuid()
+  consent_version uuid not null default gen_random_uuid(),
+  invite_window_started_at timestamptz,
+  invite_window_count integer not null default 0 check (invite_window_count between 0 and 10),
+  check ((invite_window_started_at is null) = (invite_window_count = 0))
 );
 -- A trusted operator must synchronize this registry from the published catalog.
 -- Clients cannot add games. A registry match is not proof of a real game start.
@@ -227,15 +231,25 @@ begin
  return wrote > 0;
 end $$;
 create function public.game9k_create_family_invite(p_role text, p_confirm_sharing boolean, p_expected_user_id uuid, p_progress_epoch uuid, p_invitation_version uuid) returns text language plpgsql security definer set search_path = '' as $$
-declare uid uuid := auth.uid(); code text; issued_at timestamptz;
+declare uid uuid := auth.uid(); code text; issued_at timestamptz; window_start timestamptz; window_count integer;
 begin
  if uid is null or p_expected_user_id is distinct from uid or p_progress_epoch is null or p_role is null or p_role not in ('parent','player') or p_confirm_sharing is distinct from true then raise exception 'Invalid request'; end if;
+ -- Match opt-out's marker-then-profile lock order; quota survives opt-out.
+ select invite_window_started_at,invite_window_count into window_start,window_count
+ from public.game9k_progress_consent_versions where user_id=uid for update;
+ if not found then raise exception 'Progress not enabled or changed'; end if;
  perform 1 from public.game9k_progress_profiles where user_id=uid and progress_epoch=p_progress_epoch for update;
  if not found then raise exception 'Progress not enabled or changed'; end if;
  if p_invitation_version is null or not exists(select 1 from public.game9k_progress_profiles where user_id=uid and invitation_version=p_invitation_version) then raise exception 'Invitations changed'; end if;
  issued_at := clock_timestamp();
  delete from public.game9k_family_invites where creator_id=uid and (expires_at <= issued_at or used_at is not null);
  if (select count(*) from public.game9k_family_invites where creator_id=uid and used_at is null and expires_at > issued_at) >= 5 then raise exception 'Too many invitations'; end if;
+ -- Fixed one-hour window from first issuance; failed transactions consume no quota.
+ if window_start is null or issued_at >= window_start + interval '1 hour' then
+  window_start := issued_at; window_count := 0;
+ end if;
+ if window_count >= 10 then raise exception 'Invitation issuance limit'; end if;
+ update public.game9k_progress_consent_versions set invite_window_started_at=window_start, invite_window_count=window_count+1 where user_id=uid;
  code := replace(gen_random_uuid()::text,'-','') || replace(gen_random_uuid()::text,'-','');
  insert into public.game9k_family_invites(creator_id, creator_role, code_hash, created_at, expires_at) values (uid,p_role,encode(sha256(convert_to(code,'UTF8')),'hex'),issued_at,issued_at + interval '24 hours');
  update public.game9k_progress_profiles set invitation_version=gen_random_uuid() where user_id=uid;
