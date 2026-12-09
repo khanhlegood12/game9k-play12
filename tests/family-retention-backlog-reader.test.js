@@ -3,14 +3,14 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {readFamilyRetentionBacklog}=require('../lib/family-retention-backlog');
 const sig=()=>new AbortController().signal;
-const good={cutoff_at:'2025-03-01T00:30:00.123456Z',history_before:'2024-12-01',history_at_least:3,history_capped:false,invitations_at_least:1000,invitations_capped:true,unlink_challenges_at_least:4,unlink_challenges_capped:false};
+const good={cutoff_at:'2025-03-01T00:30:00.123456Z',history_before:'2024-12-01',history_at_least:3,history_capped:false,invitations_at_least:1000,invitations_capped:true,unlink_challenges_at_least:4,unlink_challenges_capped:false,invite_quotas_at_least:2,invite_quotas_capped:false};
 test('validates exact aggregate fields and only returns a point-in-time observation',async()=>{
  let called;const client={rpc:(name,args)=>{called={name,args};return {abortSignal:async()=>({data:good,error:null})}}};
  const result=await readFamilyRetentionBacklog({client,signal:sig()});assert.deepEqual(called,{name:'game9k_retention_backlog',args:{}});
- assert.deepEqual(result,{status:'observed',cutoffAt:good.cutoff_at,historyBefore:good.history_before,historyAtLeast:3,historyCapped:false,invitationsAtLeast:1000,invitationsCapped:true,unlinkChallengesAtLeast:4,unlinkChallengesCapped:false});assert.ok(Object.isFrozen(result));
+ assert.deepEqual(result,{status:'observed',cutoffAt:good.cutoff_at,historyBefore:good.history_before,historyAtLeast:3,historyCapped:false,invitationsAtLeast:1000,invitationsCapped:true,unlinkChallengesAtLeast:4,unlinkChallengesCapped:false,inviteQuotasAtLeast:2,inviteQuotasCapped:false});assert.ok(Object.isFrozen(result));
 });
 test('malformed, oversized, extra-sensitive-field and transport responses are unavailable',async()=>{
- for(const data of [null,[],{...good,history_at_least:-1},{...good,history_at_least:1001},{...good,history_at_least:'3'},{...good,history_capped:true},{...good,invitations_capped:1},{...good,unlink_challenges_at_least:1001},{...good,unlink_challenges_at_least:1,unlink_challenges_capped:true},{...good,unlink_challenges_capped:'false'},Object.fromEntries(Object.entries(good).filter(([k])=>k!=='unlink_challenges_at_least')),{...good,user:'sensitive'},{...good,cutoff_at:'invalid'},{...good,cutoff_at:'2025-02-30T00:30:00.123456Z'},{...good,history_before:'2025-01-01'}]){
+ for(const data of [{...good,invite_quotas_at_least:1001},Object.fromEntries(Object.entries(good).filter(([k])=>k!=='invite_quotas_capped')),null,[],{...good,history_at_least:-1},{...good,history_at_least:1001},{...good,history_at_least:'3'},{...good,history_capped:true},{...good,invitations_capped:1},{...good,unlink_challenges_at_least:1001},{...good,unlink_challenges_at_least:1,unlink_challenges_capped:true},{...good,unlink_challenges_capped:'false'},Object.fromEntries(Object.entries(good).filter(([k])=>k!=='unlink_challenges_at_least')),{...good,user:'sensitive'},{...good,cutoff_at:'invalid'},{...good,cutoff_at:'2025-02-30T00:30:00.123456Z'},{...good,history_before:'2025-01-01'}]){
   const client={rpc:()=>({abortSignal:async()=>({data,error:null})})};assert.deepEqual(await readFamilyRetentionBacklog({client,signal:sig()}),{status:'unavailable'});
  }
  const client={rpc:()=>({abortSignal:async()=>({data:good,error:{message:'secret'}})})};assert.deepEqual(await readFamilyRetentionBacklog({client,signal:sig()}),{status:'unavailable'});
