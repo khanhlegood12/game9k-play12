@@ -1422,3 +1422,29 @@ public logs. Overlapping jobs are not coordinated; row locks and batch caps do
 not replace a distributed scheduler lock. No credentials, real data, or live
 provider were used in tests. Production rollout remains blocked on the release
 gates above and a reviewed secure scheduler.
+
+### Read-only account status against an isolated test project
+
+`/family-account-staging` is an unlinked development-only diagnostic, not the
+public family feature. It uses the existing user-scoped Supabase client and
+`auth.getUser()` to verify the signed-in identity, then reads only that user's
+`user_id` from the draft opt-in profile under RLS. An auth event immediately
+invalidates the display; a newer refresh or unmount suppresses older results.
+Focus or an explicit button rechecks. It has no create, enable, invite, link or
+activity action; a profile does not prove age, guardianship, a relationship,
+verified play or completion. Status is a point-in-time read and events or focus
+may not be delivered immediately on every device.
+
+The server route requires `NODE_ENV=development`, a non-production Vercel
+context, `FAMILY_PROGRESS_STAGING=1`, and an exact match between
+`FAMILY_PROGRESS_STAGING_URL` and `NEXT_PUBLIC_SUPABASE_URL` for an HTTPS
+Supabase project distinct from the known production project. This configuration
+check cannot prove that a project is isolated or contains only test accounts;
+the operator must ensure both, install the draft only in a disposable test
+project, and use fictional accounts, never real children's data. Nothing is
+created or migrated by this page, and no staging deployment was performed.
+The [Supabase account example](https://github.com/supabase/supabase/blob/0b3fa1e9d511c814c6a4b5f6e27f9ef25092eeff/examples/user-management/nextjs-user-management/app/account/page.tsx)
+separates authenticated account identity from its form; this diagnostic uses
+verified `getUser()` rather than trusting auth event payloads. Mocked client and
+isolated PGlite tests are not live authentication or a security review. All
+family production release gates remain in force.
