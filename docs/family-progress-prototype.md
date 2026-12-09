@@ -1400,3 +1400,25 @@ active-window preservation and skipped locks; neither is a production audit.
 No scheduler or alerting has been installed. Metadata may persist past expiry
 until a cleanup runs or another issuance resets it. Privacy review, monitored
 scheduling, concurrency review and other release gates remain mandatory.
+
+### Retention job coordinator (not scheduled)
+
+`lib/family-retention-job.js` composes bounded batches for history, expired
+invitations, expired unlink challenges, and expired invitation quota metadata
+in that order, then reads a capped aggregate backlog. The caller must supply a
+trusted service client, configuration and cancellation signal. Unknown or
+stopped writes halt the remaining pass without retry; previously confirmed
+counts remain lower bounds. A batch limit or a zero count does not prove that
+all eligible data was removed, and the final read is a point-in-time observation
+that can become stale. An error after dispatch may still have committed.
+
+[Vercel's cron example](https://github.com/vercel/examples/blob/687afb4fba21d554e5fd93fac549555722d3d56f/solutions/cron/pages/api/cron/%5Bcron%5D.ts)
+illustrates the separation of scheduler invocation from update work. This module
+is deliberately **not** an HTTP endpoint or scheduler; the example does not
+provide the authentication, secret isolation, overlap prevention, alerting,
+monitoring, retention-policy approval or recovery required here. Aggregate
+results are sensitive operational data and must not be returned to browsers or
+public logs. Overlapping jobs are not coordinated; row locks and batch caps do
+not replace a distributed scheduler lock. No credentials, real data, or live
+provider were used in tests. Production rollout remains blocked on the release
+gates above and a reviewed secure scheduler.
