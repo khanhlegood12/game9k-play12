@@ -5,6 +5,7 @@ import { useLanguage } from '../components/language';
 import translations from '../../data/family-demo-translations.json';
 import publicPreviewText from '../../data/family-public-preview-translations.json';
 import previewSteps from '../../data/family-preview-steps-translations.json';
+import FamilyAccountLink from '../family/family-account-link';
 import { familyDemoReducer, initialFamilyDemoState, normalizeSampleNickname } from '../../lib/family-demo-state';
 import { getSampleMilestoneProgress } from '../../lib/family-demo-milestones';
 import { SAMPLE_GAMES as samples } from '../../lib/family-demo-plays';
@@ -106,7 +107,8 @@ export default function FamilyDemo({ publicPreview = false }) {
   const formatPoints = value => new Intl.NumberFormat(lang).format(value);
   return <main className="family-demo">
     <SiteHeader />
-    <div className="family-demo-banner" role="note"><strong>{t[0]}</strong><p>{t[1]}</p>{publicPreview && <><p>{publicPreviewText[lang].note}</p><p>{publicPreviewText[lang].accountNote}</p><a href="/account/">{publicPreviewText[lang].account}</a></>}</div>
+    <div className="family-demo-banner" role="note"><strong>{t[0]}</strong><p>{t[1]}</p>{publicPreview && <p>{publicPreviewText[lang].note}</p>}</div>
+    {publicPreview && <FamilyAccountLink />}
     <header className="family-demo-heading"><div><p className="family-demo-kicker">GAME9K</p><h1>{t[2]}</h1><p>{t[3]}</p></div><div className="family-demo-role" role="group" aria-label={`${t[4]} / ${t[5]}`}><button type="button" aria-pressed={role === 'player'} onClick={() => changeRole('player')}>{t[4]}</button><button type="button" aria-pressed={role === 'parent'} onClick={() => changeRole('parent')}>{t[5]}</button></div></header>
     {publicPreview && <section className="family-demo-card family-demo-guide" aria-labelledby="family-preview-guide"><h2 id="family-preview-guide">{previewSteps[lang].title}</h2><ol><li>{previewSteps[lang].invite}</li><li>{previewSteps[lang].suggest}</li><li>{previewSteps[lang].progress}</li></ol>{progressEnabled && <a href="#family-preview-connection">{previewSteps[lang].go}</a>}</section>}
     {!progressEnabled ? <section className="family-demo-card family-demo-invite"><h2 ref={progressHeading} tabIndex={-1}>{t[102]}</h2><p>{t[103]}</p>{role === 'player' && <><label><input type="checkbox" checked={ageConfirmed} onChange={e=>setAgeConfirmed(e.target.checked)} /><span>{t[104]}</span></label><button type="button" className="family-demo-action" disabled={!ageConfirmed} onClick={() => {dispatch({type:'enable-progress',role,confirmed:true,ageConfirmed,expectedRevision:consentRevision});setAgeConfirmed(false);}}>{t[105]}</button></>}</section> : <div className="family-demo-layout">

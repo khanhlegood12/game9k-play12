@@ -91,3 +91,7 @@
 .family-demo-guide ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding-inline-start: 24px; color: var(--ink-muted); line-height: 1.6; }
 .family-demo-guide a { color: var(--accent); font-weight: 700; text-underline-offset: 4px; }
 @media (max-width: 720px) { .family-demo-guide ol { grid-template-columns: 1fr; gap: 10px; } }
+.family-account-share { margin: 20px 0; }
+.family-account-share h2 { margin: 0 0 12px; }
+.family-account-share-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.family-account-share-actions a { color: var(--accent); font-weight: 700; text-underline-offset: 4px; }
