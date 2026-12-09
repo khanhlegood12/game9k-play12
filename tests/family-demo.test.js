@@ -28,7 +28,7 @@ test('family demo is development-only, opt-in, and never uses account or network
  assert.match(demo,/expectedRevision:removePrompt.revision/);
  assert.match(demo,/expectedRevision:invitationRevision/);
  assert.match(demo,/expectedRevision:nameEdit.revision/);
- assert.match(demo,/useReducer\(familyDemoReducer, initialFamilyDemoState\)/);
+ assert.match(demo,/useReducer\(familyDemoReducer, publicPreview \?/);
  assert.match(demo,/nicknames\[invitation.creator\]/);
  assert.match(demo,/removePromptHeading.current\?\.focus\(\)/);
  assert.match(demo,/aria-live="polite"/);
