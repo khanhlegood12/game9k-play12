@@ -26,6 +26,8 @@ create table public.game9k_progress_consent_versions (
   invite_window_count integer not null default 0 check (invite_window_count between 0 and 10),
   check ((invite_window_started_at is null) = (invite_window_count = 0))
 );
+-- Partial index supports bounded cleanup without scanning unused markers.
+create index game9k_invite_quota_expiry_idx on public.game9k_progress_consent_versions(invite_window_started_at,user_id) where invite_window_started_at is not null;
 -- A trusted operator must synchronize this registry from the published catalog.
 -- Clients cannot add games. A registry match is not proof of a real game start.
 create table public.game9k_progress_catalog (
@@ -642,21 +644,41 @@ begin
 end $$;
 revoke all on function public.game9k_purge_old_play_starts_batch(date,integer) from public, anon, authenticated;
 grant execute on function public.game9k_purge_old_play_starts_batch(date,integer) to service_role;
+-- Clear expired issuance metadata, never the consent marker or a live window.
+-- The marker row is locked just as issuance locks it; zero can mean locked rows.
+create function public.game9k_clear_expired_invite_quotas_batch(p_limit integer) returns integer language plpgsql security definer set search_path = '' as $$
+declare removed integer; cutoff timestamptz := clock_timestamp() - interval '1 hour';
+begin
+ if p_limit is null or p_limit < 1 or p_limit > 1000 then raise exception 'Invalid purge request'; end if;
+ with picked as (
+  select user_id from public.game9k_progress_consent_versions
+  where invite_window_started_at <= cutoff
+  order by invite_window_started_at,user_id limit p_limit for update skip locked
+ )
+ update public.game9k_progress_consent_versions c set invite_window_started_at=null,invite_window_count=0
+ from picked p where c.user_id=p.user_id;
+ get diagnostics removed = row_count;
+ return removed;
+end $$;
+revoke all on function public.game9k_clear_expired_invite_quotas_batch(integer) from public, anon, authenticated;
+grant execute on function public.game9k_clear_expired_invite_quotas_batch(integer) to service_role;
 -- An aggregate point-in-time backlog indicator for a trusted operator only.
 -- LIMIT bounds visible counts, not execution time. No rows are locked; an
 -- in-flight deletion, later commit or insertion can make results stale.
 create function public.game9k_retention_backlog() returns jsonb language plpgsql security definer set search_path = '' as $$
-declare observed timestamptz := clock_timestamp(); history_count integer; invite_count integer; challenge_count integer;
+declare observed timestamptz := clock_timestamp(); history_count integer; invite_count integer; challenge_count integer; quota_count integer;
 begin
  select (select count(*) from (select 1 from public.game9k_play_starts where play_date < (observed at time zone 'UTC')::date - 90 limit 1001) h),
         (select count(*) from (select 1 from public.game9k_family_invites where expires_at <= observed limit 1001) i),
-        (select count(*) from (select 1 from public.game9k_family_unlink_challenges where expires_at <= observed limit 1001) c)
- into history_count,invite_count,challenge_count;
+        (select count(*) from (select 1 from public.game9k_family_unlink_challenges where expires_at <= observed limit 1001) c),
+        (select count(*) from (select 1 from public.game9k_progress_consent_versions where invite_window_started_at <= observed - interval '1 hour' limit 1001) q)
+ into history_count,invite_count,challenge_count,quota_count;
  return jsonb_build_object('cutoff_at',to_char(observed at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
    'history_before',((observed at time zone 'UTC')::date - 90)::text,
    'history_at_least',least(history_count,1000),'history_capped',history_count>1000,
    'invitations_at_least',least(invite_count,1000),'invitations_capped',invite_count>1000,
-   'unlink_challenges_at_least',least(challenge_count,1000),'unlink_challenges_capped',challenge_count>1000);
+   'unlink_challenges_at_least',least(challenge_count,1000),'unlink_challenges_capped',challenge_count>1000,
+   'invite_quotas_at_least',least(quota_count,1000),'invite_quotas_capped',quota_count>1000);
 end $$;
 revoke all on function public.game9k_retention_backlog() from public, anon, authenticated;
 grant execute on function public.game9k_retention_backlog() to service_role;

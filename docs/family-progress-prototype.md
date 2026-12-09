@@ -1369,7 +1369,7 @@ In addition to five outstanding codes, the draft now permits at most ten
 successful invitation issuances per account in a fixed one-hour window starting
 at the first issuance. Cancellation, use, and opt-out/re-enable do not reset the
 quota. The private consent marker holds a count and window start until account
-deletion, including after the window expires unless issuance resets it. This is
+deletion, a new issuance resets it, or a trusted cleanup clears an expired window. This is
 personal data requiring disclosure and retention review. Marker and profile
 locks are acquired in the same order as opt-out; a rolled-back transaction does
 not consume quota. A fixed window permits bursts on either side of a boundary.
@@ -1381,3 +1381,22 @@ Auth's [burst limiter](https://github.com/supabase/auth/blob/825170ff1a020491467
 uses a token bucket; this simpler database window intentionally behaves
 differently and is limited to successful issuance. The limits are provisional,
 not product or legal policy. Tests run against isolated PGlite, not production.
+
+### Expired invitation quota metadata cleanup (draft only)
+
+The draft supplies a service-only batch RPC that clears the quota count and
+window start after expiry, without deleting or rotating the consent marker.
+The batch locks the same marker as issuance, skips locked rows and caps each
+call at 1,000; an index supports locating eligible markers. A server-only
+experimental retention pass and aggregate backlog reader now cover this fourth
+kind of cleanup. The count is a point-in-time observation, not a guarantee that
+all work is complete; zero from a batch may mean rows are locked. A timeout can
+mean a transaction committed, so no automatic retry or completion claim is made.
+
+This draws on PostgreSQL's [locking clause documentation](https://github.com/postgres/postgres/blob/7b26e7981ae4ee99c42bd1ac6dec42c53a039e5c/doc/src/sgml/ref/select.sgml),
+which warns that SKIP LOCKED gives an inconsistent view. Isolated PGlite tests
+and a temporary real PostgreSQL multi-session test exercise rollback, permissions,
+active-window preservation and skipped locks; neither is a production audit.
+No scheduler or alerting has been installed. Metadata may persist past expiry
+until a cleanup runs or another issuance resets it. Privacy review, monitored
+scheduling, concurrency review and other release gates remain mandatory.

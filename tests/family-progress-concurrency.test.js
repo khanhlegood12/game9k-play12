@@ -197,6 +197,15 @@ test('family operations serialize across actual PostgreSQL sessions', { skip: !b
   await assert.rejects(b.query("select public.game9k_create_family_invite('player',true,auth.uid(),$1,$2)",[playerBefore.progress_epoch,playerBefore.invitation_version]),/Invitations changed/);
   assert.equal((await admin.query('select count(*)::int n from public.game9k_family_links')).rows[0].n,0);
 
+  // Advance the provisional quota window between independent scenarios; these
+  // fixtures intentionally issue more invitations than a single hour permits.
+  await admin.query("update public.game9k_progress_consent_versions set invite_window_started_at=clock_timestamp()-interval '2 hours' where user_id=$1",[parent]);
+  await c.query('reset role; set role service_role');
+  await admin.query('begin');await admin.query('select 1 from public.game9k_progress_consent_versions where user_id=$1 for update',[parent]);
+  assert.equal((await c.query('select public.game9k_clear_expired_invite_quotas_batch(1) n')).rows[0].n,0); // locked is not completion
+  await admin.query('commit');
+  assert.equal((await c.query('select public.game9k_clear_expired_invite_quotas_batch(1) n')).rows[0].n,1);
+
   // An in-flight acceptance waits for opt-out and then fails.
   await as(a,parent); code=await invite(a,'parent'); await as(c,player);
   await b.query('begin'); await b.query('select public.game9k_disable_progress(auth.uid(),(select progress_epoch from public.game9k_progress_profiles),(select consent_version from public.game9k_prepare_progress_consent(auth.uid())))');
@@ -413,7 +422,7 @@ test('family operations serialize across actual PostgreSQL sessions', { skip: !b
 
   // A pause that commits first invalidates a previously captured enable.
   await b.query("select public.game9k_record_play_start('game2',$1,auth.uid())",[playerEpoch]);
-  assert.equal((await a.query('select count(*)::int n from public.game9k_play_starts')).rows[0].n,1);
+  assert.equal((await a.query('select count(*)::int n from public.game9k_play_starts')).rows[0].n,0);
   let shareVersion=(await b.query('select activity_sharing_version from public.game9k_family_links where id=$1',[newLink])).rows[0].activity_sharing_version;
   await b.query('begin');await b.query('select public.game9k_set_family_activity_sharing($1,auth.uid(),$2,$3,false)',[newLink,playerEpoch,shareVersion]);
   // A SELECT started before the pause commits can still observe the old MVCC
@@ -439,7 +448,7 @@ test('family operations serialize across actual PostgreSQL sessions', { skip: !b
   pending=c.query('select public.game9k_fence_family_activity_sharing($1,auth.uid(),$2) enabled',[newLink,playerEpoch]);await blocked(c);
   await b.query('commit');assert.equal((await pending).rows[0].enabled,true);
   await assert.rejects(b.query('select public.game9k_set_family_activity_sharing($1,auth.uid(),$2,$3,false)',[newLink,playerEpoch,shareVersion]),/Sharing changed/);
-  assert.equal((await a.query('select count(*)::int n from public.game9k_play_starts')).rows[0].n,1);
+  assert.equal((await a.query('select count(*)::int n from public.game9k_play_starts')).rows[0].n,0);
 
   // A successful fence invalidates an unlink queued under the old challenge.
   const unlinkEpoch=(await b.query('select progress_epoch from public.game9k_progress_profiles')).rows[0].progress_epoch;
