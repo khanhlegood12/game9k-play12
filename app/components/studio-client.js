@@ -7,7 +7,7 @@ import { beginGoogleSignIn } from '../../lib/google-auth';
 import { observeStudioSession } from '../../lib/studio-auth-observer';
 import { createStudioActionFence } from '../../lib/studio-action-fence';
 import { createStudioLoadScope } from '../../lib/studio-load-scope';
-import { validateFundingList, validateFundingRegistrations } from '../../lib/funding-list-integrity';
+import { validateFundingRounds, validateFundingRegistrations } from '../../lib/funding-list-integrity';
 import {validateSubmissions,validateSubmissionEvents,validatePublicationObservations} from '../../lib/submission-list-integrity';
 import { createStudioActionGate } from '../../lib/studio-action-gate';
 import { createStudioItemActionGate } from '../../lib/studio-item-action-gate';
@@ -216,7 +216,7 @@ export default function StudioClient({ mode }) {
     setIsAdmin(admin);
     if (mode === 'funding') {
       stage = 'fundingRounds';
-      const {data,error} = validateFundingList(await fetchAllPages((start,end) => client.from('game9k_funding_rounds').select('*').order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,end),500,scope.signal));
+      const {data,error} = validateFundingRounds(await fetchAllPages((start,end) => client.from('game9k_funding_rounds').select('*').order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,end),500,scope.signal));
       if (generation !== loadGeneration.current) return;
       setFundingRoundError(error ? { key: 26, detail: error.message } : null);
       if (!error) { setItems(data || []); if (admin && checkRoundFence && roundUncertainRef.current) setRoundChecked(true); if (admin && checkCloseIds.size) updateCloseFences(map=>{for (const [id,w] of map) if(checkCloseIds.has(id)) map.set(id,{...w,checked:data.some(item=>item.id===id && item.status==='open')}); return map;}); }
