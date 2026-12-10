@@ -185,3 +185,25 @@ Studio can search its loaded Funding proposals by game, Studio or version before
 Studio may filter its locally loaded Funding proposals by pending, approved or rejected status as well as search, before eight-item pagination. The default is all statuses; duplicate checks and session warnings still consider the full validated list, not only visible cards.
 For an uncertain Studio Funding submission, a successful proposal refresh shows the count of exact owner/game/version matches across all statuses, including rejected proposals. The count is a point-in-time observation, not proof of the uncertain request's outcome; failed or in-progress reads clear it. Comparison trims ASCII spaces as the server's btrim does, without claiming database collation equivalence.
 The Funding submission RPC returns a PostgreSQL UUID. An empty, non-UUID or non-string success response is treated as an uncertain outcome, preserving the draft and requiring refresh plus explicit acknowledgement; malformed responses do not prove rollback or trigger an automatic retry. This tightens the string-only response check in the pinned game9k-play proposal flow.
+
+## Checklist tự kiểm tra trước khi gửi
+
+Studio có checklist tùy chọn về khả năng truy cập URL, thiết bị, lưu tiến trình,
+quyền nội dung và tính ổn định của liên kết. Tham khảo các nguyên tắc kiểm thử
+trong [Poki requirements](https://developers.poki.com/guide/requirements-quality),
+nhưng không yêu cầu SDK hoặc quảng cáo Poki. Đây là hướng dẫn tự kiểm tra, không
+phải kiểm định tự động, điều kiện bắt buộc, xác minh an toàn hay bằng chứng quyền
+sở hữu. Form vẫn gửi URL thay vì tải lên build; URL và nội dung có thể công khai
+khi được đưa vào PR. Không thay đổi RLS hoặc quy trình xuất bản.
+
+Đối chiếu thêm [studio-client.js của game9k-play tại b1b0a2b](https://github.com/khanhlegood11/game9k-play/blob/b1b0a2b6b528a8920b42f03840d63a0bc52032f8/app/components/studio-client.js): nguồn tham khảo cũng kiểm tra cú pháp URL và gửi liên kết qua bảng submission, không phải bằng chứng có upload build hoặc quét an toàn. Checklist có bản dịch cho 12 ngôn ngữ của ứng dụng; không thay đổi điều kiện kiểm tra hay xử lý form.
+
+Gợi ý định dạng URL được hiển thị trước khi gửi và liên kết với cả hai trường
+URL qua `aria-describedby`; khi trường lỗi, mô tả gồm cả gợi ý và thông báo lỗi.
+Quy tắc không đổi: kiểm tra cú pháp không xác minh đích, quyền sở hữu hay nội
+dung. Cách kiểm tra trước insert được đối chiếu với
+[studio-client.js của game9k-play](https://github.com/khanhlegood11/game9k-play/blob/b1b0a2b6b528a8920b42f03840d63a0bc52032f8/app/components/studio-client.js).
+Kiểm thử Chromium cục bộ với Supabase giả lập đã kiểm tra checklist mở/đóng,
+liên kết mô tả hướng dẫn và lỗi, giữ bản nháp khi URL không hợp lệ, không gửi
+cho tới khi sửa và bấm gửi. Đây không phải kiểm thử đăng nhập hay ghi dữ liệu
+thật trên production.

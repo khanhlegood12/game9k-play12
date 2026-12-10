@@ -58,6 +58,8 @@ Run locally with Node.js 20 or later: `node --test tests/catalog-maintenance.tes
 There are two independent frontends in this repository:
 
 - **Vercel:** the Next.js App Router application in `app/`. Use the Next.js framework preset, repository root, and the default `npm run build` command. Run `npm ci && npm run dev` locally. The prebuild/predev script derives `data/games.json` from the `listaGiochi` array in `index.html`, so the Next.js catalog currently contains the same 467 homepage entries, not the full catalog under `src/`. Game assets and iframe content remain hosted by their providers. The Next.js version provides its own grid, search, categories, pagination, recent games and player; it does not reproduce every feature or category page of the original WordPress site.
+
+Vercel deployment policy and release preparation are described in [Vercel deployment policy](docs/vercel-deployment-policy.md). The Git policy only takes effect when the relevant revision is recognized by Vercel.
 - **GitHub Pages:** `.github/workflows/pages.yml` publishes the standalone `index.html`, `languages.js`, and `motore-playcombo-v4.js` from `main` using GitHub Actions. Set Pages source to **GitHub Actions** in repository settings. The static homepage category selector and category rows filter the homepage catalog locally, as in the Next.js frontend. The workflow runs after changes reach `main` or via manual dispatch.
 
 The two interfaces are maintained separately. When changing the game list, update `index.html` and rebuild the Next.js application; translations for the Next.js interface are in `data/translations.json`, while the static interface uses `languages.js`.

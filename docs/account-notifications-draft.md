@@ -1,0 +1,70 @@
+# Personal notifications: isolated database draft
+
+`supabase/drafts/account_notifications.sql` is an experiment, not a migration,
+not deployed and not connected to the account page. The page correctly says
+notifications are unavailable. The pinned `game9k-play` source tree at
+`b1b0a2b6b528a8920b42f03840d63a0bc52032f8` had no notification-specific component
+found by filename; its Studio history is a separate feature, not an inbox. Do
+not infer a notification implementation from it.
+
+The draft gives authenticated recipients read access to their own selected
+columns via RLS and no client insert, update or delete permissions. One
+security-definer function marks an owned ID read, preserving the first read time;
+missing and unowned IDs both return false. Deleting an auth user cascades the
+associated notification rows. In-memory tests cover role/recipient isolation,
+forgery attempts, cross-user marking and deletion. These are not production E2E.
+
+Before release, design and review the trusted event producers, authorization and
+sanitization of content, deduplication, retention and deletion, abuse limits,
+read consistency and pagination, privacy and audit requirements. Limit what
+producers place in messages; read/unread is not proof of delivery or viewing.
+Account deletion does not guarantee physical erasure from WAL or backups. Review
+all grants and service-role behavior, reconcile migration history and test with
+real roles in an approved environment. Do not apply this draft or imply working
+notifications until those gates and UI integration are complete. No Supabase
+upgrade or paid staging branch is assumed.
+
+An experimental invoker-rights list RPC returns up to eight items, ordered by
+`created_at, id` descending, with a paired keyset cursor and an unread filter.
+It relies on the caller's column grants and RLS, not a supplied owner ID. Cursor
+pagination avoids offset shifts but is not a snapshot: new rows before the
+cursor and changes to read state may require a refresh, and a full page does not
+prove a next page exists. Reset the cursor when changing the filter. This RPC's
+page bound is not an anti-exfiltration or rate limit: authenticated recipients
+also have direct SELECT on their allowed columns. Validate behavior under real
+PostgREST, concurrent changes and equal timestamps before any rollout.
+
+The [reference Studio directory migration](https://github.com/khanhlegood11/game9k-play/blob/b1b0a2b6b528a8920b42f03840d63a0bc52032f8/supabase/migrations/20261212000000_studio_directory.sql)
+informed restricting public columns and paging considerations; its Studio
+schema and offset paging are different and are not a notification inbox.
+
+The draft now also has an experimental service-role-only producer using a
+recipient/event UUID unique key. Exact retries return the original ID; changed
+content with the same key fails instead of overwriting. Different recipients can
+receive the same event key. This is not an event source: no existing moderation
+or publication operation calls it, and no frontend can claim a notification was
+sent. The trusted caller must authorize recipients, choose stable event IDs and
+minimize content. Service credentials must never reach browsers. Deleting a
+notification removes its event key so a delayed retry may recreate it; retention,
+tombstones and concurrent deletion policy remain unresolved. Disposable PostgreSQL tests cover same-key concurrent identical and conflicting
+requests and a rollback followed by a waiting request. They do not establish
+safety of real service-role access, concurrent deletion or every isolation level.
+
+For a future client, preserve the exact timestamp string returned by PostgREST
+when reusing a keyset cursor. JavaScript `Date` rounds to milliseconds and can
+skip rows with different PostgreSQL microseconds. A disposable PostgreSQL test
+uses JSON timestamp strings and equal-timestamp IDs to check ordering; a real
+PostgREST integration and client-side handling are still untested.
+
+A disposable PostgreSQL test also exercises two concurrent mark-read calls on
+one row, verifies the first read timestamp is retained, and checks a different
+JWT subject cannot mark that row. This does not test every account-deletion or
+transaction-isolation race, or actual Supabase JWT/role behavior.
+
+`lib/account-notification-page.js` is an isolated future-client validator, not
+wired to the UI. It rejects oversized or malformed pages, duplicate UUIDs and
+read rows in an unread-only response, and preserves raw cursor timestamps. This
+cannot establish row ownership (the RPC does not return recipient IDs), ordering,
+completeness or a consistent snapshot; RLS remains the privacy boundary. The
+validator's timestamp syntax is a compatibility assumption that must be checked
+against actual PostgREST output before integration.

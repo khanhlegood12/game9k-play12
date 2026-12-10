@@ -1,0 +1,14 @@
+{
+ "vi":"URL phải bắt đầu bằng https://; không chứa khoảng trắng, tên đăng nhập hoặc mật khẩu.",
+ "en":"URLs must start with https:// and contain no spaces, username or password.",
+ "zh":"网址必须以 https:// 开头，且不能包含空格、用户名或密码。",
+ "es":"Las URL deben comenzar por https:// y no contener espacios, usuario ni contraseña.",
+ "hi":"URL https:// से शुरू होने चाहिए और उनमें रिक्त स्थान, उपयोगकर्ता नाम या पासवर्ड नहीं होना चाहिए।",
+ "ar":"يجب أن يبدأ الرابط بـ https:// وألا يحتوي على مسافات أو اسم مستخدم أو كلمة مرور.",
+ "fr":"Les URL doivent commencer par https:// et ne contenir ni espace, ni nom d’utilisateur, ni mot de passe.",
+ "pt":"Os URLs devem começar com https:// e não conter espaços, nome de usuário ou senha.",
+ "ru":"Адреса должны начинаться с https:// и не содержать пробелов, имени пользователя или пароля.",
+ "ja":"URLは https:// で始まり、空白、ユーザー名、パスワードを含めないでください。",
+ "ko":"URL은 https://로 시작해야 하며 공백, 사용자 이름 또는 비밀번호를 포함할 수 없습니다.",
+ "it":"Gli URL devono iniziare con https:// e non contenere spazi, nome utente o password."
+}

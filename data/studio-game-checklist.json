@@ -1,0 +1,134 @@
+{
+  "vi": {
+    "title": "Kiểm tra trước khi gửi",
+    "note": "Checklist tự kiểm tra; Game9K chưa tự động xác minh các mục này và gửi biểu mẫu không tải tệp game lên.",
+    "items": [
+      "Mở URL game và ảnh HTTPS trong cửa sổ riêng tư; bảo đảm người duyệt có thể truy cập.",
+      "Thử tải, điều khiển và bố cục trên máy tính và điện thoại; kiểm tra khi đổi kích thước màn hình.",
+      "Kiểm tra hành vi lưu tiến trình và lỗi khi trình duyệt chặn lưu trữ.",
+      "Chỉ gửi nội dung bạn có quyền sử dụng. URL và nội dung bài gửi có thể xuất hiện trong repository công khai.",
+      "Giữ liên kết ổn định trong quá trình duyệt; HTTPS không chứng minh trang an toàn hoặc thuộc quyền sở hữu của bạn."
+    ]
+  },
+  "en": {
+    "title": "Before submitting",
+    "note": "Self-check only; Game9K does not automatically verify these items, and submitting the form does not upload game files.",
+    "items": [
+      "Open the HTTPS game and image URLs in a private window; make sure reviewers can access them.",
+      "Test loading, controls and layout on desktop and mobile, including resizing.",
+      "Check saved progress and behavior when browser storage is blocked.",
+      "Submit only content you have rights to use. URLs and submission content may appear in the public repository.",
+      "Keep links stable during review; HTTPS does not prove a site is safe or belongs to you."
+    ]
+  },
+  "zh": {
+    "title": "提交前检查",
+    "note": "仅供自查；Game9K 不会自动验证这些项目，提交表单不会上传游戏文件。",
+    "items": [
+      "在隐私窗口打开游戏和图片的 HTTPS 链接，确保审核人员可以访问。",
+      "在电脑和手机上测试加载、控制及布局，包括调整窗口大小。",
+      "检查进度保存及浏览器存储被阻止时的行为。",
+      "只提交有权使用的内容。链接和提交内容可能出现在公开代码库中。",
+      "审核期间保持链接稳定；HTTPS 不能证明网站安全或归您所有。"
+    ]
+  },
+  "es": {
+    "title": "Antes de enviar",
+    "note": "Lista de comprobación personal; Game9K no la verifica automáticamente y el formulario no sube archivos del juego.",
+    "items": [
+      "Abre las URL HTTPS del juego y la imagen en una ventana privada para comprobar el acceso.",
+      "Prueba la carga, los controles y el diseño en ordenador y móvil, también al cambiar el tamaño.",
+      "Comprueba el guardado y qué ocurre si el navegador bloquea el almacenamiento.",
+      "Envía solo contenido que tengas derecho a usar. Las URL y el contenido pueden aparecer en el repositorio público.",
+      "Mantén los enlaces estables durante la revisión; HTTPS no demuestra que el sitio sea seguro ni que sea tuyo."
+    ]
+  },
+  "fr": {
+    "title": "Avant l’envoi",
+    "note": "Liste d’auto-vérification : Game9K ne vérifie pas automatiquement ces points et le formulaire ne téléverse pas de fichiers de jeu.",
+    "items": [
+      "Ouvrez les URL HTTPS du jeu et de l’image en navigation privée pour vérifier leur accessibilité.",
+      "Testez le chargement, les commandes et l’affichage sur ordinateur et mobile, y compris au redimensionnement.",
+      "Vérifiez la sauvegarde et le comportement lorsque le stockage du navigateur est bloqué.",
+      "Envoyez uniquement du contenu que vous avez le droit d’utiliser. Les URL et le contenu peuvent apparaître dans le dépôt public.",
+      "Gardez les liens stables pendant l’examen ; HTTPS ne prouve ni la sécurité ni la propriété du site."
+    ]
+  },
+  "hi": {
+    "title": "भेजने से पहले जाँचें",
+    "note": "यह स्वयं जाँचने की सूची है; Game9K इन बातों की स्वतः पुष्टि नहीं करता और फ़ॉर्म गेम फ़ाइलें अपलोड नहीं करता।",
+    "items": [
+      "गेम और चित्र के HTTPS लिंक निजी विंडो में खोलें और सुनिश्चित करें कि समीक्षक उन्हें देख सकें।",
+      "डेस्कटॉप और मोबाइल पर लोडिंग, नियंत्रण और लेआउट जाँचें, स्क्रीन का आकार बदलकर भी।",
+      "प्रगति सहेजने और ब्राउज़र स्टोरेज बंद होने पर व्यवहार जाँचें।",
+      "केवल वह सामग्री भेजें जिसे उपयोग करने का अधिकार है। लिंक और सामग्री सार्वजनिक रिपॉज़िटरी में दिख सकती है।",
+      "समीक्षा के दौरान लिंक स्थिर रखें; HTTPS सुरक्षा या स्वामित्व का प्रमाण नहीं है।"
+    ]
+  },
+  "ar": {
+    "title": "التحقق قبل الإرسال",
+    "note": "قائمة للفحص الذاتي؛ لا يتحقق Game9K من هذه البنود تلقائياً، ولا يرفع النموذج ملفات اللعبة.",
+    "items": [
+      "افتح رابطَي اللعبة والصورة HTTPS في نافذة خاصة وتأكد من إمكانية وصول المراجع.",
+      "اختبر التحميل والتحكم والتصميم على الكمبيوتر والهاتف، بما في ذلك تغيير حجم الشاشة.",
+      "تحقق من حفظ التقدم والتعامل مع حظر تخزين المتصفح.",
+      "أرسل المحتوى الذي يحق لك استخدامه فقط. قد تظهر الروابط والمحتوى في المستودع العام.",
+      "أبقِ الروابط ثابتة أثناء المراجعة؛ لا يثبت HTTPS أمان الموقع أو ملكيته."
+    ]
+  },
+  "pt": {
+    "title": "Antes de enviar",
+    "note": "Lista para autoverificação; o Game9K não verifica estes itens automaticamente e o formulário não envia arquivos do jogo.",
+    "items": [
+      "Abra as URLs HTTPS do jogo e da imagem em uma janela privada e verifique se podem ser acessadas.",
+      "Teste carregamento, controles e layout no computador e no celular, inclusive ao redimensionar.",
+      "Verifique o salvamento e o comportamento quando o armazenamento do navegador está bloqueado.",
+      "Envie apenas conteúdo que você tem direito de usar. URLs e conteúdo podem aparecer no repositório público.",
+      "Mantenha os links estáveis durante a análise; HTTPS não prova que o site é seguro ou pertence a você."
+    ]
+  },
+  "ru": {
+    "title": "Проверьте перед отправкой",
+    "note": "Это список для самостоятельной проверки: Game9K не проверяет эти пункты автоматически, а форма не загружает файлы игры.",
+    "items": [
+      "Откройте HTTPS-ссылки игры и изображения в приватном окне и убедитесь, что проверяющий имеет к ним доступ.",
+      "Проверьте загрузку, управление и отображение на компьютере и телефоне, в том числе при изменении размера окна.",
+      "Проверьте сохранение прогресса и работу при блокировке хранилища браузера.",
+      "Отправляйте только материалы, на использование которых у вас есть права. Ссылки и материалы могут появиться в публичном репозитории.",
+      "Не меняйте ссылки во время проверки; HTTPS не подтверждает безопасность сайта или право собственности."
+    ]
+  },
+  "ja": {
+    "title": "送信前の確認",
+    "note": "自己確認用です。Game9K はこれらを自動検証せず、フォームからゲームファイルもアップロードされません。",
+    "items": [
+      "ゲームと画像の HTTPS URL をプライベートウィンドウで開き、審査担当者がアクセスできることを確認してください。",
+      "パソコンとスマートフォンで読み込み、操作、レイアウトを確認し、画面サイズも変更して試してください。",
+      "進行状況の保存と、ブラウザーのストレージがブロックされた場合の動作を確認してください。",
+      "使用する権利のあるコンテンツのみを送信してください。URL と送信内容は公開リポジトリに掲載される場合があります。",
+      "審査中はリンクを維持してください。HTTPS はサイトの安全性や所有権を証明するものではありません。"
+    ]
+  },
+  "ko": {
+    "title": "제출 전 확인",
+    "note": "직접 확인하는 목록입니다. Game9K는 항목을 자동 검증하지 않으며 양식 제출로 게임 파일이 업로드되지 않습니다.",
+    "items": [
+      "비공개 창에서 게임과 이미지의 HTTPS URL을 열어 검토자가 접근할 수 있는지 확인하세요.",
+      "데스크톱과 모바일에서 로딩, 조작, 화면 배치를 확인하고 화면 크기도 변경해 보세요.",
+      "진행 상황 저장과 브라우저 저장소가 차단되었을 때의 동작을 확인하세요.",
+      "사용 권한이 있는 콘텐츠만 제출하세요. URL과 제출 내용이 공개 저장소에 나타날 수 있습니다.",
+      "검토 중 링크를 유지하세요. HTTPS는 사이트의 안전이나 소유권을 증명하지 않습니다."
+    ]
+  },
+  "it": {
+    "title": "Prima dell’invio",
+    "note": "Lista di autocontrollo: Game9K non verifica automaticamente questi punti e il modulo non carica file di gioco.",
+    "items": [
+      "Apri gli URL HTTPS del gioco e dell’immagine in una finestra privata e verifica che siano accessibili ai revisori.",
+      "Prova caricamento, controlli e layout su computer e cellulare, anche ridimensionando la finestra.",
+      "Controlla il salvataggio e il comportamento quando il browser blocca l’archiviazione.",
+      "Invia solo contenuti che hai diritto di usare. URL e contenuti possono apparire nel repository pubblico.",
+      "Mantieni stabili i link durante la revisione; HTTPS non dimostra che il sito sia sicuro o di tua proprietà."
+    ]
+  }
+}
