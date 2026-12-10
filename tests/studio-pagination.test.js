@@ -18,7 +18,8 @@ test('PR links show only verified repository PR numbers', () => {
 });
 test('studio, admin and funding lists use separate paginated lists', () => {
   const source=fs.readFileSync('app/components/studio-client.js','utf8');
-  assert.equal((source.match(/<PaginatedList items=/g) || []).length,5);
+  assert.equal((source.match(/<PaginatedList /g) || []).length,5);
+  assert.match(source, /<PaginatedList key=\{roundSearch\} items=\{filteredRounds\}/);
   assert.ok(source.includes('prLabel(i.pr_url)'));
 });
 test('fetchAllPages requests successive stable batches and reports errors without partial data', async () => {
