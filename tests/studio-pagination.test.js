@@ -31,3 +31,13 @@ test('fetchAllPages requests successive stable batches and reports errors withou
   assert.equal(failure.data,null);
   assert.equal(failure.error.message,'failure');
 });
+test('paginated reads reject oversized, non-terminating and invalid responses without partial results', async () => {
+  const {fetchAllPages} = require('../lib/studio-pagination');
+  assert.deepEqual(await fetchAllPages(async()=>({data:[1,2,3],error:null}),2),{data:null,error:{message:'Invalid list response'}});
+  let calls=0;
+  const excessive=await fetchAllPages(async()=>{calls++;return {data:[1,2],error:null}},2,undefined,4);
+  assert.deepEqual(excessive,{data:null,error:{message:'List exceeds safe limit'}});assert.equal(calls,3);
+  const exact=await fetchAllPages(async(start)=>({data:start<4?[1,2]:[],error:null}),2,undefined,4);
+  assert.deepEqual(exact,{data:[1,2,1,2],error:null});
+  for(const batch of [0,-1,NaN,1.5,1001])await assert.rejects(fetchAllPages(async()=>({data:[],error:null}),batch),/Invalid pagination limits/);
+});
