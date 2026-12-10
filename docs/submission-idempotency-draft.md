@@ -1,0 +1,14 @@
+# Studio submission idempotency prototype
+
+This is an **isolated draft**, not a migration or deployed feature. The current Studio UI still uses direct inserts and its local timeout/confirmation fence. Nothing here prevents duplicate submissions in production.
+
+The draft `supabase/drafts/submission_idempotency.sql` proposes an optional UUID request key scoped to the authenticated owner, a partial unique index, and an authenticated security-definer RPC. A retry with the same owner, key and exact submitted fields returns the original submission ID; the same key with different fields is rejected. An insertion, its profile-link trigger and history trigger are in the same transaction. The reference [game9k-play Studio migration](https://github.com/khanhlegood11/game9k-play/blob/b1b0a2b6b528a8920b42f03840d63a0bc52032f8/supabase/migrations/20261212000000_studio_directory.sql) informed review of the insert grants and profile-link trigger; it is not an idempotency implementation.
+
+## Limits and release gates
+
+- Legacy direct inserts remain permitted and have no key. This design only deduplicates callers that actually reuse the key and exact payload. Do not revoke legacy inserts without inventorying old clients.
+- The frontend must retain the same key **and original exact payload** across timeouts, refreshes and account changes, with an explicit privacy/retention design. Never silently retry modified content with the same key. A distinct intentional submission needs a new key. No client implementation is included.
+- If a submission is deleted, the key is deleted with it; a late retry can create another submission. Choose a tombstone/retention policy before rollout. If fields are later edited by trusted processes, retries will reject because comparison uses current fields. Neither key reuse after deletion nor changed content is safe without further design.
+- The RPC does not make an unapproved profile mandatory, does not backfill, and does not change publication. Existing column privileges and admin `setof` exposure must be reviewed; the current production table-level grant permits owners to read any added column until the separate privacy migration is applied.
+- PGlite and disposable PostgreSQL tests exercise retries, conflicting payloads, RLS boundaries and concurrent same-key calls; these do not validate deployed PostgREST, app authentication, schema-cache propagation, crash recovery, network timeouts, real user flows or every isolation level. After a timeout, absence in a read does not prove the first transaction cannot commit later.
+- Review abuse/rate limiting, payload validation, keys, deletion/retention, schema migration history drift, client rollout and rollback; test authenticated E2E in an approved environment. Do not deploy the draft or claim server idempotency completed until these gates are met. No Supabase upgrade or paid branching is required by this prototype.
