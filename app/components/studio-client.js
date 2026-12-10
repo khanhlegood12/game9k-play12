@@ -147,6 +147,7 @@ export default function StudioClient({ mode }) {
   const itemActionGate = useRef(null);
   const loadScope = useRef(null);
   const submissionWriteScope = useRef(null);
+  const rejectionWriteScope = useRef(null);
   const interestCheckScopes = useRef(new Map());
   const interestWriteScope = useRef(null);
   const roundWriteScope = useRef(null);
@@ -258,7 +259,7 @@ export default function StudioClient({ mode }) {
             setForm({studio_name:'',titolo:'',url:'',img:'',desc:'',categoria:'puzzle'});
             setRound({studio_name:'',game_title:'',version:'',description:'',status:'draft'});
             setReasons({}); setInterest({}); setContacts({}); setApprovalNotes({}); setRegistrationRoundFilter(''); setRegistrationSearch('');
-            submissionWriteScope.current?.cancel(); interestWriteScope.current?.cancel(); roundWriteScope.current?.cancel(); roundCloseScope.current?.cancel(); cancelInterestChecks(); setInterestChecks({});
+            submissionWriteScope.current?.cancel(); rejectionWriteScope.current?.cancel(); interestWriteScope.current?.cancel(); roundWriteScope.current?.cancel(); roundCloseScope.current?.cancel(); cancelInterestChecks(); setInterestChecks({});
             setAdminMessage(null); setAdminLoadError(null); setStudioMessage(null); setSubmitChecked(false); setStudioLoadError(null); setFundingRoundMessage(null); setFundingInterestMessages({}); setFundingCloseMessages({}); setFundingRoundError(null); setFundingRegistrationError(null); setAuthMessage(null); setMessage(''); setEmail(''); setPassword(''); setBusy(false);
           }
           sessionUserId.current = id;
@@ -269,7 +270,7 @@ export default function StudioClient({ mode }) {
         load: next => { void load(next); }
       });
     } catch (error) { setAuthMessage({ detail: error?.message || null }); setSessionReady(true); setDataLoading(false); }
-    return () => { loadScope.current?.cancel(); submissionWriteScope.current?.cancel(); cancelInterestChecks(); interestWriteScope.current?.cancel(); roundWriteScope.current?.cancel(); roundCloseScope.current?.cancel(); itemGate.dispose(); if (itemActionGate.current === itemGate) itemActionGate.current = null; gate.dispose(); if (actionGate.current === gate) actionGate.current = null; fence.dispose(); if (actionFence.current === fence) actionFence.current = null; sessionUserId.current = null; loadGeneration.current += 1; stop?.(); };
+    return () => { loadScope.current?.cancel(); submissionWriteScope.current?.cancel(); rejectionWriteScope.current?.cancel(); cancelInterestChecks(); interestWriteScope.current?.cancel(); roundWriteScope.current?.cancel(); roundCloseScope.current?.cancel(); itemGate.dispose(); if (itemActionGate.current === itemGate) itemActionGate.current = null; gate.dispose(); if (actionGate.current === gate) actionGate.current = null; fence.dispose(); if (actionFence.current === fence) actionFence.current = null; sessionUserId.current = null; loadGeneration.current += 1; stop?.(); };
   }, [mode]);
   function actionIsCurrent() { return actionFence.current?.capture(user?.id || null) || null; }
   async function auth(action) {
@@ -320,14 +321,15 @@ export default function StudioClient({ mode }) {
     const current=actionIsCurrent(); if (!current || !user || !isAdmin || loadScope.current || adminLoadError || !items.some(item=>item.id===id && item.status==='pending')) return;
     const release = actionGate.current?.acquire(); if (!release) return;
     setBusy(true); setAdminMessage(null);
+    const scope=createStudioLoadScope(); rejectionWriteScope.current=scope;
     try {
-      const {error} = await client.rpc('game9k_reject_submission',{submission_id:id,reason:reasons[id] || ''});
+      const {error} = await scope.wait(()=>client.rpc('game9k_reject_submission',{submission_id:id,reason:reasons[id] || ''}).abortSignal(scope.signal));
       if (!current()) return;
       if (error) { setAdminMessage({ rejectionUncertain: true, itemId: id }); return; }
       setAdminMessage({ key: 2, itemId: id });
       try { await load(user); } catch { if (current()) setAdminLoadError('Unavailable'); }
     } catch { if (current()) setAdminMessage({rejectionUncertain:true,itemId:id}); }
-    finally { release(); if (current()) setBusy(false); }
+    finally { scope.finish(); if (rejectionWriteScope.current===scope) rejectionWriteScope.current=null; release(); if (current()) setBusy(false); }
   }
   async function createPR(id) {
     const current=actionIsCurrent(); if (!current || !user || !isAdmin || loadScope.current || adminLoadError || !items.some(item=>item.id===id && ['pending','pr_creating'].includes(item.status))) return;
