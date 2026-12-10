@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import StudioProfileHistory from './studio-profile-history';
 import {createStudioLoadScope} from '../../lib/studio-load-scope';
+import {validStudioProfiles} from '../../lib/studio-profile-list-integrity';
 import {fetchAllPages,pageSlice} from '../../lib/studio-pagination';
 import {isStudioInputUrl} from '../../lib/submission-url';
 import profileText from '../../data/studio-profile-translations.json';
@@ -32,7 +33,7 @@ export default function StudioProfiles({client,user,admin,lang}){
    if(result.error)throw Error('Unavailable');
    if(!admin&&result.data!==null&&(!result.data||result.data.user_id!==user.id))throw Error('Unavailable');
    const data=admin?result.data:(result.data?[result.data]:[]);
-   if(!Array.isArray(data)||data.some(r=>!r || typeof r.id!=='string'||!r.id||typeof r.revision!=='string'||!r.revision||typeof r.user_id!=='string'||!r.user_id||!Object.prototype.hasOwnProperty.call(statuses,r.status)||typeof r.name!=='string'||typeof r.description!=='string'||!(r.website===null||typeof r.website==='string')||!(r.reason===null||typeof r.reason==='string'))||new Set(data.map(r=>r.id)).size!==data.length)throw Error('Unavailable');
+   if(!validStudioProfiles(data))throw Error('Unavailable');
    setRows(data);if(!admin&&data[0]&&!uncertainRef.current)setForm({name:data[0].name,description:data[0].description||'',website:data[0].website||''});if(checkUncertain&&uncertainRef.current)setChecked(true);else if(!uncertainRef.current)setNotice(null);if(checkReviews.size)updateReviewFences(map=>{for(const [id,w] of map)if(checkReviews.has(id))map.set(id,{...w,checked:data.some(r=>r.id===id),searched:true});return map});
   }catch{if(active.current&&n===generation.current)setError(true)}finally{scope.finish();if(read.current===scope)read.current=null;if(active.current&&n===generation.current)setLoading(false)}
  }
