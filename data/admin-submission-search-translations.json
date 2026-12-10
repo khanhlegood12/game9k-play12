@@ -1,0 +1,14 @@
+{
+ "vi":["Tìm theo game hoặc Studio trong cả hàng chờ và danh sách PR","Không có bài gửi phù hợp trong hàng chờ.","Không có bài gửi phù hợp trong danh sách PR."],
+ "en":["Search by game or Studio in both the review queue and PR list","No submissions match in the review queue.","No submissions match in the PR list."],
+ "zh":["在待审队列和 PR 列表中按游戏或工作室搜索","待审队列中没有匹配的提交。","PR 列表中没有匹配的提交。"],
+ "es":["Buscar por juego o Studio en la cola de revisión y la lista de PR","Ninguna solicitud coincide en la cola de revisión.","Ninguna solicitud coincide en la lista de PR."],
+ "hi":["समीक्षा कतार और PR सूची दोनों में गेम या स्टूडियो खोजें","समीक्षा कतार में कोई मिलान नहीं है।","PR सूची में कोई मिलान नहीं है।"],
+ "ar":["البحث باللعبة أو الاستوديو في قائمة المراجعة وقائمة PR","لا توجد طلبات مطابقة في قائمة المراجعة.","لا توجد طلبات مطابقة في قائمة PR."],
+ "fr":["Rechercher par jeu ou studio dans la file de révision et la liste des PR","Aucun dossier ne correspond dans la file de révision.","Aucun dossier ne correspond dans la liste des PR."],
+ "pt":["Buscar por jogo ou estúdio na fila de revisão e na lista de PRs","Nenhum envio corresponde na fila de revisão.","Nenhum envio corresponde na lista de PRs."],
+ "ru":["Поиск по игре или студии в очереди проверки и списке PR","В очереди проверки нет подходящих заявок.","В списке PR нет подходящих заявок."],
+ "ja":["審査待ち一覧と PR 一覧をゲームまたはスタジオで検索","審査待ち一覧に一致する申請はありません。","PR 一覧に一致する申請はありません。"],
+ "ko":["심사 대기열과 PR 목록에서 게임 또는 스튜디오 검색","심사 대기열에 일치하는 제출물이 없습니다.","PR 목록에 일치하는 제출물이 없습니다."],
+ "it":["Cerca per gioco o studio nella coda di revisione e nell’elenco PR","Nessuna richiesta corrisponde nella coda di revisione.","Nessuna richiesta corrisponde nell’elenco PR."]
+}
