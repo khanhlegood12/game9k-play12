@@ -24,5 +24,22 @@ test('draft simultaneous same-key requests yield one submission and one history 
   await a.query('begin');const last=(await a.query(sql,twentieth)).rows[0].id;const extra=b.query(sql,twentyfirst);extra.catch(()=>{});let quotaBlocked=false;const quotaUntil=Date.now()+5000;while(Date.now()<quotaUntil){if((await rootClient.query('select cardinality(pg_blocking_pids($1)) n',[b.processID])).rows[0].n){quotaBlocked=true;break}await new Promise(r=>setTimeout(r,10))}assert.equal(quotaBlocked,true);await a.query('commit');await assert.rejects(extra,/Submission limit reached/);assert.equal((await b.query(sql,twentieth)).rows[0].id,last);
   await b.query('begin isolation level repeatable read');await assert.rejects(b.query(sql,twentieth),/Unsupported transaction isolation/);await b.query('rollback');
   await rootClient.query("update public.game9k_submission_requests set created_at=clock_timestamp()-interval '25 hours' where owner_id=$1 and request_id=$2",[owner,secondKey]);assert.ok((await b.query(sql,twentyfirst)).rows[0].id);
+
+  // A waiting request must not inherit a reservation from a rolled-back call.
+  // Make one quota slot available; the rolled-back call never consumes it.
+  await rootClient.query("update public.game9k_submission_requests set created_at=clock_timestamp()-interval '25 hours' where owner_id=$1 and request_id=$2",[owner,twentieth[1]]);
+  const rolled=[...args];rolled[1]='cccccccc-cccc-4ccc-8ccc-000000000001';
+  const winner=[...rolled];winner[3]='Winning payload';
+  await a.query('begin');await a.query(sql,rolled);
+  const waitingRetry=b.query(sql,winner);waitingRetry.catch(()=>{});
+  let rollbackBlocked=false;const rollbackUntil=Date.now()+5000;
+  while(Date.now()<rollbackUntil){if((await rootClient.query('select cardinality(pg_blocking_pids($1)) n',[b.processID])).rows[0].n){rollbackBlocked=true;break}await new Promise(r=>setTimeout(r,10))}
+  assert.equal(rollbackBlocked,true);await a.query('rollback');
+  const winningId=(await waitingRetry).rows[0].id;
+  assert.equal((await b.query(sql,winner)).rows[0].id,winningId);
+  await assert.rejects(b.query(sql,rolled),/Request key conflict/);
+  assert.equal((await rootClient.query('select count(*)::int n from public.game9k_submission_requests where owner_id=$1 and request_id=$2',[owner,rolled[1]])).rows[0].n,1);
+  assert.equal((await rootClient.query('select count(*)::int n from public.game9k_submissions where id=$1 and titolo=$2',[winningId,winner[3]])).rows[0].n,1);
+
  }finally{for(const c of clients)await c.end().catch(()=>{});if(started)try{run('pg_ctl',['-D',data,'-m','immediate','-w','stop'])}catch{}fs.rmSync(root,{recursive:true,force:true})}
 });

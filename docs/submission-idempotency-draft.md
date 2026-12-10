@@ -22,3 +22,15 @@ The draft now checks the existing submission column length/category/HTTPS-patter
 The draft tests a placeholder limit of 20 **new request keys per account per rolling 24 hours**, counting deleted submissions' tombstones; existing-key retries remain available at the limit. Per-owner transaction advisory locks serialize the count and insert, and the function rejects isolation levels other than READ COMMITTED to avoid a stale count after lock waits. A disposable PostgreSQL test exercises the twentieth/twenty-first race, retry at the limit, tombstone counting, rolling expiry, and fixed-snapshot rejection. A 64-bit advisory hash collision can serialize unrelated accounts; long transactions can hold the lock. Clock changes, resource cost, lock timeouts, operator controls, product limits and accessible error UX still require review. The proposed number is **not approved**. This does not limit legacy direct inserts, other accounts, or requests rejected before reservation, and is not general anti-abuse or rate limiting. Until an approved rollout covers all entry points, do not rely on it.
 
 The [game9k-play profile update RPC](https://github.com/khanhlegood11/game9k-play/blob/b1b0a2b6b528a8920b42f03840d63a0bc52032f8/supabase/migrations/20261214000000_studio_edit_requires_review.sql) informed the use of server-side authorization and transaction serialization; its profile policy does not implement this quota.
+
+The disposable PostgreSQL concurrency test also covers a same-key request waiting
+behind an uncommitted reservation which then rolls back. The waiter may reserve
+that key with its own payload; subsequent retries must match the payload that
+actually committed. A key is therefore not a durable reservation until commit.
+This test does not make client retries safe if the client loses the original
+payload or key, and it does not change the production direct-insert path.
+
+The local draft test checks that changing any of the six submitted fields,
+including whitespace, conflicts with an existing request key. This exact-match
+rule protects retries only when the caller retains the original payload; it is
+not duplicate detection across different keys and has not been wired into UI.

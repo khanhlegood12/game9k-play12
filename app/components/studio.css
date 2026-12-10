@@ -352,3 +352,13 @@
 .funding-proposal-form > button { grid-column: 1 / -1; justify-self: start; }
 @media (max-width: 650px) { .funding-proposal-form { grid-template-columns: 1fr; } }
 .account-family-preview a { display: inline-block; color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; padding: 10px 0; }
+
+.account-profile-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin: 0; }
+.account-profile-summary div { min-width: 0; }
+.account-profile-summary dt { color: var(--ink-muted); font-size: .9rem; }
+.account-profile-summary dd { margin: 6px 0 0; overflow-wrap: anywhere; }
+.studio-game-checklist { margin: 0 0 20px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-panel); }
+.studio-game-checklist summary { cursor: pointer; font-weight: 700; }
+.studio-game-checklist p { margin: 10px 0; }
+.studio-game-checklist ul { padding-inline-start: 22px; margin: 10px 0 0; line-height: 1.6; }
+.studio-game-checklist li + li { margin-top: 6px; }
