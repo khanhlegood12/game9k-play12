@@ -10,11 +10,14 @@ test('draft idempotent submission binds owner, request key and content',async()=
  await db.exec(fs.readFileSync('supabase/drafts/submission_idempotency.sql','utf8'));await db.query('insert into auth.users values($1),($2)',[owner,other]);
  await db.exec('set role anon');await assert.rejects(db.query(call,args),/permission denied/);await db.exec('reset role;set role authenticated');
  const as=id=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await as(owner);
+ const invalid=[...args];invalid[6]='';await assert.rejects(db.query(call,invalid));
  const first=(await db.query(call,args)).rows[0].id;assert.equal((await db.query(call,args)).rows[0].id,first);
  const different=[...args];different[3]='Other';await assert.rejects(db.query(call,different),/Request key conflict/);
  await assert.rejects(db.query(call,[...args.slice(0,1),null,...args.slice(2)]),/Not authorized/);
  assert.equal((await db.query('select id from public.game9k_submissions')).rows.length,1);assert.equal((await db.query('select id from public.game9k_submission_history')).rows.length,1);
  await as(other);await assert.rejects(db.query(call,args),/Not authorized/);const theirs=[...args];theirs[0]=other;assert.notEqual((await db.query(call,theirs)).rows[0].id,first);
- await assert.rejects(db.query('select submission_request_id from public.game9k_submissions'),/permission denied/);
+ await assert.rejects(db.query('select * from public.game9k_submission_requests'),/permission denied/);
+ await db.exec('reset role');await db.query("update public.game9k_submissions set titolo='Edited' where id=$1",[first]);await db.exec('set role authenticated');await as(owner);assert.equal((await db.query(call,args)).rows[0].id,first);
+ await db.exec('reset role');await db.query('delete from public.game9k_submissions where id=$1',[first]);await db.exec('set role authenticated');await as(owner);await assert.rejects(db.query(call,args),/Submission no longer available/);assert.equal((await db.query('select id from public.game9k_submissions')).rows.length,0);
  }finally{await db.close()}
 });
