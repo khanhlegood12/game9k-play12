@@ -5,7 +5,7 @@
     "Làm mới danh sách",
     "Trước",
     "Sau",
-    "Lưu ý: hồ sơ này chưa liên kết tự động với game đã gửi.",
+    "Bài gửi mới được liên kết nếu hồ sơ được duyệt lúc gửi; bài cũ không tự liên kết.",
     "Đã xác nhận thao tác. Hãy làm mới để xem trạng thái.",
     "Lưu thay đổi trước khi gửi duyệt.",
     "Chưa có hồ sơ."
@@ -16,7 +16,7 @@
     "Refresh list",
     "Previous",
     "Next",
-    "Note: this profile is not automatically linked to submitted games.",
+    "New submissions are linked if the profile is approved at submission; older submissions are not linked automatically.",
     "Action confirmed. Refresh to see the current state.",
     "Save changes before submitting for review.",
     "No profile yet."
@@ -27,7 +27,7 @@
     "刷新列表",
     "上一页",
     "下一页",
-    "注意：此档案不会自动关联已提交的游戏。",
+    "新提交仅在提交时档案已获批准才会关联；旧提交不会自动关联。",
     "操作已确认。刷新以查看当前状态。",
     "提交审核前请先保存更改。",
     "尚无档案。"
@@ -38,7 +38,7 @@
     "Actualizar lista",
     "Anterior",
     "Siguiente",
-    "Nota: este perfil no se vincula automáticamente a los juegos enviados.",
+    "Los nuevos envíos se vinculan si el perfil está aprobado al enviarlos; los anteriores no se vinculan automáticamente.",
     "Acción confirmada. Actualice para ver el estado actual.",
     "Guarde los cambios antes de enviar a revisión.",
     "Aún no hay perfil."
@@ -49,7 +49,7 @@
     "सूची ताज़ा करें",
     "पिछला",
     "अगला",
-    "ध्यान दें: यह प्रोफ़ाइल भेजे गए गेम से अपने आप नहीं जुड़ती।",
+    "नए सबमिशन तभी जुड़ते हैं जब भेजते समय प्रोफ़ाइल स्वीकृत हो; पुराने अपने आप नहीं जुड़ते।",
     "कार्रवाई की पुष्टि हुई। वर्तमान स्थिति देखने के लिए ताज़ा करें।",
     "समीक्षा के लिए भेजने से पहले बदलाव सहेजें।",
     "अभी कोई प्रोफ़ाइल नहीं है।"
@@ -60,7 +60,7 @@
     "تحديث القائمة",
     "السابق",
     "التالي",
-    "ملاحظة: لا يرتبط هذا الملف تلقائياً بالألعاب المقدمة.",
+    "ترتبط الطلبات الجديدة إذا كان الملف معتمداً عند التقديم؛ ولا ترتبط الطلبات القديمة تلقائياً.",
     "تم تأكيد الإجراء. حدّث لرؤية الحالة الحالية.",
     "احفظ التغييرات قبل إرسالها للمراجعة.",
     "لا يوجد ملف بعد."
@@ -71,7 +71,7 @@
     "Actualiser la liste",
     "Précédent",
     "Suivant",
-    "Remarque : ce profil n’est pas automatiquement lié aux jeux soumis.",
+    "Les nouvelles soumissions sont liées si le profil est approuvé lors de l’envoi ; les anciennes ne sont pas liées automatiquement.",
     "Action confirmée. Actualisez pour voir l’état actuel.",
     "Enregistrez les modifications avant la soumission.",
     "Aucun profil pour le moment."
@@ -82,7 +82,7 @@
     "Atualizar lista",
     "Anterior",
     "Próximo",
-    "Nota: este perfil não é vinculado automaticamente aos jogos enviados.",
+    "Novos envios são vinculados se o perfil estiver aprovado no envio; os antigos não são vinculados automaticamente.",
     "Ação confirmada. Atualize para ver o estado atual.",
     "Salve as alterações antes de enviar para análise.",
     "Ainda não há perfil."
@@ -93,7 +93,7 @@
     "Обновить список",
     "Назад",
     "Далее",
-    "Примечание: профиль не связывается автоматически с отправленными играми.",
+    "Новые заявки связываются с профилем, если он одобрен при отправке; старые автоматически не связываются.",
     "Действие подтверждено. Обновите список для текущего состояния.",
     "Сохраните изменения перед отправкой на проверку.",
     "Профиля пока нет."
@@ -104,7 +104,7 @@
     "一覧を更新",
     "前へ",
     "次へ",
-    "注：このプロフィールは送信済みゲームに自動的に関連付けられません。",
+    "新しい送信は、送信時にプロフィールが承認済みの場合に関連付けられます。過去の送信は自動では関連付けられません。",
     "操作を確認しました。現在の状態を更新して確認してください。",
     "審査に送る前に変更を保存してください。",
     "プロフィールはまだありません。"
@@ -115,7 +115,7 @@
     "목록 새로고침",
     "이전",
     "다음",
-    "참고: 이 프로필은 제출된 게임에 자동으로 연결되지 않습니다.",
+    "새 제출은 제출 당시 프로필이 승인된 경우 연결됩니다. 이전 제출은 자동으로 연결되지 않습니다.",
     "작업이 확인되었습니다. 현재 상태를 새로고침하세요.",
     "검토를 요청하기 전에 변경 사항을 저장하세요.",
     "아직 프로필이 없습니다."
@@ -126,7 +126,7 @@
     "Aggiorna elenco",
     "Precedente",
     "Successivo",
-    "Nota: il profilo non è collegato automaticamente ai giochi inviati.",
+    "I nuovi invii sono collegati se il profilo è approvato al momento dell’invio; quelli precedenti non vengono collegati automaticamente.",
     "Azione confermata. Aggiorna per vedere lo stato attuale.",
     "Salva le modifiche prima di inviare alla revisione.",
     "Nessun profilo presente."
