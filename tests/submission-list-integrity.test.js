@@ -25,3 +25,8 @@ test('submission history events require renderable fields and unique ids',()=>{
  for(const key of ['submission_id','event_type','status'])assert.ok(validateSubmissionEvents(ok([{...row,[key]:''}])).error,key);
  for(const bad of [{},[],42,undefined])assert.ok(validateSubmissionEvents(ok([{...row,note:bad}])).error);assert.ok(validateSubmissionEvents(ok([row,{...row,id:'1'}])).error);
 });
+
+test('admin list requires a known PR field and status, without requiring owner PR access',()=>{
+ const {validateAdminSubmissions,validateSubmissions}=require('../lib/submission-list-integrity');const row={id:'a',status:'pending',pr_url:null},input=ok([row]);assert.equal(validateAdminSubmissions(input),input);assert.equal(validateAdminSubmissions(ok([{...row,pr_url:'https://invalid.example/'}])).data.length,1);assert.equal(validateSubmissions(ok([{id:'a',status:'pending'}])).data.length,1);
+ for(const item of [{id:'a',status:'pending'},{...row,pr_url:''},{...row,pr_url:{}},{...row,pr_url:false},{id:'a',pr_url:null},{...row,status:''}]){assert.equal(validateAdminSubmissions(ok([item])).data,null);assert.ok(validateAdminSubmissions(ok([item])).error)}
+});
