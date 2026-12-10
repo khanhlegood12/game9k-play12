@@ -151,6 +151,7 @@ export default function StudioClient({ mode }) {
   const loadScope = useRef(null);
   const submissionWriteScope = useRef(null);
   const rejectionWriteScope = useRef(null);
+  const prWriteScope = useRef(null);
   const interestCheckScopes = useRef(new Map());
   const interestWriteScope = useRef(null);
   const roundWriteScope = useRef(null);
@@ -263,7 +264,7 @@ export default function StudioClient({ mode }) {
             setForm({studio_name:'',titolo:'',url:'',img:'',desc:'',categoria:'puzzle'});
             setRound({studio_name:'',game_title:'',version:'',description:'',status:'draft'});
             setReasons({}); setInterest({}); setContacts({}); setApprovalNotes({}); setRegistrationRoundFilter(''); setRegistrationSearch('');
-            submissionWriteScope.current?.cancel(); rejectionWriteScope.current?.cancel(); interestWriteScope.current?.cancel(); roundWriteScope.current?.cancel(); roundCloseScope.current?.cancel(); cancelInterestChecks(); setInterestChecks({});
+            submissionWriteScope.current?.cancel(); rejectionWriteScope.current?.cancel(); prWriteScope.current?.cancel(); interestWriteScope.current?.cancel(); roundWriteScope.current?.cancel(); roundCloseScope.current?.cancel(); cancelInterestChecks(); setInterestChecks({});
             setAdminMessage(null); setUncertainRejections({}); setAdminLoadError(null); setStudioMessage(null); setSubmitChecked(false); setStudioLoadError(null); setFundingRoundMessage(null); setFundingInterestMessages({}); setFundingCloseMessages({}); setFundingRoundError(null); setFundingRegistrationError(null); setAuthMessage(null); setMessage(''); setEmail(''); setPassword(''); setBusy(false);
           }
           sessionUserId.current = id;
@@ -274,7 +275,7 @@ export default function StudioClient({ mode }) {
         load: next => { void load(next); }
       });
     } catch (error) { setAuthMessage({ detail: error?.message || null }); setSessionReady(true); setDataLoading(false); }
-    return () => { loadScope.current?.cancel(); submissionWriteScope.current?.cancel(); rejectionWriteScope.current?.cancel(); cancelInterestChecks(); interestWriteScope.current?.cancel(); roundWriteScope.current?.cancel(); roundCloseScope.current?.cancel(); itemGate.dispose(); if (itemActionGate.current === itemGate) itemActionGate.current = null; gate.dispose(); if (actionGate.current === gate) actionGate.current = null; fence.dispose(); if (actionFence.current === fence) actionFence.current = null; sessionUserId.current = null; loadGeneration.current += 1; stop?.(); };
+    return () => { loadScope.current?.cancel(); submissionWriteScope.current?.cancel(); rejectionWriteScope.current?.cancel(); prWriteScope.current?.cancel(); cancelInterestChecks(); interestWriteScope.current?.cancel(); roundWriteScope.current?.cancel(); roundCloseScope.current?.cancel(); itemGate.dispose(); if (itemActionGate.current === itemGate) itemActionGate.current = null; gate.dispose(); if (actionGate.current === gate) actionGate.current = null; fence.dispose(); if (actionFence.current === fence) actionFence.current = null; sessionUserId.current = null; loadGeneration.current += 1; stop?.(); };
   }, [mode]);
   function actionIsCurrent() { return actionFence.current?.capture(user?.id || null) || null; }
   async function auth(action) {
@@ -339,19 +340,19 @@ export default function StudioClient({ mode }) {
     const current=actionIsCurrent(); if (!current || !user || !isAdmin || loadScope.current || adminLoadError || Object.hasOwn(uncertainRejections,id) || !items.some(item=>item.id===id && ['pending','pr_creating'].includes(item.status))) return;
     const release = actionGate.current?.acquire(); if (!release) return;
     setBusy(true); setAdminMessage(null);
+    const scope=createStudioLoadScope(60000); prWriteScope.current=scope;
     let dispatched = false;
     try {
-      const {data} = await client.auth.getSession();
+      const {data} = await scope.wait(()=>client.auth.getSession());
       if (!current()) return;
       if (!data.session?.access_token || data.session?.user?.id !== user.id) { setAdminMessage({ key: 3, itemId: id }); return; }
       dispatched = true;
-      const response = await fetch('/api/admin/create-pr/', {method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${data.session.access_token}`}, body:JSON.stringify({id})});
-      const result = await response.json();
+      const {response,result} = await scope.wait(async()=>{const response=await fetch('/api/admin/create-pr/', {method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${data.session.access_token}`}, body:JSON.stringify({id}),signal:scope.signal});return {response,result:await response.json()}});
       if (!current()) return;
       if (!response.ok || typeof result?.url !== 'string' || !/^https:\/\/github\.com\/khanhlegood2\/giochi-playcombo\/pull\/[1-9]\d*$/.test(result.url)) { setAdminMessage({ uncertain: true, itemId: id }); return; }
       setAdminMessage({ key: 5, itemId: id });
     } catch { if (current()) setAdminMessage(dispatched ? {uncertain:true,itemId:id} : {key:3,itemId:id}); }
-    finally { try { if (current()) { try { await load(user); } catch (error) { if (current()) setAdminLoadError(error?.message || 'Unavailable'); } } } finally { release(); if (current()) setBusy(false); } }
+    finally { try { if (current()) { try { await load(user); } catch (error) { if (current()) setAdminLoadError(error?.message || 'Unavailable'); } } } finally { scope.finish(); if(prWriteScope.current===scope)prWriteScope.current=null; release(); if (current()) setBusy(false); } }
   }
   async function managePR(item, action) {
     const current=actionIsCurrent(); if (!current || !user || !isAdmin || loadScope.current || adminLoadError || !items.some(row=>row.id===item.id && row.status===item.status && row.pr_url===item.pr_url)) return;
@@ -362,22 +363,22 @@ export default function StudioClient({ mode }) {
     if (!current() || loadScope.current || generation !== loadGeneration.current) return;
     const release = actionGate.current?.acquire(); if (!release) return;
     setBusy(true); setAdminMessage(null);
+    const scope=createStudioLoadScope(60000); prWriteScope.current=scope;
     let dispatched = false;
     try {
-      const {data} = await client.auth.getSession();
+      const {data} = await scope.wait(()=>client.auth.getSession());
       if (!current()) return;
       if (loadScope.current || generation !== loadGeneration.current) return;
       if (!data.session?.access_token || data.session?.user?.id !== user.id) { setAdminMessage({ key: 3, itemId: item.id }); return; }
       dispatched = true;
-      const response = await fetch('/api/admin/manage-pr/', {method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session.access_token}`},body:JSON.stringify({id:item.id,action,reason,sha,expectedUrl:item.pr_url,note:approvalNotes[item.id] || ''})});
-      const result = await response.json();
+      const {response,result} = await scope.wait(async()=>{const response=await fetch('/api/admin/manage-pr/', {method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session.access_token}`},body:JSON.stringify({id:item.id,action,reason,sha,expectedUrl:item.pr_url,note:approvalNotes[item.id] || ''}),signal:scope.signal});return {response,result:await response.json()}});
       if (!current()) return;
       if (generation !== loadGeneration.current) { setPrHeads(prev=>({...prev,[item.id]:null})); setAdminMessage({ uncertain:true,itemId:item.id }); return; }
       if (!response.ok || !validManagePRResponse(result,item.pr_url)) { setPrHeads(prev=>({...prev,[item.id]:null})); setAdminMessage({ uncertain: true, itemId: item.id }); return; }
       setPrHeads(prev=>({...prev,[item.id]:result.status === 'pr_open' ? {url:result.url,sha:result.sha} : null}));
       setAdminMessage({ key: action === 'sync' ? 7 : result.status === 'pr_merged' ? 8 : result.status === 'pr_closed' ? 9 : 10, itemId: item.id, commentFailed: result.commentFailed === true });
     } catch { if (current()) { if (dispatched) setPrHeads(prev=>({...prev,[item.id]:null})); setAdminMessage(dispatched ? {uncertain:true,itemId:item.id} : {key:3,itemId:item.id}); } }
-    finally { try { if (current()) { try { await load(user); } catch (error) { if (current()) setAdminLoadError(error?.message || 'Unavailable'); } } } finally { release(); if (current()) setBusy(false); } }
+    finally { try { if (current()) { try { await load(user); } catch (error) { if (current()) setAdminLoadError(error?.message || 'Unavailable'); } } } finally { scope.finish(); if(prWriteScope.current===scope)prWriteScope.current=null; release(); if (current()) setBusy(false); } }
   }
   async function reconcileSubmission(item) {
     const current = actionIsCurrent(); if (!current || !user || loadScope.current) return;
