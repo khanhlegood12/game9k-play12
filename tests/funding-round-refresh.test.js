@@ -1,3 +1,4 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 test('round refresh and stale guidance cover all twelve site languages',()=>{const t=require('../data/funding-round-refresh-translations.json'),f=require('../data/funding-translations.json');assert.deepEqual(Object.keys(t).sort(),Object.keys(f).sort());for(const v of Object.values(t))assert.ok(v.length===2&&v.every(x=>typeof x==='string'&&x.trim()))});
+test('round close uncertainty and acknowledgement cover all languages',()=>{const f=require('../data/funding-translations.json');for(const t of [require('../data/funding-close-uncertain-translations.json'),require('../data/admin-rejection-unlock-translations.json')]){assert.deepEqual(Object.keys(t).sort(),Object.keys(f).sort());for(const v of Object.values(t))assert.ok(typeof v==='string'&&v.trim())}});
