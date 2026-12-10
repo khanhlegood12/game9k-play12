@@ -28,9 +28,8 @@ export async function POST(request) {
     const verified=await resolveSubmissionPR(client,submission,config,findSubmissionPR);
     const result=await manageSubmissionPR(verified,config,'sync');
     const observation = {previousStatus:submission.status,status:result.status};
-    // Protocol 1 remains temporarily for the deployed Edge function.
-    if (body.protocol === 2) Object.assign(observation, makeReconcileProof(result.url));
-    else observation.url = result.url;
+    // Never expose the URL to callers, including legacy requests.
+    Object.assign(observation, makeReconcileProof(result.url));
     return Response.json(observation,{headers:{'Cache-Control':'no-store, max-age=0'}});
   } catch (error) {
     console.error('Submission reconciliation failed:',error.message);
