@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useId,useRef,useState} from 'react';
 import {hasKnownActiveVersion,countMatchingVersions} from '../../lib/funding-proposal-duplicate';
+import {isProposalId} from '../../lib/funding-proposal-result';
 import {createStudioLoadScope} from '../../lib/studio-load-scope';
 import {validateFundingProposals} from '../../lib/funding-list-integrity';
 import {formatFundingRegistrationDate} from '../../lib/funding-registration-date';
@@ -66,7 +67,7 @@ export default function FundingProposals({client,user,admin,games,lang,gamesRead
   try{
    const result=await work.wait(()=>client.rpc('game9k_submit_funding_proposal',{p_submission_id:game,p_expected_user_id:user.id,p_version:version,p_description:description}).abortSignal(work.signal));
    if(!live.current||action.current!==work)return;
-   if(result.error||typeof result.data!=='string'||!result.data.trim()){setUncertainSubmission(submitted);uncertainRef.current=true;setUncertain(true);setChecked(false);setNotice('unknown');return}
+   if(result.error||!isProposalId(result.data)){setUncertainSubmission(submitted);uncertainRef.current=true;setUncertain(true);setChecked(false);setNotice('unknown');return}
    updateSubmitFences(map=>map.set(result.data,{id:result.data,submission_id:submitted.id,title:submitted.title,studio_user_id:user.id,version:submitted.version,status:'pending'}));setVersion('');setDescription('');setNotice('success');await load();
   }catch{if(live.current&&action.current===work){setUncertainSubmission(submitted);uncertainRef.current=true;setUncertain(true);setChecked(false);setNotice('unknown')}}finally{work.finish();if(action.current===work){action.current=null;locked.current=false;if(live.current)setBusy(false)}}
  }
