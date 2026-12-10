@@ -17,3 +17,8 @@ test('rounds validate display fields and only recognised statuses',()=>{
  for(const key of ['studio_name','game_title','version','description'])for(const value of [undefined,null,[],{},1])assert.ok(v({data:[row,{...row,id:'b',[key]:value}]}).error,key);
  for(const status of [undefined,null,{},'future','constructor'])assert.ok(v({data:[{...row,status}]}).error);assert.ok(v({data:[row,row]}).error);const err={data:null,error:{message:'offline'}};assert.equal(v(err),err);
 });
+
+test('proposal validation rejects non-renderable fields and unknown state before duplicate or review checks',()=>{
+ const {validateFundingProposals:v}=require('../lib/funding-list-integrity'),row={id:'a',submission_id:'g',studio_user_id:'u',studio_name:'Studio',game_title:'Game',version:'v1',description:'Sample',status:'pending',rejection_reason:null,created_at:'bad-date',reviewed_at:null};for(const status of ['pending','approved','rejected']){const input={data:[{...row,status}]};assert.equal(v(input),input)}assert.deepEqual(v({data:[]}).data,[]);
+ for(const key of ['submission_id','studio_user_id','studio_name','game_title','version','description','created_at'])for(const val of [undefined,null,{},[],2])assert.ok(v({data:[row,{...row,id:'b',[key]:val}]}).error,key);for(const key of ['submission_id','studio_user_id'])assert.ok(v({data:[{...row,[key]:''}]}).error);for(const key of ['rejection_reason','reviewed_at'])for(const val of [{},[],2])assert.ok(v({data:[{...row,[key]:val}]}).error);for(const status of ['constructor','future',null,{}])assert.ok(v({data:[{...row,status}]}).error);assert.ok(v({data:[row,row]}).error);const err={data:null,error:{message:'offline'}};assert.equal(v(err),err);
+});
