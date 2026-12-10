@@ -50,5 +50,5 @@ test('reconciliation button translations cover every language',()=>{
 
 test('reconciliation refresh warning is translated and success requires the refreshed item',()=>{
  const warning=require('../data/reconcile-refresh-translations.json');assert.deepEqual(Object.keys(warning).sort(),Object.keys(languages).sort());for(const value of Object.values(warning))assert.ok(typeof value==='string'&&value.trim());
- const ui=fs.readFileSync('app/components/studio-client.js','utf8');assert.match(ui,/hasMatchingSubmission\(refreshed,item.id,data.status\)/);assert.match(ui,/recordUnconfirmed\(prev,item.id,data.status\)/);
+ const ui=fs.readFileSync('app/components/studio-client.js','utf8');assert.match(ui,/hasMatchingSubmission\(refreshed,item.id,data.status\)/);assert.match(ui,/recordUnconfirmed\(prev,item.id,data.status,item.titolo\)/);
 });
