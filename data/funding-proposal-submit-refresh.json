@@ -1,0 +1,14 @@
+{
+ "vi":"Đã nhận mã đề xuất nhưng danh sách chưa xác nhận đúng game và phiên bản; hãy tải lại trước khi gửi lại phiên bản này.",
+ "en":"A proposal ID was received, but the list has not confirmed the matching game and version; refresh before resubmitting this version.",
+ "zh":"已收到提案编号，但列表尚未确认对应的游戏和版本；重新提交此版本前请刷新。",
+ "es":"Se recibió un identificador de propuesta, pero la lista aún no confirma el juego y la versión; actualiza antes de volver a enviar esta versión.",
+ "hi":"प्रस्ताव का आईडी मिला है, लेकिन सूची ने मिलते गेम और संस्करण की पुष्टि नहीं की है; यह संस्करण दोबारा भेजने से पहले रीफ़्रेश करें।",
+ "ar":"تم استلام معرّف المقترح، لكن القائمة لم تؤكد اللعبة والإصدار المطابقين؛ حدّثها قبل إعادة إرسال هذا الإصدار.",
+ "fr":"Un identifiant de proposition a été reçu, mais la liste ne confirme pas le jeu et la version correspondants ; actualisez avant de renvoyer cette version.",
+ "pt":"Um identificador de proposta foi recebido, mas a lista ainda não confirmou o jogo e a versão correspondentes; atualize antes de reenviar esta versão.",
+ "ru":"Получен идентификатор предложения, но список ещё не подтвердил игру и версию; обновите его перед повторной отправкой этой версии.",
+ "ja":"提案 ID を受け取りましたが、一覧で対応するゲームとバージョンを確認できません。同じバージョンを再送する前に更新してください。",
+ "ko":"제안 ID를 받았지만 목록에서 해당 게임과 버전을 확인하지 못했습니다. 이 버전을 다시 보내기 전에 새로고침하세요.",
+ "it":"È stato ricevuto un ID proposta, ma l’elenco non ha confermato il gioco e la versione corrispondenti; aggiorna prima di inviare nuovamente questa versione."
+}
