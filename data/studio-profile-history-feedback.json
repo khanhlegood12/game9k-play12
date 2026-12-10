@@ -1,0 +1,14 @@
+{
+ "vi":{"error":"Không tải được lịch sử hồ sơ.","emptyPage":"Không có sự kiện trên trang này. Hãy quay lại trang trước."},
+ "en":{"error":"Could not load the profile history.","emptyPage":"There are no events on this page. Return to the previous page."},
+ "zh":{"error":"无法加载档案历史记录。","emptyPage":"此页没有事件。请返回上一页。"},
+ "es":{"error":"No se pudo cargar el historial del perfil.","emptyPage":"No hay eventos en esta página. Vuelve a la página anterior."},
+ "hi":{"error":"प्रोफ़ाइल इतिहास लोड नहीं हो सका।","emptyPage":"इस पृष्ठ पर कोई घटना नहीं है। पिछले पृष्ठ पर लौटें।"},
+ "ar":{"error":"تعذّر تحميل سجل الملف.","emptyPage":"لا توجد أحداث في هذه الصفحة. عد إلى الصفحة السابقة."},
+ "fr":{"error":"Impossible de charger l’historique du profil.","emptyPage":"Aucun événement sur cette page. Revenez à la page précédente."},
+ "pt":{"error":"Não foi possível carregar o histórico do perfil.","emptyPage":"Não há eventos nesta página. Volte à página anterior."},
+ "ru":{"error":"Не удалось загрузить историю профиля.","emptyPage":"На этой странице нет событий. Вернитесь на предыдущую страницу."},
+ "ja":{"error":"プロフィール履歴を読み込めませんでした。","emptyPage":"このページにイベントはありません。前のページに戻ってください。"},
+ "ko":{"error":"프로필 기록을 불러오지 못했습니다.","emptyPage":"이 페이지에 이벤트가 없습니다. 이전 페이지로 돌아가세요."},
+ "it":{"error":"Impossibile caricare la cronologia del profilo.","emptyPage":"Non ci sono eventi in questa pagina. Torna alla pagina precedente."}
+}
