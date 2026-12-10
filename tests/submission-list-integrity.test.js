@@ -12,3 +12,9 @@ test('publication observations cannot falsely confirm via duplicates or nonboole
  const row={submission_id:'a',verified:true,checked_at:'2026-01-01T00:00:00Z'},valid=ok([row]);assert.equal(validatePublicationObservations(valid),valid);
  for(const list of [[row,{...row,verified:false}],[{...row,verified:'false'}],[{...row,checked_at:'broken'}],[{...row,submission_id:''}]]){const result=validatePublicationObservations(ok(list));assert.equal(result.data,null);assert.ok(result.error)}
 });
+
+test('submission display fields reject non-renderable values without rejecting unsafe URL strings',()=>{
+ const row={id:'a',studio_name:'Studio',titolo:'Game',url:'javascript:alert(1)',img:'invalid',desc:'Text',categoria:'puzzle',status:'future-status',rejection_reason:null,studio_profile_id:null,pr_url:null};assert.equal(validateSubmissions(ok([row])).data[0],row);
+ for(const key of ['studio_name','titolo','url','img','desc','categoria','status','rejection_reason','studio_profile_id','pr_url'])for(const bad of [{},[],42])assert.ok(validateSubmissions(ok([{...row,[key]:bad}])).error,key);
+ for(const key of ['studio_name','titolo','url','img','desc','categoria','status'])assert.ok(validateSubmissions(ok([{...row,[key]:null}])).error,key);
+});
