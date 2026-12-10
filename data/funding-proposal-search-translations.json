@@ -1,0 +1,14 @@
+{
+ "vi":["Tìm trong danh sách theo game, Studio hoặc phiên bản","Không có đề xuất phù hợp với bộ lọc và tìm kiếm."],
+ "en":["Search the list by game, Studio or version","No proposals match the filters and search."],
+ "zh":["按游戏、工作室或版本搜索列表","没有符合筛选和搜索条件的提案。"],
+ "es":["Buscar en la lista por juego, Studio o versión","Ninguna propuesta coincide con los filtros y la búsqueda."],
+ "hi":["सूची में गेम, स्टूडियो या संस्करण से खोजें","फ़िल्टर और खोज से मेल खाने वाला कोई प्रस्ताव नहीं है।"],
+ "ar":["البحث في القائمة حسب اللعبة أو الاستوديو أو الإصدار","لا توجد مقترحات تطابق التصفية والبحث."],
+ "fr":["Rechercher dans la liste par jeu, studio ou version","Aucune proposition ne correspond aux filtres et à la recherche."],
+ "pt":["Buscar na lista por jogo, estúdio ou versão","Nenhuma proposta corresponde aos filtros e à busca."],
+ "ru":["Поиск в списке по игре, студии или версии","Нет предложений, соответствующих фильтру и поиску."],
+ "ja":["一覧からゲーム、スタジオ、バージョンを検索","フィルターと検索に一致する提案はありません。"],
+ "ko":["목록에서 게임, 스튜디오 또는 버전 검색","필터와 검색에 일치하는 제안이 없습니다."],
+ "it":["Cerca nell’elenco per gioco, studio o versione","Nessuna proposta corrisponde ai filtri e alla ricerca."]
+}
