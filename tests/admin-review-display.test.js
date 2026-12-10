@@ -30,10 +30,10 @@ test('status labels and review action styles preserve their existing behavior', 
 
 test('rejection reason is disclosed separately without blocking PR creation', () => {
   const text = fs.readFileSync('app/components/studio-client.js','utf8');
-  const pending = text.split("i.status==='pending' &&")[1].split("i.status==='pr_creating'")[0];
+  const pending = text.split("i.status==='pending' && <><div className=\"studio-actions\">")[1].split('<h2>{at[9]}</h2>')[0];
   assert.ok(pending.indexOf('createPR(i.id)') < pending.indexOf('<details className="review-rejection">'));
   assert.match(pending, /<summary>\{at\[6\]\}/);
-  assert.match(pending, /disabled=\{busy \|\| !\(reasons\[i.id\] \|\| ''\)\.trim\(\)\}/);
+  assert.match(pending, /disabled=\{busy \|\| dataLoading \|\| !!adminLoadError \|\| Object\.hasOwn\(uncertainRejections,i.id\) \|\| Object\.hasOwn\(uncertainPrCreates,i.id\) \|\| !\(reasons\[i.id\] \|\| ''\)\.trim\(\)\}/);
   assert.match(pending, /onClick=\{\(\)=>reject\(i\.id\)\}/);
 });
 
@@ -41,9 +41,9 @@ test('open PR merge and rejection remain distinct and preserve the safeguards', 
   const text = fs.readFileSync('app/components/studio-client.js','utf8');
   const review = text.split("i.status==='pr_open' &&")[1].split('</article>')[0];
   assert.ok(review.indexOf("managePR(i,'merge')") < review.indexOf('<details className="review-rejection">'));
-  assert.match(review, /disabled=\{busy \|\| dataLoading \|\| !reviewedHead\(prHeads,i\)\}/);
+  assert.match(review, /disabled=\{busy \|\| dataLoading \|\| !!adminLoadError \|\| Object\.hasOwn\(uncertainPrActions,i.id\) \|\| !reviewedHead\(prHeads,i\)\}/);
   assert.match(review, /<summary>\{at\[19\]\}/);
-  assert.match(review, /disabled=\{busy \|\| dataLoading \|\| !isCanonicalPRUrl\(i.pr_url\) \|\| !\(reasons\[i.id\] \|\| ''\)\.trim\(\)\}/);
+  assert.match(review, /disabled=\{busy \|\| dataLoading \|\| !!adminLoadError \|\| Object\.hasOwn\(uncertainPrActions,i.id\) \|\| !isCanonicalPRUrl\(i.pr_url\) \|\| !\(reasons\[i.id\] \|\| ''\)\.trim\(\)\}/);
   assert.match(text, /window\.confirm\(at\[22\]/);
   assert.match(text, /window\.confirm\(at\[23\]/);
 });
