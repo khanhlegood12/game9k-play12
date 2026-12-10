@@ -6,7 +6,7 @@ const url=n=>`https://github.com/khanhlegood2/giochi-playcombo/pull/${n}`,id='11
 // Execute the real route with injected fictional dependencies; never contact GitHub or Supabase.
 function routeFor(stored){
  let preflights=0,mutations=0;
- const client={auth:{getUser:async()=>({data:{user:{id}},error:null})},rpc:async name=>{if(name==='game9k_is_admin')return {data:true};preflights++;return {error:null}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{id,status:'pr_open',pr_url:stored},error:null})})})})};
+ const client={auth:{getUser:async()=>({data:{user:{id}},error:null})},rpc:name=>{if(name==='game9k_is_admin')return Promise.resolve({data:true});if(name==='game9k_admin_submissions')return {select:()=>({eq:()=>({maybeSingle:async()=>({data:{id,status:'pr_open',pr_url:stored},error:null})})})};preflights++;return Promise.resolve({error:null})}};
  const createClient=()=>client,configFromEnv=()=>({}),manageSubmissionPR=async submission=>{mutations++;return {url:submission.pr_url,status:'pr_open',sha,commentFailed:false}};
  let source=fs.readFileSync('app/api/admin/manage-pr/route.js','utf8').replace(/^import .*;\n/gm,'').replace(/export const /g,'const ').replace('export async function POST','async function POST');source+='\nthis.handler=POST;';
  const sandbox={createClient,configFromEnv,manageSubmissionPR,isCanonicalPRUrl,readApiRequestJson,Response,console,process:{env:{NEXT_PUBLIC_SUPABASE_URL:'fake',NEXT_PUBLIC_SUPABASE_ANON_KEY:'fake'}}};vm.runInNewContext(source,sandbox);

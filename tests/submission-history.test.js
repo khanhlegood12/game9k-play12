@@ -42,8 +42,9 @@ test('studio reads its own status without fetching or showing PR links', () => {
   const client = fs.readFileSync('app/components/studio-client.js', 'utf8');
   const studio = client.split("mode === 'studio' && user &&")[1].split("mode === 'admin' && user &&")[0];
   assert.doesNotMatch(studio, /i\.pr_url/);
-  assert.match(client, /select\(mode === 'studio' \? 'id,studio_name,titolo,url,img,desc,categoria,status,rejection_reason,created_at,studio_profile_id' : '\*'\)/);
-  assert.match(client, /query\.eq\('studio_user_id', u\.id\)/);
+  assert.match(client, /select\('id,studio_name,titolo,url,img,desc,categoria,status,rejection_reason,created_at,studio_profile_id'\)/);
+  assert.match(client, /rpc\('game9k_admin_submissions'\)/);
+  assert.match(client, /\.eq\('studio_user_id', u\.id\)/);
   assert.match(studio, /\['pr_open','pr_closed','pr_merged'\]\.includes\(i\.status\)/);
   const status = require('../data/studio-status-translations.json');
   assert.deepEqual(Object.keys(status).sort(), Object.keys(languages).sort());
