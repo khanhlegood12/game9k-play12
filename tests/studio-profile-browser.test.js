@@ -42,3 +42,23 @@ test('public studio directory pages eight at a time and renders twelve languages
   for(const [lang,text] of Object.entries(names)){await page.locator('header select').selectOption(lang);await page.getByRole('heading',{name:text[0]}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,lang)}
  }finally{await context?.close();await browser.close()}
 });
+
+test('studio and admin see historical profile association without implying current approval',{skip:!endpoint||!executable,timeout:60000},async()=>{
+ const origin=new URL(endpoint);assert.equal(origin.protocol,'http:');assert.equal(origin.hostname,'127.0.0.1');assert.equal(origin.pathname,'/');assert.ok(origin.port);
+ const {chromium}=require('playwright-core'),browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});let context;let admin=false,studioSelect='';
+ try{
+  context=await browser.newContext({viewport:{width:390,height:844}});await context.route('**/*',route=>new URL(route.request().url()).origin===origin.origin?route.continue():route.abort());
+  await context.route('https://project.invalid/**',route=>{const req=route.request(),u=new URL(req.url()),headers={'content-type':'application/json','access-control-allow-origin':'*'},user={id:uid,aud:'authenticated',role:'authenticated',email:'a@example.invalid',app_metadata:{provider:'email'},user_metadata:{},created_at:'2026-01-01T00:00:00Z'};
+   if(u.pathname==='/auth/v1/token')return route.fulfill({status:200,headers,json:{access_token:jwt,token_type:'bearer',expires_in:3600,refresh_token:'fake',user}});
+   if(u.pathname==='/auth/v1/user')return route.fulfill({status:200,headers,json:user});
+   if(u.pathname==='/rest/v1/rpc/game9k_is_admin')return route.fulfill({status:200,headers,json:admin});
+   if(u.pathname==='/rest/v1/game9k_submissions'){studioSelect=u.searchParams.get('select');return route.fulfill({status:200,headers,json:[{id:'a',studio_name:'Example',titolo:'Linked',url:'https://example.com',img:'https://example.com/a',desc:'Description',categoria:'puzzle',status:'pending',studio_profile_id:id},{id:'b',studio_name:'Example',titolo:'Unlinked',url:'https://example.com',img:'https://example.com/a',desc:'Description',categoria:'puzzle',status:'pending',studio_profile_id:null}]})}
+   if(u.pathname.startsWith('/rest/v1/'))return route.fulfill({status:200,headers,json:[]});return route.fulfill({status:404,headers,json:{}});
+  });
+  const page=await context.newPage();page.setDefaultTimeout(10000);await page.addInitScript(()=>localStorage.setItem('playcombo-language','vi'));await page.goto(origin.origin+'/studio/');await page.locator('details.auth-email summary').click();await page.getByLabel('Email',{exact:true}).fill('a@example.invalid');await page.getByLabel('Mật khẩu',{exact:true}).fill('fictional');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  const linked=page.locator('article.studio-submission').filter({has:page.getByRole('heading',{name:/Linked/})});const unlinked=page.locator('article.studio-submission').filter({has:page.getByRole('heading',{name:/Unlinked/})});
+  await linked.getByText('Có liên kết hồ sơ Studio được duyệt lúc gửi.',{exact:false}).waitFor();await unlinked.getByText('Không có liên kết hồ sơ được ghi nhận',{exact:false}).waitFor();assert.match(studioSelect,/studio_profile_id/);
+  const copy=require('../data/studio-submission-profile-translations.json');for(const [lang,text] of Object.entries(copy)){await page.locator('header select').selectOption(lang);await linked.getByText(text[0],{exact:true}).waitFor();await unlinked.getByText(text[1],{exact:true}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,lang)}
+  admin=true;await page.locator('header select').selectOption('vi');await page.goto(origin.origin+'/admin/review/');const card=page.locator('article.studio-card').filter({has:page.getByRole('heading',{name:/Linked/})});await card.getByText('Có liên kết hồ sơ Studio được duyệt lúc gửi.',{exact:false}).waitFor();
+ }finally{await context?.close();await browser.close()}
+});

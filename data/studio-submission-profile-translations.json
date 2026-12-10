@@ -1,0 +1,14 @@
+{
+  "vi": ["Có liên kết hồ sơ Studio được duyệt lúc gửi. Trạng thái hồ sơ có thể đã thay đổi; game vẫn cần duyệt riêng.", "Không có liên kết hồ sơ được ghi nhận cho bài gửi này."],
+  "en": ["Linked to a Studio profile approved at submission. Its status may have changed; the game still requires separate review.", "No profile link is recorded for this submission."],
+  "zh": ["已关联提交时获批准的工作室档案。档案状态可能已变化；游戏仍需单独审核。", "此提交没有记录档案关联。"],
+  "es": ["Vinculado a un perfil de estudio aprobado al enviar. Su estado puede haber cambiado; el juego requiere una revisión independiente.", "No hay un vínculo de perfil registrado para este envío."],
+  "hi": ["भेजते समय स्वीकृत स्टूडियो प्रोफ़ाइल से जुड़ा था। उसकी स्थिति बदल सकती है; गेम की अलग समीक्षा ज़रूरी है।", "इस प्रस्तुति के लिए कोई प्रोफ़ाइल लिंक दर्ज नहीं है।"],
+  "ar": ["مرتبط بملف استوديو كان معتمداً عند التقديم. قد تكون حالته تغيرت؛ تحتاج اللعبة إلى مراجعة مستقلة.", "لم يُسجّل رابط ملف لهذا الطلب."],
+  "fr": ["Lié à un profil de studio approuvé lors de l’envoi. Son statut a pu changer ; le jeu nécessite une revue distincte.", "Aucun lien de profil n’est enregistré pour cette soumission."],
+  "pt": ["Vinculado a um perfil de estúdio aprovado no envio. O estado pode ter mudado; o jogo ainda precisa de análise separada.", "Nenhum vínculo de perfil foi registrado para este envio."],
+  "ru": ["Связано с профилем студии, одобренным на момент отправки. Его статус мог измениться; игра требует отдельной проверки.", "Для этой заявки связь с профилем не записана."],
+  "ja": ["送信時に承認されていたスタジオプロフィールに関連付けられています。現在の状態は異なる場合があり、ゲームは別途審査が必要です。", "この送信にはプロフィールとの関連付けが記録されていません。"],
+  "ko": ["제출 당시 승인된 스튜디오 프로필에 연결되었습니다. 현재 상태는 달라졌을 수 있으며 게임은 별도 검토가 필요합니다.", "이 제출에는 기록된 프로필 연결이 없습니다."],
+  "it": ["Collegato a un profilo studio approvato al momento dell’invio. Lo stato può essere cambiato; il gioco richiede una revisione separata.", "Nessun collegamento al profilo è registrato per questo invio."]
+}
