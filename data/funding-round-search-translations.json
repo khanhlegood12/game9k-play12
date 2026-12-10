@@ -1,0 +1,14 @@
+{
+ "vi":["Tìm trong danh sách theo game, Studio hoặc phiên bản","Không có đợt nào khớp với tìm kiếm."],
+ "en":["Search the list by game, Studio or version","No rounds match your search."],
+ "zh":["按游戏、工作室或版本搜索列表","没有符合搜索条件的项目。"],
+ "es":["Buscar en la lista por juego, Studio o versión","Ninguna ronda coincide con la búsqueda."],
+ "hi":["सूची में गेम, स्टूडियो या संस्करण से खोजें","खोज से मेल खाने वाला कोई राउंड नहीं है।"],
+ "ar":["البحث في القائمة حسب اللعبة أو الاستوديو أو الإصدار","لا توجد جولات تطابق البحث."],
+ "fr":["Rechercher dans la liste par jeu, studio ou version","Aucune ronde ne correspond à la recherche."],
+ "pt":["Buscar na lista por jogo, estúdio ou versão","Nenhuma rodada corresponde à busca."],
+ "ru":["Поиск в списке по игре, студии или версии","Нет раундов, соответствующих поиску."],
+ "ja":["一覧からゲーム、スタジオ、バージョンを検索","検索に一致する募集はありません。"],
+ "ko":["목록에서 게임, 스튜디오 또는 버전 검색","검색과 일치하는 라운드가 없습니다."],
+ "it":["Cerca nell’elenco per gioco, studio o versione","Nessuna raccolta corrisponde alla ricerca."]
+}
