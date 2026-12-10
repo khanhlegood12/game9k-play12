@@ -1,6 +1,7 @@
 import { readApiRequestJson } from '../../../../lib/api-request-json';
 import { createClient } from '@supabase/supabase-js';
 import { configFromEnv, manageSubmissionPR } from '../../../../lib/github-app-pr';
+import { makeReconcileProof } from '../../../../lib/reconcile-pr-proof';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,11 @@ export async function POST(request) {
   if (!submission || !submission.pr_url || !['pr_open','pr_closed','pr_merged'].includes(submission.status)) return Response.json({error:'Not found'},{status:404});
   try {
     const result=await manageSubmissionPR(submission,configFromEnv(process.env),'sync');
-    return Response.json({previousStatus:submission.status,status:result.status,url:result.url},{headers:{'Cache-Control':'no-store, max-age=0'}});
+    const observation = {previousStatus:submission.status,status:result.status};
+    // Protocol 1 remains temporarily for the deployed Edge function.
+    if (body.protocol === 2) Object.assign(observation, makeReconcileProof(result.url));
+    else observation.url = result.url;
+    return Response.json(observation,{headers:{'Cache-Control':'no-store, max-age=0'}});
   } catch (error) {
     console.error('Submission reconciliation failed:',error.message);
     return Response.json({error:'Reconciliation unavailable'},{status:503,headers:{'Cache-Control':'no-store, max-age=0'}});
