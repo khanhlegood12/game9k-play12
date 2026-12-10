@@ -8,6 +8,8 @@ import proposalDates from '../../data/funding-proposal-date-translations.json';
 import listLoading from '../../data/list-loading-translations.json';
 import proposalStale from '../../data/funding-proposal-stale-translations.json';
 import gameReadiness from '../../data/funding-proposal-game-readiness.json';
+import submitUncertain from '../../data/studio-submit-uncertain-translations.json';
+import submitUnlock from '../../data/studio-submit-unlock-translations.json';
 import {fetchAllPages,pageSlice} from '../../lib/studio-pagination';
 import texts from '../../data/funding-proposal-translations.json';
 import studioText from '../../data/studio-translations.json';
@@ -23,31 +25,33 @@ export default function FundingProposals({client,user,admin,games,lang,gamesRead
  const t=texts[lang],st=studioText[lang];
  const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(false),[notice,setNotice]=useState(null),[busy,setBusy]=useState(false),[page,setPage]=useState(1);
  const [filter,setFilter]=useState('pending');
+ const [uncertain,setUncertain]=useState(false),[checked,setChecked]=useState(false);
+ const uncertainRef=useRef(false);
  const [game,setGame]=useState(''),[version,setVersion]=useState(''),[description,setDescription]=useState(''),[reasons,setReasons]=useState({});
  const descriptionRef=useRef(null),duplicateId=useId();
  const duplicate=!admin&&!loading&&!error&&hasKnownActiveVersion(rows,user.id,game,version);
  const live=useRef(false),sequence=useRef(0),scope=useRef(null),action=useRef(null),locked=useRef(false);
  async function load(){
-  const generation=++sequence.current;scope.current?.cancel();const read=createStudioLoadScope();scope.current=read;setLoading(true);setError(false);
+  const generation=++sequence.current;scope.current?.cancel();const read=createStudioLoadScope();scope.current=read;setLoading(true);setError(false);if(uncertainRef.current)setChecked(false);
   try{
    const {data,error}=validateFundingList(await read.wait(()=>fetchAllPages((start,end)=>{
     let q=client.from('game9k_funding_proposals').select('id,submission_id,studio_user_id,studio_name,game_title,version,description,status,rejection_reason,created_at,reviewed_at');
     if(!admin)q=q.eq('studio_user_id',user.id);
     return q.order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,end);
    },500,read.signal)));
-   if(live.current&&generation===sequence.current){if(error){setError(true)}else{setRows(data||[]);setError(false)}}
+   if(live.current&&generation===sequence.current){if(error){setError(true)}else{setRows(data||[]);setError(false);if(uncertainRef.current)setChecked(true)}}
   }catch{if(live.current&&generation===sequence.current)setError(true)}finally{read.finish();if(scope.current===read)scope.current=null;if(live.current&&generation===sequence.current)setLoading(false)}
  }
- useEffect(()=>{live.current=true;setBusy(false);void load();return()=>{live.current=false;sequence.current++;scope.current?.cancel();action.current?.cancel();action.current=null;locked.current=false}},[client,user.id,admin]);
+ useEffect(()=>{live.current=true;setBusy(false);void load();return()=>{live.current=false;sequence.current++;scope.current?.cancel();action.current?.cancel();action.current=null;locked.current=false;uncertainRef.current=false}},[client,user.id,admin]);
  async function submit(e){
-  e.preventDefault();if(locked.current||scope.current||loading||error||!gamesReady||duplicate||!games.some(g=>g.id===game)||!version.trim()||!description.trim())return;
+  e.preventDefault();if(locked.current||uncertainRef.current||scope.current||loading||error||!gamesReady||duplicate||!games.some(g=>g.id===game)||!version.trim()||!description.trim())return;
   locked.current=true;setBusy(true);setNotice(null);const work=createStudioLoadScope();action.current=work;
   try{
    const result=await work.wait(()=>client.rpc('game9k_submit_funding_proposal',{p_submission_id:game,p_expected_user_id:user.id,p_version:version,p_description:description}).abortSignal(work.signal));
    if(!live.current||action.current!==work)return;
-   if(result.error||typeof result.data!=='string'){setNotice('unknown');return}
+   if(result.error||typeof result.data!=='string'){uncertainRef.current=true;setUncertain(true);setChecked(false);setNotice('unknown');return}
    setVersion('');setDescription('');setNotice('success');await load();
-  }catch{if(live.current&&action.current===work)setNotice('unknown')}finally{work.finish();if(action.current===work){action.current=null;locked.current=false;if(live.current)setBusy(false)}}
+  }catch{if(live.current&&action.current===work){uncertainRef.current=true;setUncertain(true);setChecked(false);setNotice('unknown')}}finally{work.finish();if(action.current===work){action.current=null;locked.current=false;if(live.current)setBusy(false)}}
  }
  function useRejected(row){
   if(admin||busy||loading||error||!gamesReady||row.status!=='rejected'||row.studio_user_id!==user.id||!games.some(g=>g.id===row.submission_id))return;
@@ -68,9 +72,9 @@ export default function FundingProposals({client,user,admin,games,lang,gamesRead
  }
  const visibleRows=admin&&filter!=='all'?rows.filter(row=>row.status===filter):rows;
  const slice=pageSlice(visibleRows,page),status={pending:t[7],approved:t[8],rejected:t[9]};
- return <section className="studio-panel"><h2>{admin?t[18]:t[0]}</h2>{admin&&<label>{t[22]}<select value={filter} onChange={e=>{setFilter(e.target.value);setPage(1)}}><option value="pending">{t[7]}</option><option value="approved">{t[8]}</option><option value="rejected">{t[9]}</option><option value="all">{t[23]}</option></select></label>}{!admin&&<><p>{t[1]}</p>{gamesError&&<p className="studio-message studio-message--error" role="status">{gameReadiness[lang]}</p>}<form className="funding-proposal-form" onSubmit={submit}><label>{t[2]}<select required disabled={busy} value={game} onChange={e=>setGame(e.target.value)}><option value="">{t[19]}</option>{games.map(g=><option key={g.id} value={g.id}>{g.titolo} · {g.studio_name}</option>)}</select></label><label>{t[3]}<input required disabled={busy} maxLength={120} aria-invalid={duplicate || undefined} aria-describedby={duplicate ? duplicateId : undefined} value={version} onChange={e=>setVersion(e.target.value)} /></label>{duplicate&&<p className="studio-message studio-message--info studio-form-wide" id={duplicateId} role="status">{t[28]}</p>}<label className="studio-form-wide">{t[4]}<textarea ref={descriptionRef} required disabled={busy} maxLength={3000} value={description} onChange={e=>setDescription(e.target.value)} /></label><button type="submit" disabled={busy||loading||error||!gamesReady||duplicate||!games.length}>{t[5]}</button></form><h3>{t[6]}</h3></>}
+ return <section className="studio-panel"><h2>{admin?t[18]:t[0]}</h2>{admin&&<label>{t[22]}<select value={filter} onChange={e=>{setFilter(e.target.value);setPage(1)}}><option value="pending">{t[7]}</option><option value="approved">{t[8]}</option><option value="rejected">{t[9]}</option><option value="all">{t[23]}</option></select></label>}{!admin&&<><p>{t[1]}</p>{gamesError&&<p className="studio-message studio-message--error" role="status">{gameReadiness[lang]}</p>}<form className="funding-proposal-form" onSubmit={submit}><label>{t[2]}<select required disabled={busy} value={game} onChange={e=>setGame(e.target.value)}><option value="">{t[19]}</option>{games.map(g=><option key={g.id} value={g.id}>{g.titolo} · {g.studio_name}</option>)}</select></label><label>{t[3]}<input required disabled={busy} maxLength={120} aria-invalid={duplicate || undefined} aria-describedby={duplicate ? duplicateId : undefined} value={version} onChange={e=>setVersion(e.target.value)} /></label>{duplicate&&<p className="studio-message studio-message--info studio-form-wide" id={duplicateId} role="status">{t[28]}</p>}<label className="studio-form-wide">{t[4]}<textarea ref={descriptionRef} required disabled={busy} maxLength={3000} value={description} onChange={e=>setDescription(e.target.value)} /></label><button type="submit" disabled={busy||loading||error||uncertain||!gamesReady||duplicate||!games.length}>{t[5]}</button></form><h3>{t[6]}</h3></>}
  <button type="button" className="action-secondary" disabled={busy||loading} onClick={()=>void load()}>{t[27]}</button>
- {notice&&<p role="status" className="studio-message studio-message--info">{t[notice==='success'?16:17]} {notice==='unknown'&&<button type="button" disabled={loading||busy} onClick={()=>void load()}>{t[15]}</button>}</p>}{error&&<p role="status">{t[14]} {rows.length>0 && proposalStale[lang]} <button type="button" onClick={()=>void load()} disabled={loading}>{t[15]}</button></p>}{loading&&<p role="status">{listLoading[lang]} {rows.length>0 && proposalStale[lang]}</p>}
+ {notice&&<p role="status" className="studio-message studio-message--info">{notice==='unknown'&&!admin?submitUncertain[lang]:t[notice==='success'?16:17]} {notice==='unknown'&&<button type="button" disabled={loading||busy} onClick={()=>void load()}>{t[15]}</button>} {uncertain&&<button type="button" disabled={!checked||loading||busy||error||!gamesReady} onClick={()=>{if(checked&&!scope.current&&!error&&gamesReady){uncertainRef.current=false;setUncertain(false);setChecked(false);setNotice(null)}}}>{submitUnlock[lang]}</button>}</p>}{error&&<p role="status">{t[14]} {rows.length>0 && proposalStale[lang]} <button type="button" onClick={()=>void load()} disabled={loading}>{t[15]}</button></p>}{loading&&<p role="status">{listLoading[lang]} {rows.length>0 && proposalStale[lang]}</p>}
  {!loading&&!error&&!visibleRows.length&&<p>{admin&&filter==='pending'?t[24]:t[10]}</p>}{slice.items.map(row=><article key={row.id} className="studio-card"><h3><bdi>{row.game_title} · {row.version}</bdi></h3><p><bdi>{row.studio_name}</bdi> · {status[row.status]||row.status}</p><ProposalDate value={row.created_at} label={proposalDates[lang][0]} lang={lang} />{(row.status==='approved'||row.status==='rejected') && <ProposalDate value={row.reviewed_at} label={proposalDates[lang][1]} lang={lang} />}<p dir="auto">{row.description}</p>{row.rejection_reason&&<p dir="auto">{t[12]}: {row.rejection_reason}</p>}{!admin&&row.status==='rejected'&&row.studio_user_id===user.id&&games.some(g=>g.id===row.submission_id)&&<button type="button" disabled={busy||loading||error||!gamesReady} onClick={()=>useRejected(row)}>{t[20]}<span className="sr-only"> — <bdi>{row.game_title} · {row.version}</bdi></span></button>}{admin&&row.status==='pending'&&<><button type="button" disabled={busy||loading||error} onClick={()=>review(row,true)}>{t[11]}<span className="sr-only"> — <bdi>{row.game_title} · {row.version}</bdi></span></button><label>{t[12]}<textarea disabled={busy} maxLength={1000} value={reasons[row.id]||''} onChange={e=>setReasons({...reasons,[row.id]:e.target.value})} /></label><button type="button" disabled={busy||loading||error||!(reasons[row.id]||'').trim()} onClick={()=>review(row,false)}>{t[13]}<span className="sr-only"> — <bdi>{row.game_title} · {row.version}</bdi></span></button></>}</article>)}
  {slice.pages>1&&<nav className="studio-pagination" aria-label={st[30]}><button type="button" disabled={slice.current===1} onClick={()=>setPage(slice.current-1)}>{st[26]}</button><span>{st[28]} {slice.current} / {slice.pages}</span><button type="button" disabled={slice.current===slice.pages} onClick={()=>setPage(slice.current+1)}>{st[27]}</button></nav>}</section>;
 }
