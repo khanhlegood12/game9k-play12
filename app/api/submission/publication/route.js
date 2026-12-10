@@ -1,7 +1,8 @@
 import { readApiRequestJson } from '../../../../lib/api-request-json';
 import { createClient } from '@supabase/supabase-js';
-import { configFromEnv, manageSubmissionPR, compareCommits } from '../../../../lib/github-app-pr';
+import { configFromEnv, manageSubmissionPR, compareCommits, findSubmissionPR } from '../../../../lib/github-app-pr';
 import { verifyPublication } from '../../../../lib/publication-verification';
+import { resolveSubmissionPR } from '../../../../lib/submission-pr-verifier';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,12 +19,12 @@ export async function POST(request) {
   const {data:identity,error:authError} = await client.auth.getUser(token);
   if (authError || !identity.user) return Response.json({error:'Unauthorized'}, {status:401});
   // RLS makes the submission visible only to its studio owner or an admin.
-  const {data:submission,error} = await client.from('game9k_submissions').select('id,status,pr_url,titolo,url,img,desc,categoria').eq('id',body.id).maybeSingle();
+  const {data:submission,error} = await client.from('game9k_submissions').select('id,status,titolo,url,img,desc,categoria').eq('id',body.id).maybeSingle();
   if (error) return Response.json({error:'Verification unavailable'}, {status:503});
   if (!submission) return Response.json({error:'Not found'}, {status:404});
   try {
     const config = configFromEnv(process.env);
-    const result = await verifyPublication(submission, s=>manageSubmissionPR(s,config,'sync'), (merge,deployed)=>compareCommits(config,merge,deployed));
+    const result = await verifyPublication(submission, async s=>manageSubmissionPR(await resolveSubmissionPR(client,s,config,findSubmissionPR),config,'sync'), (merge,deployed)=>compareCommits(config,merge,deployed));
     return Response.json(result,{headers:{'Cache-Control':'no-store, max-age=0'}});
   } catch (error) {
     console.error('Publication verification failed:',error.message);
