@@ -14,3 +14,8 @@ test('malformed response is unavailable rather than a partial or empty inbox',()
  assert.ok(validateNotificationPage({data:[{...row,read_at:'2026-01-02T00:00:00Z'}]},true).error);
  assert.ok(validateNotificationPage({data:[row]},null).error);
 });
+
+test('timestamp check rejects normalized impossible calendar dates without rounding',()=>{
+ for(const timestamp of ['2026-02-29T00:00:00Z','2026-02-30T00:00:00Z','2026-04-31T00:00:00Z','2026-01-01T24:00:00Z','0000-01-01T00:00:00Z'])assert.ok(validateNotificationPage({data:[{...row,created_at:timestamp}]}).error,timestamp);
+ for(const timestamp of ['2024-02-29T23:59:59.123456+00:00','2000-02-29T00:00:00Z'])assert.equal(validateNotificationPage({data:[{...row,created_at:timestamp}]}).error,null,timestamp);
+});
