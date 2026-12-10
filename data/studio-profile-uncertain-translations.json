@@ -1,0 +1,14 @@
+{
+ "vi":"Không xác định được kết quả thao tác hồ sơ. Hãy tải lại và kiểm tra trạng thái; yêu cầu trước vẫn có thể hoàn tất sau.",
+ "en":"The profile action outcome is unknown. Refresh and check its status; the earlier request may still complete later.",
+ "zh":"无法确定资料操作的结果。请刷新并检查状态；先前的请求仍可能稍后完成。",
+ "es":"Se desconoce el resultado de la acción sobre el perfil. Actualiza y comprueba su estado; la solicitud anterior aún podría completarse después.",
+ "hi":"प्रोफ़ाइल कार्रवाई का परिणाम अज्ञात है। रीफ़्रेश करके स्थिति जाँचें; पिछला अनुरोध बाद में पूरा हो सकता है।",
+ "ar":"نتيجة إجراء الملف الشخصي غير معروفة. حدّث الحالة وتحقق منها؛ قد يكتمل الطلب السابق لاحقاً.",
+ "fr":"Le résultat de l’action sur le profil est inconnu. Actualisez et vérifiez son statut ; la demande précédente peut encore aboutir plus tard.",
+ "pt":"O resultado da ação no perfil é desconhecido. Atualize e verifique o status; a solicitação anterior ainda pode ser concluída depois.",
+ "ru":"Результат действия с профилем неизвестен. Обновите и проверьте статус; предыдущий запрос ещё может завершиться позже.",
+ "ja":"プロフィール操作の結果を確認できません。更新して状態を確認してください。先ほどのリクエストが後から完了する可能性があります。",
+ "ko":"프로필 작업 결과를 확인할 수 없습니다. 새로고침하여 상태를 확인하세요. 이전 요청이 나중에 완료될 수 있습니다.",
+ "it":"L’esito dell’operazione sul profilo è sconosciuto. Aggiorna e controlla lo stato; la richiesta precedente potrebbe completarsi più tardi."
+}
