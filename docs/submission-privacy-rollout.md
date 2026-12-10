@@ -1,0 +1,17 @@
+# Submission PR URL rollout
+
+[PR #301](https://github.com/khanhlegood2/giochi-playcombo/pull/301) removes the legacy URL response and contains the column-grant migration; merge alone does not apply it. The reference [game9k-play Studio migration](https://github.com/khanhlegood11/game9k-play/blob/b1b0a2b6b528a8920b42f03840d63a0bc52032f8/supabase/migrations/20261212000000_studio_directory.sql) uses column privileges and an association trigger; this project intentionally does not copy its backfill or make approved profiles mandatory.
+
+## Gate before changing production
+
+1. Confirm the currently promoted Vercel deployment contains #301 and the production alias points to it; confirm `reconcile-submission` Edge is active at v2 with JWT verification. A future rollback to app/Edge v1 requires coordinating the protocol change separately.
+2. Inventory external integrations and old browser sessions: direct `select *` and `insert ... returning *` will fail when `pr_url` is forbidden. Migrate clients to an explicit permitted column list or admin RPC; old tabs may require refresh. GitHub is public, so this change is not secrecy against discovery or the matching RPC's boolean oracle.
+3. Run `scripts/sql/submission-privacy-check.sql` read-only through a database administrator. Before the migration, direct authenticated PR access is expected to be true. Service access and authenticated RPC execution must be true; anon admin RPC execution must be false. Investigate any unexpected role inheritance or grants. Test in an isolated database first; do not use production users or submissions as fixtures.
+4. Perform authenticated end-to-end checks with appropriately authorized Studio and admin testers: owner submits and views status, a different user cannot see the submission, admin can review/create and inspect a PR, reconciliation and publication respond correctly, and publication stays unconfirmed until the promoted deployment is verified. Do not merge a real submission merely to test; use a designated test process and clean up only authorized test data. No authenticated production E2E has been completed yet.
+5. Only after compatibility and E2E are verified, schedule the reviewed migration `20261216000000_submission_column_grants.sql`. Migration history versions in production differ from repository filenames; reconcile history before any automated migration push. Capture current ACLs and a rollback plan before execution.
+
+## After migration
+
+Run the read-only check again. Expected: `authenticated_table_select=false`, `owner_can_read_pr_url=false`, `owner_can_read_status=true`, `service_can_read_pr_url=true`, authenticated RPC flags true and anon admin RPC flag false. These privilege checks do not exercise RLS, PostgREST schema cache, or application behavior. Repeat the authorized owner/admin/service E2E, including errors and uncertainty handling, and monitor failed requests. A successful PGlite test alone is not production E2E.
+
+If an integration breaks, the emergency compatibility rollback is `grant select on public.game9k_submissions to authenticated;` executed as a reviewed, recorded migration. This **re-exposes PR URLs** to owners under existing RLS, and may grant access to future columns; use only while diagnosing the incident and reapply the restriction through a new reviewed migration after remediation. A rollback of the application to its URL-bearing protocol also re-exposes URLs. Do not claim privacy restored until the checks and E2E pass again.
