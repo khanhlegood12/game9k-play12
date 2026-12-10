@@ -203,3 +203,9 @@ and [Studio directory migration](https://github.com/khanhlegood11/game9k-play/bl
 The schema and review actions here use revision-checked decisions and do not
 copy that migration's submission gate or backfill. UI text was adapted from
 that repository; the submission workflow remains unchanged.
+
+### Studio architecture
+
+See [Studio C4 diagrams](docs/studio-c4.md) for the context, containers, components, profile code, trust boundaries and known gaps. The additive `20261213000000_link_studio_submissions.sql` associates new submissions with the owner's approved profile at insert time when one exists; it does not backfill old submissions, enforce profile approval, or change the submitted Studio name. Apply only after checking the target migration history and reviewing deployment impact.
+
+For the current Supabase project, the link migration was applied through the management API as `20261210003503_link_studio_submissions`; reconcile this version difference before any automated migration push. Existing rows were not backfilled.

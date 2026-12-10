@@ -1,0 +1,79 @@
+# Mô hình C4 — Studio Game9K
+
+Các sơ đồ Mermaid dưới đây mô tả mã Next.js/Supabase trong repository, không phải cam kết rằng mọi tích hợp đã được kiểm thử E2E hoặc mỗi thay đổi đã triển khai. Trạng thái live cần kiểm tra riêng. Mã tham khảo: [game9k-play, commit b1b0a2b](https://github.com/khanhlegood11/game9k-play/tree/b1b0a2b6b528a8920b42f03840d63a0bc52032f8).
+
+## C1 — Bối cảnh hệ thống
+
+```mermaid
+flowchart LR
+  S[Studio] -->|Đăng nhập, hồ sơ, gửi game, xem trạng thái| G[Game9K Portal]
+  A[Admin] -->|Duyệt hồ sơ và game, tạo và xử lý PR| G
+  P[Người chơi / khách] -->|Xem game, Studio công khai, đăng ký quan tâm| G
+  G <-->|Đăng nhập Google qua Supabase Auth| AUTH[Supabase Auth / Google]
+  G <-->|Lưu và kiểm soát dữ liệu| DB[Supabase PostgreSQL]
+  G <-->|GitHub App: PR, trạng thái, merge| GH[GitHub repo công khai]
+  GH -->|Commit main kích hoạt build| V[Vercel production]
+  V -->|Ứng dụng và catalog đang phục vụ| G
+```
+
+Funding chỉ ghi nhận quan tâm, không thanh toán hay đầu tư. Repo công khai: nội dung PR và ghi chú admin có thể công khai; không đưa thông tin bí mật vào đó. Trạng thái merge không tự chứng minh deployment đã phục vụ game.
+
+## C2 — Container
+
+```mermaid
+flowchart TB
+  B[Trình duyệt: Studio / Admin / Funding / danh bạ] -->|HTTPS| WEB[Next.js UI và API trên Vercel]
+  B <-->|Google OAuth và phiên| AUTH[Supabase Auth]
+  B <-->|JWT: RLS / RPC| PG[(Supabase PostgreSQL)]
+  B -->|JWT + submission ID| EDGE[Supabase Edge: reconcile / check-publication]
+  EDGE -->|JWT + ID; xác minh độc lập| API[Next.js API reconcile / publication]
+  API <-->|Trạng thái PR và quan hệ commit| GH[GitHub API / GitHub App]
+  API -->|Manifest catalog production| WEB
+  EDGE -->|Service role: lưu quan sát có kiểm soát| PG
+  WEB <-->|Xác thực JWT; RLS và RPC| PG
+  WEB <-->|GitHub App phía máy chủ| GH
+  GH -->|Merge main, build/deploy| V[Vercel]
+```
+
+Browser không chứa khóa GitHub App hay service role. RLS và RPC là ranh giới cấp quyền, không phải nút ẩn trên UI. Edge gọi ứng dụng production để xác minh trước khi ghi quan sát; thông tin có thể cũ hoặc kiểm tra thất bại. Không có webhook đồng bộ tự động.
+
+## C3 — Các thành phần Studio và kiểm duyệt
+
+```mermaid
+flowchart LR
+  UI[studio-client: form và trạng thái] -->|insert với JWT| SUB[(game9k_submissions)]
+  PF[studio-profiles: chủ sở hữu / admin] -->|revision-fenced RPC| PROF[(studio_profiles + history)]
+  DIR[studio-directory] -->|RPC chỉ hồ sơ approved| PROF
+  SUB -.->|trigger: liên kết hồ sơ approved lúc tạo, nếu có| PROF
+  ADMIN[admin review] -->|RPC từ chối / duyệt hồ sơ| SUB
+  ADMIN -->|POST create-pr / manage-pr| ROUTE[Next.js admin API]
+  ROUTE -->|xác thực admin, claim / finish| SUB
+  ROUTE -->|GitHub App| PR[PR trong repo công khai]
+  VERIFY[Edge + API kiểm tra publication] -->|đọc PR và catalog đang phục vụ| PR
+  VERIFY -->|lưu kết quả quan sát| SUB
+```
+
+Đường nét đứt là migration `20261213000000_link_studio_submissions.sql`: chỉ có hiệu lực trên DB đã áp dụng migration đó. Nó lưu ID hồ sơ **approved tại thời điểm insert**, không đổi tên Studio do người dùng nhập, không sửa bản ghi cũ, không tự động cấm gửi khi chưa duyệt, không chứng minh hồ sơ vẫn approved về sau và không liên kết Funding. Không suy ra danh tính lịch sử từ tên tự nhập. Khóa hàng profile khi chụp liên kết nhằm tuần tự hóa với thay đổi/duyệt profile; đây không phải cổng kiểm duyệt game hoặc xuất bản.
+
+## C4 — Mức mã: hồ sơ Studio
+
+```mermaid
+flowchart TD
+  SAVE[game9k_save_studio_profile] -->|kiểm tra user + revision| PROFILE[game9k_studio_profiles]
+  SEND[game9k_submit_studio_profile] -->|draft/rejected → pending| PROFILE
+  REVIEW[game9k_review_studio_profile] -->|kiểm tra admin + revision| PROFILE
+  PROFILE -->|approved sửa nội dung → pending| PROFILE
+  SAVE --> HIST[game9k_studio_profile_history]
+  SEND --> HIST
+  REVIEW --> HIST
+  PUB[game9k_public_studio_directory] -->|chỉ approved, tối đa 8 / trang| PROFILE
+```
+
+RLS chỉ cho chủ hồ sơ và admin đọc hồ sơ/lịch sử; danh bạ trả các trường công khai, không có lý do từ chối hay user ID. Lịch sử không phải bằng chứng xác thực ngoài hệ thống.
+
+## Khoảng trống và vận hành
+
+- Chưa đạt tương đương source tham khảo: chưa yêu cầu hồ sơ approved để gửi game; chưa backfill hay chuyển Funding sang ID hồ sơ; chưa có quy trình xử lý hồ sơ cũ trước khi siết điều kiện.
+- Kiểm thử PGlite/mocked không thay thế E2E thật với Google, Supabase, GitHub App, Vercel và các vai trò. Cần xác minh trước khi công bố hoàn chỉnh.
+- Lịch sử migration production và tên/version trong repo từng khác nhau; đối chiếu trước khi dùng cơ chế tự động áp dụng migration. Không tự động backfill dữ liệu thật theo tên.
+- Gia đình hiện là prototype/draft riêng, không phải thành phần Studio đang hoạt động; Pages static tạm dừng workflow deploy.
