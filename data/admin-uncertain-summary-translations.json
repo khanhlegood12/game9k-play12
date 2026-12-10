@@ -1,14 +1,86 @@
 {
- "vi":["Các thao tác chưa rõ kết quả trong phiên này. Tải lại và mở hồ sơ tương ứng để kiểm tra; nếu hồ sơ không còn trong danh sách, cảnh báo vẫn được giữ.","Từ chối bài gửi","Tạo PR","Thao tác PR"],
- "en":["Actions with unknown outcomes in this session. Refresh and open the corresponding submission to check; warnings remain if it is no longer listed.","Reject submission","Create PR","PR action"],
- "zh":["本次会话中结果未知的操作。请刷新并打开相应提交记录进行检查；如果记录不再显示，警告仍会保留。","拒绝提交","创建 PR","PR 操作"],
- "es":["Acciones con resultado desconocido en esta sesión. Actualiza y abre la solicitud correspondiente para comprobarla; los avisos permanecen si ya no aparece.","Rechazar solicitud","Crear PR","Acción de PR"],
- "hi":["इस सत्र में अज्ञात परिणाम वाली कार्रवाइयाँ। जाँचने के लिए रीफ़्रेश करके संबंधित सबमिशन खोलें; सूची से हटने पर भी चेतावनी रहेगी।","सबमिशन अस्वीकार","PR बनाएँ","PR कार्रवाई"],
- "ar":["إجراءات ذات نتائج غير معروفة في هذه الجلسة. حدّث القائمة وافتح الطلب المعني للتحقق؛ يبقى التحذير إذا لم يعد مدرجاً.","رفض الطلب","إنشاء PR","إجراء PR"],
- "fr":["Actions au résultat inconnu dans cette session. Actualisez et ouvrez le dossier correspondant pour vérifier ; les avertissements restent visibles s’il ne figure plus dans la liste.","Refuser le dossier","Créer la PR","Action sur la PR"],
- "pt":["Ações com resultado desconhecido nesta sessão. Atualize e abra o envio correspondente para verificar; os avisos permanecem se ele não estiver mais na lista.","Rejeitar envio","Criar PR","Ação de PR"],
- "ru":["Действия с неизвестным результатом в этой сессии. Обновите список и откройте соответствующую заявку для проверки; предупреждение останется, если она исчезнет из списка.","Отклонить заявку","Создать PR","Действие с PR"],
- "ja":["このセッションで結果が不明な操作です。更新して該当する申請を開き、確認してください。一覧から消えた場合も警告は残ります。","申請を却下","PR を作成","PR 操作"],
- "ko":["이 세션에서 결과를 알 수 없는 작업입니다. 새로고침하고 해당 제출물을 열어 확인하세요. 목록에서 사라져도 경고가 유지됩니다.","제출 거부","PR 생성","PR 작업"],
- "it":["Operazioni dall’esito sconosciuto in questa sessione. Aggiorna e apri la richiesta corrispondente per verificare; gli avvisi restano se non è più nell’elenco.","Rifiuta richiesta","Crea PR","Operazione PR"]
+  "vi": [
+    "Các thao tác chưa rõ kết quả trong phiên này. Tải lại và mở hồ sơ tương ứng để kiểm tra; nếu hồ sơ không còn trong danh sách, cảnh báo vẫn được giữ.",
+    "Từ chối bài gửi",
+    "Tạo PR",
+    "Thao tác PR",
+    "Hiện bài gửi"
+  ],
+  "en": [
+    "Actions with unknown outcomes in this session. Refresh and open the corresponding submission to check; warnings remain if it is no longer listed.",
+    "Reject submission",
+    "Create PR",
+    "PR action",
+    "Show submission"
+  ],
+  "zh": [
+    "本次会话中结果未知的操作。请刷新并打开相应提交记录进行检查；如果记录不再显示，警告仍会保留。",
+    "拒绝提交",
+    "创建 PR",
+    "PR 操作",
+    "显示提交记录"
+  ],
+  "es": [
+    "Acciones con resultado desconocido en esta sesión. Actualiza y abre la solicitud correspondiente para comprobarla; los avisos permanecen si ya no aparece.",
+    "Rechazar solicitud",
+    "Crear PR",
+    "Acción de PR",
+    "Mostrar solicitud"
+  ],
+  "hi": [
+    "इस सत्र में अज्ञात परिणाम वाली कार्रवाइयाँ। जाँचने के लिए रीफ़्रेश करके संबंधित सबमिशन खोलें; सूची से हटने पर भी चेतावनी रहेगी।",
+    "सबमिशन अस्वीकार",
+    "PR बनाएँ",
+    "PR कार्रवाई",
+    "सबमिशन दिखाएँ"
+  ],
+  "ar": [
+    "إجراءات ذات نتائج غير معروفة في هذه الجلسة. حدّث القائمة وافتح الطلب المعني للتحقق؛ يبقى التحذير إذا لم يعد مدرجاً.",
+    "رفض الطلب",
+    "إنشاء PR",
+    "إجراء PR",
+    "عرض الطلب"
+  ],
+  "fr": [
+    "Actions au résultat inconnu dans cette session. Actualisez et ouvrez le dossier correspondant pour vérifier ; les avertissements restent visibles s’il ne figure plus dans la liste.",
+    "Refuser le dossier",
+    "Créer la PR",
+    "Action sur la PR",
+    "Afficher le dossier"
+  ],
+  "pt": [
+    "Ações com resultado desconhecido nesta sessão. Atualize e abra o envio correspondente para verificar; os avisos permanecem se ele não estiver mais na lista.",
+    "Rejeitar envio",
+    "Criar PR",
+    "Ação de PR",
+    "Mostrar envio"
+  ],
+  "ru": [
+    "Действия с неизвестным результатом в этой сессии. Обновите список и откройте соответствующую заявку для проверки; предупреждение останется, если она исчезнет из списка.",
+    "Отклонить заявку",
+    "Создать PR",
+    "Действие с PR",
+    "Показать заявку"
+  ],
+  "ja": [
+    "このセッションで結果が不明な操作です。更新して該当する申請を開き、確認してください。一覧から消えた場合も警告は残ります。",
+    "申請を却下",
+    "PR を作成",
+    "PR 操作",
+    "申請を表示"
+  ],
+  "ko": [
+    "이 세션에서 결과를 알 수 없는 작업입니다. 새로고침하고 해당 제출물을 열어 확인하세요. 목록에서 사라져도 경고가 유지됩니다.",
+    "제출 거부",
+    "PR 생성",
+    "PR 작업",
+    "제출물 보기"
+  ],
+  "it": [
+    "Operazioni dall’esito sconosciuto in questa sessione. Aggiorna e apri la richiesta corrispondente per verificare; gli avvisi restano se non è più nell’elenco.",
+    "Rifiuta richiesta",
+    "Crea PR",
+    "Operazione PR",
+    "Mostra richiesta"
+  ]
 }
