@@ -5,11 +5,12 @@ create table public.game9k_submission_requests (
  request_id uuid not null,
  payload jsonb,
  submission_id uuid references public.game9k_submissions(id) on delete set null,
- created_at timestamptz not null default now(),
+ created_at timestamptz not null default clock_timestamp(),
  primary key (owner_id,request_id)
 );
 alter table public.game9k_submission_requests enable row level security;
 revoke all on public.game9k_submission_requests from public,anon,authenticated;
+create index game9k_submission_requests_owner_time_idx on public.game9k_submission_requests(owner_id,created_at desc);
 create index game9k_submission_requests_submission_idx on public.game9k_submission_requests(submission_id) where submission_id is not null;
 
 -- Preserve a key-only tombstone while erasing its content in the same
@@ -47,7 +48,18 @@ begin
   or p_category is null or p_category not in ('puzzle','shooter','arcade','match-3','memory','trivia','girls','sports','soccer','racing','card','solitaire','adventure','platformer','2048','stickman') then
   raise exception 'Invalid submission';
  end if;
+ -- A fixed-snapshot isolation level can count stale rows after waiting for the
+ -- advisory lock. Fail closed instead of silently weakening the quota.
+ if current_setting('transaction_isolation') <> 'read committed' then raise exception 'Unsupported transaction isolation'; end if;
  v_payload := jsonb_build_array(p_studio_name,p_title,p_url,p_img,p_description,p_category);
+ -- Draft policy: at most 20 new keys per account in a rolling 24 hours.
+ -- Serialize same-owner callers, including different-key calls, before the
+ -- count. Hash collisions may reduce concurrency, never widen the quota.
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(auth.uid()::text, 190241));
+ if not exists(select 1 from public.game9k_submission_requests where owner_id=auth.uid() and request_id=p_request_id)
+  and (select count(*) from public.game9k_submission_requests where owner_id=auth.uid() and created_at>clock_timestamp()-interval '24 hours') >= 20 then
+  raise exception 'Submission limit reached';
+ end if;
  insert into public.game9k_submission_requests(owner_id,request_id,payload)
  values(auth.uid(),p_request_id,v_payload) on conflict do nothing;
  v_inserted := found;
