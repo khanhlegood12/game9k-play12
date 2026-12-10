@@ -8,18 +8,21 @@ const id='11111111-1111-4111-8111-111111111111';
 const pr='https://github.com/khanhlegood2/giochi-playcombo/pull/123';
 const env=name=>({SUPABASE_URL:'https://db.invalid',SUPABASE_SERVICE_ROLE_KEY:'server-only'})[name];
 const req=(data,auth='Bearer owner')=>new Request('https://edge.invalid',{method:'POST',headers:{authorization:auth,'content-type':'application/json'},body:JSON.stringify(data)});
-test('reconciliation only persists an authenticated canonical server observation',async()=>{
+test('reconciliation binds the server observation to the private stored URL without returning it',async()=>{
   const {handle}=await import('../supabase/functions/reconcile-submission/index.ts');
-  const calls=[];const fetcher=async(url,options)=>{calls.push({url,options});return url.startsWith('https://game9k-play.vercel.app/')?Response.json({previousStatus:'pr_open',status:'pr_merged',url:pr}):Response.json(null)};
+  const {createHash}=require('node:crypto');const nonce='a'.repeat(64),digest=createHash('sha256').update(`${nonce}:${pr}`).digest('hex');
+  const calls=[];const fetcher=async(url,options)=>{calls.push({url,options});return url.startsWith('https://game9k-play.vercel.app/')?Response.json({previousStatus:'pr_open',status:'pr_merged',nonce,digest}):url.includes('/game9k_submissions?')?Response.json([{pr_url:pr}]):Response.json(null)};
   const response=await handle(req({id,status:'pr_closed',url:'https://evil.invalid'}),env,fetcher);
-  assert.equal(response.status,200);assert.equal((await response.json()).status,'pr_merged');
-  assert.deepEqual(JSON.parse(calls[0].options.body),{id});
-  assert.deepEqual(JSON.parse(calls[1].options.body),{p_submission_id:id,p_pull_url:pr,p_previous_status:'pr_open',p_new_status:'pr_merged'});
-  assert.equal(calls[0].options.redirect,'error');assert.equal(calls[1].options.redirect,'error');
+  assert.equal(response.status,200);assert.deepEqual(await response.json(),{status:'pr_merged'});
+  assert.deepEqual(JSON.parse(calls[0].options.body),{id,protocol:2});
+  assert.deepEqual(JSON.parse(calls[2].options.body),{p_submission_id:id,p_pull_url:pr,p_previous_status:'pr_open',p_new_status:'pr_merged'});
+  assert.ok(calls.every(call=>call.options.redirect==='error'));assert.equal(calls[1].options.headers.authorization,'Bearer server-only');
   assert.equal((await handle(req({id},''),env,fetcher)).status,401);
   let callsCount=0;assert.equal((await handle(req({id}),env,async()=>{callsCount++;return Response.json({}, {status:503})})).status,503);assert.equal(callsCount,1);
-  callsCount=0;assert.equal((await handle(req({id}),env,async()=>{callsCount++;return Response.json({status:'pr_merged',previousStatus:'pr_open',url:'https://evil.invalid'})})).status,503);assert.equal(callsCount,1);
+  callsCount=0;assert.equal((await handle(req({id}),env,async()=>{callsCount++;return Response.json({status:'pr_merged',previousStatus:'pr_open',url:pr,nonce,digest})})).status,503);assert.equal(callsCount,1);
+  callsCount=0;assert.equal((await handle(req({id}),env,async(url)=>{callsCount++;return url.startsWith('https://game9k-play.vercel.app/')?Response.json({status:'pr_merged',previousStatus:'pr_open',nonce,digest}):Response.json([{pr_url:'https://github.com/khanhlegood2/giochi-playcombo/pull/456'}])})).status,503);assert.equal(callsCount,2);
 });
+test('server proof is bound to the exact canonical PR URL',()=>{const {makeReconcileProof}=require('../lib/reconcile-pr-proof'),{createHash}=require('node:crypto');const a=makeReconcileProof(pr),b=makeReconcileProof(pr);assert.notEqual(a.nonce,b.nonce);assert.equal(a.digest,createHash('sha256').update(`${a.nonce}:${pr}`).digest('hex'));assert.throws(()=>makeReconcileProof('https://evil.invalid'))});
 test('PR sync is service-only, prevents races and cannot undo merge',async()=>{
   const db=new PGlite();
   try{
