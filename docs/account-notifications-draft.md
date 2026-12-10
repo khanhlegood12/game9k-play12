@@ -68,3 +68,15 @@ cannot establish row ownership (the RPC does not return recipient IDs), ordering
 completeness or a consistent snapshot; RLS remains the privacy boundary. The
 validator's timestamp syntax is a compatibility assumption that must be checked
 against actual PostgREST output before integration.
+
+The prototype page validator also rejects impossible calendar dates (including
+non-leap-year February 29) rather than accepting JavaScript's normalized dates.
+It retains the original timestamp string and remains unconnected to the UI.
+
+The isolated `lib/account-notification-reader.js` prototype clears old rows
+before reads, ignores responses after account/filter changes or disposal, and
+uses a local timeout. Tests use injected fake fetches; the helper does not
+subscribe to auth events or bind a Supabase client. A future integration must
+connect session changes, protect writes separately and verify RLS independently.
+The [reference Studio history](https://github.com/khanhlegood11/game9k-play/blob/b1b0a2b6b528a8920b42f03840d63a0bc52032f8/app/components/studio-history.js)
+informed its generation/cancellation pattern, not its data model.
