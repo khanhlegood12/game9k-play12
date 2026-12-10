@@ -1,0 +1,55 @@
+'use client';
+import {useEffect,useRef,useState} from 'react';
+import Link from 'next/link';
+import StudioProfileHistory from './studio-profile-history';
+import {createStudioLoadScope} from '../../lib/studio-load-scope';
+import {fetchAllPages,pageSlice} from '../../lib/studio-pagination';
+import {isStudioInputUrl} from '../../lib/submission-url';
+import profileText from '../../data/studio-profile-translations.json';
+import adminText from '../../data/studio-profile-admin-translations.json';
+import extraText from '../../data/studio-profile-extra-translations.json';
+
+const statuses={draft:8,pending:9,approved:10,rejected:11,suspended:12};
+const columns='id,user_id,name,description,website,status,revision,reason,updated_at';
+export default function StudioProfiles({client,user,admin,lang}){
+ const t=profileText[lang],a=adminText[lang],x=extraText[lang];
+ const [rows,setRows]=useState([]),[form,setForm]=useState({name:'',description:'',website:''}),[reason,setReason]=useState({}),[page,setPage]=useState(1),[filter,setFilter]=useState('');
+ const [loading,setLoading]=useState(true),[error,setError]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState(null);
+ const active=useRef(false),generation=useRef(0),read=useRef(null),write=useRef(null),locked=useRef(false);
+ async function load(){
+  const n=++generation.current;read.current?.cancel();const scope=createStudioLoadScope();read.current=scope;setLoading(true);setError(false);
+  try{
+   const result=admin?await fetchAllPages((start,end)=>client.from('game9k_studio_profiles').select(columns).order('updated_at',{ascending:false}).order('id',{ascending:false}).range(start,end),500,scope.signal):await scope.wait(()=>client.from('game9k_studio_profiles').select(columns).eq('user_id',user.id).maybeSingle().abortSignal(scope.signal));
+   if(!active.current||n!==generation.current)return;
+   if(result.error)throw Error('Unavailable');
+   if(!admin&&result.data!==null&&(!result.data||result.data.user_id!==user.id))throw Error('Unavailable');
+   const data=admin?result.data:(result.data?[result.data]:[]);
+   if(!Array.isArray(data)||data.some(r=>!r?.id||!r.revision||!Object.prototype.hasOwnProperty.call(statuses,r.status)||typeof r.name!=='string')||new Set(data.map(r=>r.id)).size!==data.length)throw Error('Unavailable');
+   setRows(data);if(!admin&&data[0])setForm({name:data[0].name,description:data[0].description||'',website:data[0].website||''});setNotice(null);
+  }catch{if(active.current&&n===generation.current)setError(true)}finally{scope.finish();if(read.current===scope)read.current=null;if(active.current&&n===generation.current)setLoading(false)}
+ }
+ useEffect(()=>{active.current=true;void load();return()=>{active.current=false;generation.current++;read.current?.cancel();write.current?.cancel();locked.current=false}},[user.id,admin]);
+ async function run(name,args){
+  if(locked.current||loading||error)return;locked.current=true;setBusy(true);setNotice(null);++generation.current;read.current?.cancel();
+  const scope=createStudioLoadScope();write.current=scope;
+  try{const result=await scope.wait(()=>client.rpc(name,args).abortSignal(scope.signal));if(!active.current||write.current!==scope)return;if(result?.error)throw Error('Unconfirmed');setNotice('done')}
+  catch{if(active.current&&write.current===scope)setNotice('unknown')}
+  finally{scope.finish();if(write.current===scope)write.current=null;if(active.current){setBusy(false);locked.current=false}}
+ }
+ const profile=rows[0];
+ const dirty=!!profile&&(form.name.trim()!==profile.name||form.description!==(profile.description||'')||form.website.trim()!==(profile.website||''));
+ function save(e){e.preventDefault();if(!form.name.trim()||form.name.length>100){setNotice('name');return}if(form.description.length>1000){setNotice('description');return}if(form.website&&(!isStudioInputUrl(form.website)||(form.website.includes('@')||form.website.includes('\\')))){setNotice('website');return}
+  void run('game9k_save_studio_profile',{p_expected_user_id:user.id,p_revision:profile?.revision||null,p_name:form.name.trim(),p_description:form.description,p_website:form.website.trim()||null});
+ }
+ function submit(){if(!profile||!['draft','rejected'].includes(profile.status))return;void run('game9k_submit_studio_profile',{p_expected_user_id:user.id,p_revision:profile.revision})}
+ function decide(row,decision){const needs=['reject','suspend'].includes(decision),value=(reason[row.id]||'').trim();if(needs&&!value)return;if(!window.confirm(`${decision==='approve'?a[13]:decision==='reject'?a[14]:decision==='suspend'?a[15]:x[1]} — ${row.name}?`))return;void run('game9k_review_studio_profile',{p_profile_id:row.id,p_expected_admin_id:user.id,p_revision:row.revision,p_decision:decision,p_reason:needs?value:null})}
+ const disabled=busy||loading||error||!!notice;
+ const filtered=filter?rows.filter(row=>row.status===filter):rows;const paged=pageSlice(filtered,page);
+ return <section className="studio-panel"><h2>{admin?a[0]:t[0]}</h2><p>{x[0]} {x[5]}</p><button type="button" className="action-secondary" disabled={busy||loading} onClick={()=>void load()}>{x[2]}</button>
+ {loading&&<p role="status">{t[12]}</p>}{error&&<p role="status">{t[13]}</p>}{notice&&<p role="status">{notice==='done'?x[6]:notice==='name'?t[24]:notice==='description'?t[25]:notice==='website'?t[26]:t[27]} {x[2]}</p>}
+ {!admin&&!loading&&!error&&<><p>{t[10]} {profile?a[statuses[profile.status]]:x[8]}</p>{profile?.status==='approved'&&<p>{t[16]}</p>}{profile?.status==='rejected'&&<p>{t[17]}</p>}{profile?.status==='suspended'&&<p>{t[18]}</p>}{profile?.reason&&<p>{t[14]} <span dir="auto">{profile.reason}</span></p>}
+ {profile?.status!=='suspended'&&<form className="studio-profile-form" onSubmit={save}><label>{t[4]}<input required maxLength={100} value={form.name} onChange={e=>{setForm({...form,name:e.target.value});if(['name','description','website'].includes(notice))setNotice(null)}} /></label><label>{t[6]}<input type="url" dir="ltr" maxLength={2048} value={form.website} onChange={e=>{setForm({...form,website:e.target.value});if(['name','description','website'].includes(notice))setNotice(null)}} /></label><label className="studio-form-wide">{t[5]}<textarea maxLength={1000} value={form.description} onChange={e=>{setForm({...form,description:e.target.value});if(['name','description','website'].includes(notice))setNotice(null)}} /></label><button type="submit" disabled={disabled||(profile&&!dirty)}>{profile?t[8]:t[7]}</button>{profile&&['draft','rejected'].includes(profile.status)&&<button type="button" className="action-secondary" disabled={disabled||dirty} onClick={submit}>{t[9]}</button>}{dirty&&<p className="studio-form-wide">{x[7]}</p>}</form>}
+ {profile&&<StudioProfileHistory client={client} id={profile.id} lang={lang} />}<Link href="/studios/">{t[23]}</Link></>}
+ {admin&&!loading&&!error&&<><label>{a[6]}<select value={filter} onChange={e=>{setFilter(e.target.value);setPage(1)}}><option value="">{a[7]}</option>{Object.keys(statuses).map(key=><option key={key} value={key}>{a[statuses[key]]}</option>)}</select></label>{!filtered.length&&<p>{a[5]}</p>}{paged.items.map(row=><article className="studio-card" key={row.id}><h3><bdi>{row.name}</bdi></h3><p>{a[statuses[row.status]]}</p><p dir="auto">{row.description}</p>{row.website&&isStudioInputUrl(row.website)&&<a href={row.website} target="_blank" rel="noopener noreferrer">{a[18]} <bdi>{row.website}</bdi></a>}<StudioProfileHistory client={client} id={row.id} lang={lang} />{row.reason&&<p>{t[14]} <span dir="auto">{row.reason}</span></p>}{['pending','approved'].includes(row.status)&&<label>{a[16]}<textarea maxLength={1000} value={reason[row.id]||''} onChange={e=>setReason({...reason,[row.id]:e.target.value})} /></label>}<div className="studio-actions">{row.status==='pending'&&<><button type="button" disabled={disabled} onClick={()=>decide(row,'approve')}>{a[13]}</button><button type="button" disabled={disabled||!(reason[row.id]||'').trim()} onClick={()=>decide(row,'reject')}>{a[14]}</button></>}{row.status==='approved'&&<button type="button" disabled={disabled||!(reason[row.id]||'').trim()} onClick={()=>decide(row,'suspend')}>{a[15]}</button>}{row.status==='suspended'&&<button type="button" disabled={disabled} onClick={()=>decide(row,'restore')}>{x[1]}</button>}</div></article>)}{paged.pages>1&&<nav className="studio-pagination" aria-label={a[26]}><button type="button" disabled={paged.current===1} onClick={()=>setPage(paged.current-1)}>{x[3]}</button><span>{paged.current} / {paged.pages}</span><button type="button" disabled={paged.current===paged.pages} onClick={()=>setPage(paged.current+1)}>{x[4]}</button></nav>}</>}
+ </section>;
+}

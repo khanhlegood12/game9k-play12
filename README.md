@@ -165,3 +165,41 @@ The public family preview includes translated three-step guidance for the sample
 The family preview also offers a real, user-initiated copy button for the generic same-origin `/account/` address. It includes no referral code, current URL query, family identity or invitation token; the person must send it themselves. It does not create an account, send an invitation, track referrals or link family members. Clipboard access may be unavailable or return late; after a five-second local wait the UI reports an unconfirmed outcome and provides the account-page link for manual copying. A timeout cannot undo a late clipboard write. The pattern was checked against [MDN's Clipboard.writeText documentation](https://github.com/mdn/content/blob/b297ba85a56e97216e42a1b39068239e21408f79/files/en-us/web/api/clipboard/writetext/index.md). Tests use a stubbed clipboard and fictional requests.
 
 The account page now links to the clearly labeled family preview before or after sign-in. The link is independent of the current session and does not create a relationship or enable family features. The separate sign-in/account handling was compared with [Supabase's Next.js account example](https://github.com/supabase/supabase/blob/0b3fa1e9d511c814c6a4b5f6e27f9ef25092eeff/examples/user-management/nextjs-user-management/app/account/page.tsx); this project does not copy the example's authorization implementation. Browser tests use a fictional intercepted account, not a production login.
+
+### Studio profiles and public directory
+
+Studio users can create a private draft profile (name, description and optional
+HTTPS website), save edits and submit it for review. Admins can approve, reject
+with a reason, suspend with a reason or return a suspended profile to review.
+Only approved profiles appear in `/studios/`, eight per page. Changing an
+approved profile returns it to pending review and removes it from the directory
+until approved again. Studio owners and admins can inspect the profile's audit
+history; the public directory exposes neither account IDs nor moderation notes.
+Approval is moderation of profile content, not proof of identity or rights.
+
+The backend checks account and revision for each mutation so an admin cannot
+approve an older version after a concurrent edit. Failed or timed-out writes
+are uncertain; use the read-only refresh before deciding whether to retry.
+The directory uses offset pages: concurrent changes can move records across
+pages, so completeness across multiple reads is not guaranteed.
+
+This is an **additive first step**, not complete parity with the reference
+project: profile approval is not a prerequisite for submitting games; existing
+submissions are not linked or backfilled and are never renamed. Existing game
+PR review, approval, deployment verification and Funding workflows remain
+separate. The website is user-provided and is not verified for safety. No
+payment, identity verification or automatic game publication is introduced.
+
+The schema is `supabase/migrations/20261212000000_studio_profiles.sql`. It was
+applied to the configured Supabase project as remote migration
+`20261210002325_game9k_studio_profiles`; the repository and remote migration
+versions differ, as with earlier Funding migrations. Reconcile migration history
+before any automated migration push. This migration did not backfill data or
+create real profiles. Isolated RLS and real local PostgreSQL concurrency tests,
+plus mocked browser tests, do not replace a live authenticated end-to-end test.
+
+The implementation references the user-provided [game9k-play Studio profile](https://github.com/khanhlegood11/game9k-play/blob/b1b0a2b6b528a8920b42f03840d63a0bc52032f8/app/components/studio-profile.js)
+and [Studio directory migration](https://github.com/khanhlegood11/game9k-play/blob/b1b0a2b6b528a8920b42f03840d63a0bc52032f8/supabase/migrations/20261212000000_studio_directory.sql).
+The schema and review actions here use revision-checked decisions and do not
+copy that migration's submission gate or backfill. UI text was adapted from
+that repository; the submission workflow remains unchanged.

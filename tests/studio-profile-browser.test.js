@@ -1,0 +1,44 @@
+'use strict';
+// Optional local browser test; all Supabase responses are fictional and intercepted.
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const endpoint=process.env.FAMILY_TEST_STUDIO_URL,executable=process.env.FAMILY_TEST_CHROMIUM;
+const uid='11111111-1111-4111-8111-111111111111',id='22222222-2222-4222-8222-222222222222',rev='33333333-3333-4333-8333-333333333333';
+const jwt=[Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url'),Buffer.from(JSON.stringify({sub:uid,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url'),'signature'].join('.');
+test('studio profile creation, submission and admin review use captured revisions',{skip:!endpoint||!executable,timeout:60000},async()=>{
+ const origin=new URL(endpoint);assert.equal(origin.protocol,'http:');assert.equal(origin.hostname,'127.0.0.1');assert.equal(origin.pathname,'/');assert.equal(origin.search,'');assert.equal(origin.hash,'');assert.ok(origin.port);
+ const {chromium}=require('playwright-core'),browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});let context;
+ try{
+  context=await browser.newContext({viewport:{width:390,height:844}});let profile=null,admin=false;const calls=[];
+  await context.route('**/*',route=>new URL(route.request().url()).origin===origin.origin?route.continue():route.abort());
+  await context.route('https://project.invalid/**',async route=>{const req=route.request(),u=new URL(req.url()),headers={'content-type':'application/json','access-control-allow-origin':'*'};
+   const user={id:uid,aud:'authenticated',role:'authenticated',email:'a@example.invalid',app_metadata:{provider:'email'},user_metadata:{},created_at:'2026-01-01T00:00:00Z'};
+   if(u.pathname==='/auth/v1/token')return route.fulfill({status:200,headers,json:{access_token:jwt,token_type:'bearer',expires_in:3600,refresh_token:'fake',user}});
+   if(u.pathname==='/auth/v1/user')return route.fulfill({status:200,headers,json:user});
+   if(u.pathname==='/rest/v1/rpc/game9k_is_admin')return route.fulfill({status:200,headers,json:admin});
+   if(u.pathname==='/rest/v1/game9k_studio_profiles')return route.fulfill({status:200,headers,json:profile?[profile]:[]});
+   if(u.pathname==='/rest/v1/rpc/game9k_save_studio_profile'){const body=req.postDataJSON();calls.push({name:'save',body});profile={id,user_id:uid,name:body.p_name,description:body.p_description,website:body.p_website,status:'draft',revision:rev,reason:null,updated_at:'2026-01-01T00:00:00Z'};return route.fulfill({status:200,headers,json:id})}
+   if(u.pathname==='/rest/v1/rpc/game9k_submit_studio_profile'){const body=req.postDataJSON();calls.push({name:'submit',body});profile.status='pending';return route.fulfill({status:204,headers})}
+   if(u.pathname==='/rest/v1/rpc/game9k_review_studio_profile'){const body=req.postDataJSON();calls.push({name:'review',body});profile.status='approved';return route.fulfill({status:204,headers})}
+   if(u.pathname.startsWith('/rest/v1/'))return route.fulfill({status:200,headers,json:[]});return route.fulfill({status:404,headers,json:{}});
+  });
+  const page=await context.newPage();page.setDefaultTimeout(10000);await page.addInitScript(()=>localStorage.setItem('playcombo-language','vi'));await page.goto(origin.origin+'/studio/');await page.locator('details.auth-email summary').click();await page.getByLabel('Email',{exact:true}).fill('a@example.invalid');await page.getByLabel('Mật khẩu',{exact:true}).fill('fictional');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  const panel=page.locator('section.studio-panel').filter({has:page.getByRole('heading',{name:'Hồ sơ studio',exact:true})});await panel.getByText('Chưa có hồ sơ.',{exact:false}).waitFor();await panel.getByLabel('Tên studio').fill('Sample Studio');await panel.getByLabel('Mô tả studio').fill('Description');await panel.getByRole('button',{name:'Tạo hồ sơ'}).click();await panel.getByText('Đã xác nhận thao tác.',{exact:false}).waitFor();assert.equal(calls.length,1);
+  await panel.getByRole('button',{name:'Làm mới danh sách'}).click();await panel.getByRole('button',{name:'Gửi admin duyệt hồ sơ'}).waitFor();await panel.getByLabel('Mô tả studio').fill('Unsaved');assert.equal(await panel.getByRole('button',{name:'Gửi admin duyệt hồ sơ'}).isDisabled(),true);await panel.getByLabel('Mô tả studio').fill('Description');await panel.getByRole('button',{name:'Gửi admin duyệt hồ sơ'}).click();await panel.getByText('Đã xác nhận thao tác.',{exact:false}).waitFor();assert.equal(calls[1].body.p_revision,rev);
+  admin=true;await page.goto(origin.origin+'/admin/review/');page.on('dialog',d=>d.accept());const review=page.locator('section.studio-panel').filter({has:page.getByRole('heading',{name:'Quản lý studio',exact:true})});await review.getByRole('heading',{name:'Sample Studio'}).waitFor();await review.getByRole('button',{name:'Duyệt hồ sơ'}).click();await review.getByText('Đã xác nhận thao tác.',{exact:false}).waitFor();assert.equal(calls[2].body.p_revision,rev);assert.equal(calls[2].body.p_expected_admin_id,uid);assert.equal(calls[2].body.p_decision,'approve');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);assert.deepEqual(calls.map(x=>x.name),['save','submit','review']);
+ }finally{await context?.close();await browser.close()}
+});
+
+test('public studio directory pages eight at a time and renders twelve languages',{skip:!endpoint||!executable,timeout:60000},async()=>{
+ const origin=new URL(endpoint);assert.equal(origin.protocol,'http:');assert.equal(origin.hostname,'127.0.0.1');assert.equal(origin.pathname,'/');
+ const {chromium}=require('playwright-core'),browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});let context;const names=require('../data/studio-profile-directory-translations.json');
+ try{context=await browser.newContext({viewport:{width:390,height:844}});let offsets=[];
+  await context.route('**/*',route=>new URL(route.request().url()).origin===origin.origin?route.continue():route.abort());
+  await context.route('https://project.invalid/**',route=>{const u=new URL(route.request().url()),r=route.request(),headers={'content-type':'application/json','access-control-allow-origin':'*'};
+   if(u.pathname==='/rest/v1/rpc/game9k_public_studio_directory'){const offset=r.postDataJSON().p_offset;offsets.push(offset);const data=Array.from({length:Math.max(0,Math.min(8,9-offset))},(_,i)=>({id:`profile-${i+offset}`,name:`Studio ${i+offset+1}`,description:'Test',website:null}));return route.fulfill({status:200,headers,json:data})}
+   return route.fulfill({status:404,headers,json:{}});
+  });
+  const page=await context.newPage();page.setDefaultTimeout(10000);await page.addInitScript(()=>localStorage.setItem('playcombo-language','vi'));await page.goto(origin.origin+'/studios/');await page.getByRole('heading',{name:'Studio 8'}).waitFor();assert.equal(await page.locator('article.studio-card').count(),8);await page.getByRole('button',{name:'Sau'}).click();await page.getByRole('heading',{name:'Studio 9'}).waitFor();assert.equal(await page.locator('article.studio-card').count(),1);assert.deepEqual(offsets,[0,8]);
+  for(const [lang,text] of Object.entries(names)){await page.locator('header select').selectOption(lang);await page.getByRole('heading',{name:text[0]}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,lang)}
+ }finally{await context?.close();await browser.close()}
+});
