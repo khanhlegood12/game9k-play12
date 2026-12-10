@@ -31,11 +31,23 @@ create function public.game9k_submit_game_once(
  p_url text,p_img text,p_description text,p_category text
 ) returns uuid language plpgsql security definer set search_path='' as $$
 declare v_id uuid; v_inserted boolean; v_existing public.game9k_submission_requests%rowtype;
- v_payload jsonb := jsonb_build_array(p_studio_name,p_title,p_url,p_img,p_description,p_category);
+ v_payload jsonb;
 begin
  if auth.uid() is null or auth.uid() is distinct from p_expected_user_id or p_request_id is null then
   raise exception 'Not authorized';
  end if;
+ -- Reject malformed input before creating a reservation or copying a payload.
+ -- These match the current submission table constraints; no trimming or URL
+ -- normalization is performed because retries compare exact input.
+ if p_studio_name is null or char_length(p_studio_name) not between 1 and 100
+  or p_title is null or char_length(p_title) not between 1 and 120
+  or p_description is null or char_length(p_description) not between 1 and 3000
+  or p_url is null or char_length(p_url)>2048 or p_url !~ '^https://[^[:space:]]+$'
+  or p_img is null or char_length(p_img)>2048 or p_img !~ '^https://[^[:space:]]+$'
+  or p_category is null or p_category not in ('puzzle','shooter','arcade','match-3','memory','trivia','girls','sports','soccer','racing','card','solitaire','adventure','platformer','2048','stickman') then
+  raise exception 'Invalid submission';
+ end if;
+ v_payload := jsonb_build_array(p_studio_name,p_title,p_url,p_img,p_description,p_category);
  insert into public.game9k_submission_requests(owner_id,request_id,payload)
  values(auth.uid(),p_request_id,v_payload) on conflict do nothing;
  v_inserted := found;
