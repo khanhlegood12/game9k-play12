@@ -16,7 +16,7 @@ test('studio submission cards show the same game details for all states', () => 
   const section = text.split('<h2>{st[11]}</h2>')[1]?.split('</section></>')[0];
   assert.ok(section);
   for (const field of ['i.titolo','i.studio_name','i.desc','i.categoria','i.url','i.img','i.rejection_reason']) assert.ok(section.includes(field), field);
-  assert.match(section, /<PaginatedList items=\{items\}/);
+  assert.match(section, /<PaginatedList key=\{JSON\.stringify\(\[submissionSearch,submissionStatus\]\)\} items=\{filteredSubmissions\}/);
 });
 
 test('status labels and review action styles preserve their existing behavior', () => {
