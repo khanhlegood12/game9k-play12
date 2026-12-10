@@ -8,6 +8,7 @@ import { observeStudioSession } from '../../lib/studio-auth-observer';
 import { createStudioActionFence } from '../../lib/studio-action-fence';
 import { createStudioLoadScope } from '../../lib/studio-load-scope';
 import { validateFundingList } from '../../lib/funding-list-integrity';
+import {validateSubmissions,validateSubmissionHistory,validatePublicationObservations} from '../../lib/submission-list-integrity';
 import { createStudioActionGate } from '../../lib/studio-action-gate';
 import { createStudioItemActionGate } from '../../lib/studio-item-action-gate';
 import { validManagePRResponse, isCanonicalPRUrl } from '../../lib/studio-pr-response';
@@ -187,23 +188,23 @@ export default function StudioClient({ mode }) {
       if (admin) { stage = 'fundingRegistrations'; const result = validateFundingList(await fetchAllPages((start,end) => client.from('game9k_funding_interest').select('id,round_id,contact,message,created_at').order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,end),500,scope.signal)); if (generation !== loadGeneration.current) return; setFundingRegistrationError(result.error ? { key: 27, detail: result.error.message } : null); if (!result.error) setRegistrations(result.data || []); } else { setRegistrations([]); setFundingRegistrationError(null); }
     } else if (u && mode !== 'account' && (mode !== 'admin' || admin)) {
       stage = 'submissions';
-      const {data,error} = await fetchAllPages((start,end) => {
+      const {data,error} = validateSubmissions(await fetchAllPages((start,end) => {
         // Studio needs its own workflow data, not the administrative PR link.
         const query = mode === 'studio'
           ? client.from('game9k_submissions').select('id,studio_name,titolo,url,img,desc,categoria,status,rejection_reason,created_at,studio_profile_id').eq('studio_user_id', u.id)
           : client.rpc('game9k_admin_submissions');
         return query.order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,end);
-      },500,scope.signal);
+      },500,scope.signal));
       if (generation !== loadGeneration.current) return;
       if (error) { if (mode === 'studio') setStudioLoadError(error.message || 'Unavailable'); else { setAdminLoadError(error.message); setPrHeads({}); } } else { if (mode === 'studio') { setStudioLoadError(null); loadedSubmissions = data || []; setReconcileRefreshWarnings(prev=>retainUnconfirmed(prev,loadedSubmissions)); } else { setAdminLoadError(null); setPrHeads(prev=>retainReviewedHeads(prev,data)); } setItems(data || []); }
       if (mode === 'studio') {
         stage = 'history';
-        const result = await fetchAllPages((start,end) => client.from('game9k_submission_history').select('id,submission_id,event_type,status,note,created_at').order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,end),500,scope.signal);
+        const result = validateSubmissionHistory(await fetchAllPages((start,end) => client.from('game9k_submission_history').select('id,submission_id,event_type,status,note,created_at').order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,end),500,scope.signal));
         if (generation !== loadGeneration.current) return;
         setHistoryError(result.error?.message || null);
         setHistory(result.error ? [] : result.data || []);
         stage = 'observations';
-        const observations = await fetchAllPages((start,end) => client.from('game9k_publication_observations').select('submission_id,verified,checked_at').order('submission_id').range(start,end),500,scope.signal);
+        const observations = validatePublicationObservations(await fetchAllPages((start,end) => client.from('game9k_publication_observations').select('submission_id,verified,checked_at').order('submission_id').range(start,end),500,scope.signal));
         if (generation !== loadGeneration.current) return;
         if (observations.error) setObservationError(observations.error.message || 'Unavailable');
         else setPublication(Object.fromEntries((observations.data || []).filter(row=>!Number.isNaN(Date.parse(row.checked_at))).map(row=>[row.submission_id,{state:row.verified ? 'verified' : 'pending',checkedAt:row.checked_at}])));
