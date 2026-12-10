@@ -1,15 +1,28 @@
--- DRAFT ONLY: not applied to production. The private ledger retains a copy of
--- submitted content; retention, privacy and deletion need review first.
+-- DRAFT ONLY: not applied to production. Retention, privacy, deletion and
+-- concurrent operations need review before any migration.
 create table public.game9k_submission_requests (
  owner_id uuid not null references auth.users(id) on delete cascade,
  request_id uuid not null,
- payload jsonb not null,
+ payload jsonb,
  submission_id uuid references public.game9k_submissions(id) on delete set null,
  created_at timestamptz not null default now(),
  primary key (owner_id,request_id)
 );
 alter table public.game9k_submission_requests enable row level security;
 revoke all on public.game9k_submission_requests from public,anon,authenticated;
+create index game9k_submission_requests_submission_idx on public.game9k_submission_requests(submission_id) where submission_id is not null;
+
+-- Preserve a key-only tombstone while erasing its content in the same
+-- transaction as deletion. Rollback restores both submission and payload.
+create function public.game9k_redact_submission_request() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+ update public.game9k_submission_requests set payload=null,submission_id=null where submission_id=old.id;
+ return old;
+end $$;
+revoke all on function public.game9k_redact_submission_request() from public,anon,authenticated;
+create trigger game9k_redact_submission_request before delete on public.game9k_submissions
+for each row execute function public.game9k_redact_submission_request();
 
 -- Reservation, submission, triggers and receipt are one transaction. The
 -- unique key serializes concurrent calls for the same owner and request.
@@ -33,9 +46,10 @@ begin
   return v_id;
  end if;
  select * into v_existing from public.game9k_submission_requests where owner_id=auth.uid() and request_id=p_request_id for update;
- if not found or v_existing.payload is distinct from v_payload then raise exception 'Request key conflict'; end if;
- -- A deleted submission leaves a tombstone; no automatic recreation.
+ if not found then raise exception 'Request key conflict'; end if;
+ -- A deleted submission leaves a key-only tombstone; no automatic recreation.
  if v_existing.submission_id is null then raise exception 'Submission no longer available'; end if;
+ if v_existing.payload is distinct from v_payload then raise exception 'Request key conflict'; end if;
  return v_existing.submission_id;
 end $$;
 revoke all on function public.game9k_submit_game_once(uuid,uuid,text,text,text,text,text,text) from public,anon;
