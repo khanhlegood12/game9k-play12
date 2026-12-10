@@ -1,0 +1,14 @@
+{
+ "vi":"Đã nhận phản hồi duyệt, nhưng danh sách chưa xác nhận trạng thái sau; hãy tải lại:",
+ "en":"A review response was received, but the list has not confirmed this status; refresh:",
+ "zh":"已收到审核响应，但列表尚未确认以下状态；请刷新：",
+ "es":"Se recibió una respuesta de revisión, pero la lista aún no confirma este estado; actualiza:",
+ "hi":"समीक्षा का जवाब मिला, लेकिन सूची ने इस स्थिति की पुष्टि नहीं की है; रीफ़्रेश करें:",
+ "ar":"تم تلقي رد المراجعة، لكن القائمة لم تؤكد هذه الحالة بعد؛ حدّث القائمة:",
+ "fr":"Une réponse de vérification a été reçue, mais la liste ne confirme pas encore ce statut ; actualisez :",
+ "pt":"Uma resposta da revisão foi recebida, mas a lista ainda não confirmou este status; atualize:",
+ "ru":"Ответ на проверку получен, но список ещё не подтвердил этот статус; обновите его:",
+ "ja":"審査の応答を受け取りましたが、一覧で次の状態をまだ確認できません。更新してください：",
+ "ko":"검토 응답을 받았지만 목록에서 다음 상태가 아직 확인되지 않았습니다. 새로고침하세요:",
+ "it":"È stata ricevuta una risposta alla revisione, ma l’elenco non ha ancora confermato questo stato; aggiorna:"
+}
