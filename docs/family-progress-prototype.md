@@ -1448,3 +1448,36 @@ separates authenticated account identity from its form; this diagnostic uses
 verified `getUser()` rather than trusting auth event payloads. Mocked client and
 isolated PGlite tests are not live authentication or a security review. All
 family production release gates remain in force.
+
+### Isolated staging consent screen (not production)
+
+`/family-consent-staging/` is a separate, unlinked development-only screen for
+explicit opt-in and opt-out against the draft SQL. It requires all of the
+read-only staging gate conditions plus `FAMILY_PROGRESS_STAGING_WRITES=1`;
+it rejects the known production project and does not create a project or
+apply a migration. The operator must ensure the selected project is isolated
+and contains only fictional test accounts; the configuration gate cannot prove
+that. A real operator enabling this screen can mutate and delete data in the
+selected project. It is not suitable for live accounts or actual children.
+
+Preparing verifies the user with `getUser`, fences older consent decisions, and
+shows the verified account email and observed on/off state. Preparation itself
+rotates a consent version and can invalidate other pending decisions. Enabling
+requires a separately checked 13+ declaration, a nickname and confirmation;
+disabling requires confirmation and warns about deletion. An auth event clears
+the decision and cancels the local wait. A timed-out/interrupted write is
+reported as unknown, never automatically retried; re-preparing fences stale
+versions and observes a point-in-time state, but an earlier delayed fence may
+still invalidate a later decision. Deleting a profile cannot retract data
+already read, and consent/age/guardian/legal and security reviews remain open.
+The staging screen does not wire game tracking, invites or family links. Its
+local no-op tracking pause is valid only because this screen has no tracking;
+a production host must use a shared consent-aware tracking context.
+
+The implementation is informed by [Supabase's account form](https://github.com/supabase/supabase/blob/0b3fa1e9d511c814c6a4b5f6e27f9ef25092eeff/examples/user-management/nextjs-user-management/app/account/account-form.tsx),
+which separates authenticated identity and explicit profile updates. Our
+confirmation, fence and unknown-outcome handling are separate. Tests use
+fictional intercepted auth/RPC responses and isolated PGlite SQL; no live
+Supabase authentication or Google login was tested. Supabase Branching was
+unavailable on the current plan and no upgrade or alternate project was created.
+All production release gates remain in force.
