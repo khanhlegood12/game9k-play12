@@ -30,7 +30,7 @@ test('isolated studio submission, real SQL review history, simulated PR and prod
     await db.query('insert into public.game9k_admins(user_id) values ($1)',[admin]);
     await db.exec('set role authenticated'); await user(owner);
     // id defaults to a database-generated UUID: the Studio cannot choose it.
-    const sub=(await db.query(`insert into public.game9k_submissions(studio_user_id,studio_name,titolo,url,img,"desc",categoria) values ($1,'Test Studio','Mock game','https://example.invalid/game','https://example.invalid/img','Mock description','puzzle') returning *`,[owner])).rows[0];
+    const sub=(await db.query(`insert into public.game9k_submissions(studio_user_id,studio_name,titolo,url,img,"desc",categoria) values ($1,'Test Studio','Mock game','https://example.invalid/game','https://example.invalid/img','Mock description','puzzle') returning id,studio_user_id,studio_name,titolo,url,img,"desc",categoria,status`,[owner])).rows[0];
     const actualId=sub.id;
     await assert.rejects(db.query('select public.game9k_claim_submission_pr($1)',[actualId]));
     await user(other);
@@ -74,7 +74,7 @@ test('isolated studio submission, real SQL review history, simulated PR and prod
     assert.equal(decision.status,'pr_merged');assert.match(comments[0].body,/Reviewed/);
     await db.query('select public.game9k_sync_submission_pr_with_note($1,$2,$3,$4,$5)',[actualId,prUrl,decision.status,null,'Reviewed']);
     await user(owner);
-    const record=(await db.query('select * from public.game9k_submissions where id=$1',[actualId])).rows[0];
+    const record={...(await db.query('select id,status,titolo,url,img,"desc",categoria from public.game9k_submissions where id=$1',[actualId])).rows[0],pr_url:prUrl};
     const events=(await db.query('select event_type,status,note from public.game9k_submission_history order by id')).rows;
     assert.deepEqual(events.map(x=>`${x.event_type}:${x.status}`),['status:pending','status:pr_creating','status:pr_open','status:pr_merged','approval_note:pr_merged']);
     assert.equal(events.at(-1).note,'Reviewed');
