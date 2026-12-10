@@ -62,3 +62,12 @@ test('studio and admin see historical profile association without implying curre
   admin=true;await page.locator('header select').selectOption('vi');await page.goto(origin.origin+'/admin/review/');const card=page.locator('article.studio-card').filter({has:page.getByRole('heading',{name:/Linked/})});await card.getByText('Có liên kết hồ sơ Studio được duyệt lúc gửi.',{exact:false}).waitFor();
  }finally{await context?.close();await browser.close()}
 });
+
+test('directory does not claim there are no approved studios when a later page is empty',{skip:!endpoint||!executable,timeout:60000},async()=>{
+ const origin=new URL(endpoint);assert.equal(origin.protocol,'http:');assert.equal(origin.hostname,'127.0.0.1');assert.equal(origin.pathname,'/');
+ const {chromium}=require('playwright-core'),browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});let context;
+ try{context=await browser.newContext({viewport:{width:390,height:844}});await context.route('**/*',route=>new URL(route.request().url()).origin===origin.origin?route.continue():route.abort());
+  await context.route('https://project.invalid/**',route=>{const req=route.request(),u=new URL(req.url());if(u.pathname==='/rest/v1/rpc/game9k_public_studio_directory'){const offset=req.postDataJSON().p_offset;return route.fulfill({status:200,headers:{'access-control-allow-origin':'*'},json:offset===0?Array.from({length:8},(_,i)=>({id:`p${i}`,name:`Studio ${i}`,description:'',website:null})):[]})}return route.fulfill({status:404,json:{}})});
+  const page=await context.newPage();page.setDefaultTimeout(10000);await page.addInitScript(()=>localStorage.setItem('playcombo-language','vi'));await page.goto(origin.origin+'/studios/');await page.getByRole('heading',{name:'Studio 7'}).waitFor();await page.getByRole('button',{name:'Sau'}).click();await page.getByText('Không có studio trên trang này. Hãy quay lại trang trước.').waitFor();assert.equal(await page.getByText('Chưa có studio nào được duyệt.').count(),0);assert.equal(await page.getByRole('button',{name:'Sau'}).isDisabled(),true);await page.getByRole('button',{name:'Trước'}).click();await page.getByRole('heading',{name:'Studio 7'}).waitFor();
+ }finally{await context?.close();await browser.close()}
+});
