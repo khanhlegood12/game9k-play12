@@ -25,7 +25,7 @@ export async function POST(request) {
   if (authError || !identity.user) return Response.json({error:'Phiên đăng nhập không hợp lệ.'},{status:401});
   const {data:admin,error:adminError}=await client.rpc('game9k_is_admin');
   if (adminError || admin !== true) return Response.json({error:'Không có quyền admin.'},{status:403});
-  const {data:submission,error:readError}=await client.from('game9k_submissions').select('id,status,pr_url').eq('id',body.id).maybeSingle();
+  const {data:submission,error:readError}=await client.rpc('game9k_admin_submissions').select('id,status,pr_url').eq('id',body.id).maybeSingle();
   if (readError || !submission?.pr_url || !['pr_open','pr_merged','pr_closed'].includes(submission.status)) return Response.json({error:'Không tìm thấy PR của hồ sơ.'},{status:404});
   // Bind every action to the PR shown to the admin; two PRs may share a head SHA.
   if (submission.pr_url !== body.expectedUrl) return Response.json({error:'PR đã thay đổi; hãy tải lại trước khi tiếp tục.'},{status:409});

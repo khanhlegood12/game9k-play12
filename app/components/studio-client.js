@@ -189,8 +189,9 @@ export default function StudioClient({ mode }) {
       stage = 'submissions';
       const {data,error} = await fetchAllPages((start,end) => {
         // Studio needs its own workflow data, not the administrative PR link.
-        let query = client.from('game9k_submissions').select(mode === 'studio' ? 'id,studio_name,titolo,url,img,desc,categoria,status,rejection_reason,created_at,studio_profile_id' : '*');
-        if (mode === 'studio') query = query.eq('studio_user_id', u.id);
+        const query = mode === 'studio'
+          ? client.from('game9k_submissions').select('id,studio_name,titolo,url,img,desc,categoria,status,rejection_reason,created_at,studio_profile_id').eq('studio_user_id', u.id)
+          : client.rpc('game9k_admin_submissions');
         return query.order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,end);
       },500,scope.signal);
       if (generation !== loadGeneration.current) return;

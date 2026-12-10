@@ -78,3 +78,5 @@ RLS chỉ cho chủ hồ sơ và admin đọc hồ sơ/lịch sử; danh bạ tr
 - Lịch sử migration production và tên/version trong repo từng khác nhau; đối chiếu trước khi dùng cơ chế tự động áp dụng migration. Không tự động backfill dữ liệu thật theo tên.
 - Gia đình hiện là prototype/draft riêng, không phải thành phần Studio đang hoạt động; Pages static tạm dừng workflow deploy.
 - Giới hạn bảo mật quan trọng: UI Studio không hiện link PR, nhưng quyền SELECT hiện tại trên bảng submission vẫn cho chủ bài gửi truy vấn trực tiếp `pr_url` qua API. Repo cũng công khai nên PR có thể tìm thấy trên GitHub. Cần thiết kế lại đường đọc admin và xác minh server trước khi thu hồi quyền cột; chưa thể khẳng định link được ẩn ở ranh giới dữ liệu.
+
+- Migration `20261214000000_admin_submission_read.sql` bổ sung RPC chỉ admin để đọc bài gửi, chuẩn bị tách quyền đọc. Chưa thu hồi quyền SELECT cũ; endpoint đồng bộ hiện cũng trả URL PR cho người gọi được cấp quyền. Không coi bước này là đã khắc phục lộ link.
