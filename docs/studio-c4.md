@@ -170,3 +170,4 @@ Admin profile-review uncertainty warnings offer a “Show profile” control tha
 
 Admin Studio profile review controls expose the relevant profile name and ID as an accessible description, including the reason field and uncertainty-warning actions. This helps distinguish repeated labels and duplicate names without changing review authorization or acknowledging an uncertain write.
 Admin profile history disclosure, retry, and pagination controls also reference the profile description; history remains read-only and is fetched only when opened.
+Profile history only displays a result for its current profile, page and retry attempt. While opening or changing pages, it shows loading instead of a previous page or a false empty result; cancelled or late reads cannot replace the current view. Offset pagination still does not guarantee a consistent snapshot under concurrent changes.
