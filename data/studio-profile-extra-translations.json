@@ -1,0 +1,134 @@
+{
+  "vi": [
+    "Hồ sơ đã duyệt được hiển thị công khai; phê duyệt hồ sơ không đồng nghĩa duyệt hay xuất bản game.",
+    "Mở lại để duyệt",
+    "Làm mới danh sách",
+    "Trước",
+    "Sau",
+    "Lưu ý: hồ sơ này chưa liên kết tự động với game đã gửi.",
+    "Đã xác nhận thao tác. Hãy làm mới để xem trạng thái.",
+    "Lưu thay đổi trước khi gửi duyệt.",
+    "Chưa có hồ sơ."
+  ],
+  "en": [
+    "Approved profiles are public; profile approval does not approve or publish games.",
+    "Return to review",
+    "Refresh list",
+    "Previous",
+    "Next",
+    "Note: this profile is not automatically linked to submitted games.",
+    "Action confirmed. Refresh to see the current state.",
+    "Save changes before submitting for review.",
+    "No profile yet."
+  ],
+  "zh": [
+    "已批准的档案将公开；批准档案不等于批准或发布游戏。",
+    "重新送审",
+    "刷新列表",
+    "上一页",
+    "下一页",
+    "注意：此档案不会自动关联已提交的游戏。",
+    "操作已确认。刷新以查看当前状态。",
+    "提交审核前请先保存更改。",
+    "尚无档案。"
+  ],
+  "es": [
+    "Los perfiles aprobados son públicos; aprobar un perfil no aprueba ni publica juegos.",
+    "Volver a revisión",
+    "Actualizar lista",
+    "Anterior",
+    "Siguiente",
+    "Nota: este perfil no se vincula automáticamente a los juegos enviados.",
+    "Acción confirmada. Actualice para ver el estado actual.",
+    "Guarde los cambios antes de enviar a revisión.",
+    "Aún no hay perfil."
+  ],
+  "hi": [
+    "स्वीकृत प्रोफ़ाइल सार्वजनिक हैं; प्रोफ़ाइल की स्वीकृति गेम को स्वीकृत या प्रकाशित नहीं करती।",
+    "दोबारा समीक्षा में भेजें",
+    "सूची ताज़ा करें",
+    "पिछला",
+    "अगला",
+    "ध्यान दें: यह प्रोफ़ाइल भेजे गए गेम से अपने आप नहीं जुड़ती।",
+    "कार्रवाई की पुष्टि हुई। वर्तमान स्थिति देखने के लिए ताज़ा करें।",
+    "समीक्षा के लिए भेजने से पहले बदलाव सहेजें।",
+    "अभी कोई प्रोफ़ाइल नहीं है।"
+  ],
+  "ar": [
+    "الملفات المعتمدة عامة؛ اعتماد الملف لا يعني اعتماد الألعاب أو نشرها.",
+    "إعادة للمراجعة",
+    "تحديث القائمة",
+    "السابق",
+    "التالي",
+    "ملاحظة: لا يرتبط هذا الملف تلقائياً بالألعاب المقدمة.",
+    "تم تأكيد الإجراء. حدّث لرؤية الحالة الحالية.",
+    "احفظ التغييرات قبل إرسالها للمراجعة.",
+    "لا يوجد ملف بعد."
+  ],
+  "fr": [
+    "Les profils approuvés sont publics ; leur approbation n’approuve ni ne publie les jeux.",
+    "Renvoyer en révision",
+    "Actualiser la liste",
+    "Précédent",
+    "Suivant",
+    "Remarque : ce profil n’est pas automatiquement lié aux jeux soumis.",
+    "Action confirmée. Actualisez pour voir l’état actuel.",
+    "Enregistrez les modifications avant la soumission.",
+    "Aucun profil pour le moment."
+  ],
+  "pt": [
+    "Perfis aprovados são públicos; aprovar um perfil não aprova nem publica jogos.",
+    "Retornar à revisão",
+    "Atualizar lista",
+    "Anterior",
+    "Próximo",
+    "Nota: este perfil não é vinculado automaticamente aos jogos enviados.",
+    "Ação confirmada. Atualize para ver o estado atual.",
+    "Salve as alterações antes de enviar para análise.",
+    "Ainda não há perfil."
+  ],
+  "ru": [
+    "Одобренные профили доступны публично; одобрение профиля не означает одобрение или публикацию игр.",
+    "Вернуть на проверку",
+    "Обновить список",
+    "Назад",
+    "Далее",
+    "Примечание: профиль не связывается автоматически с отправленными играми.",
+    "Действие подтверждено. Обновите список для текущего состояния.",
+    "Сохраните изменения перед отправкой на проверку.",
+    "Профиля пока нет."
+  ],
+  "ja": [
+    "承認されたプロフィールは公開されます。プロフィールの承認はゲームの承認や公開を意味しません。",
+    "再審査に戻す",
+    "一覧を更新",
+    "前へ",
+    "次へ",
+    "注：このプロフィールは送信済みゲームに自動的に関連付けられません。",
+    "操作を確認しました。現在の状態を更新して確認してください。",
+    "審査に送る前に変更を保存してください。",
+    "プロフィールはまだありません。"
+  ],
+  "ko": [
+    "승인된 프로필은 공개됩니다. 프로필 승인은 게임 승인이나 게시를 의미하지 않습니다.",
+    "검토로 되돌리기",
+    "목록 새로고침",
+    "이전",
+    "다음",
+    "참고: 이 프로필은 제출된 게임에 자동으로 연결되지 않습니다.",
+    "작업이 확인되었습니다. 현재 상태를 새로고침하세요.",
+    "검토를 요청하기 전에 변경 사항을 저장하세요.",
+    "아직 프로필이 없습니다."
+  ],
+  "it": [
+    "I profili approvati sono pubblici; approvare un profilo non approva né pubblica i giochi.",
+    "Rimanda in revisione",
+    "Aggiorna elenco",
+    "Precedente",
+    "Successivo",
+    "Nota: il profilo non è collegato automaticamente ai giochi inviati.",
+    "Azione confermata. Aggiorna per vedere lo stato attuale.",
+    "Salva le modifiche prima di inviare alla revisione.",
+    "Nessun profilo presente."
+  ]
+}
