@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {validateSubmissions,validateSubmissionHistory,validatePublicationObservations}=require('../lib/submission-list-integrity');
+const {validateSubmissions,validateSubmissionHistory,validateSubmissionEvents,validatePublicationObservations}=require('../lib/submission-list-integrity');
 const ok=data=>({data,error:null});
 test('submission and history list checks reject missing and duplicate keys',()=>{
  for(const [validate,good,bad] of [[validateSubmissions,[{id:'a'},{id:'b'}],[{id:'a'},{id:'a'}]],[validateSubmissionHistory,[{id:1},{id:'2'}],[{id:1},{id:'1'}]]]){
@@ -17,4 +17,11 @@ test('submission display fields reject non-renderable values without rejecting u
  const row={id:'a',studio_name:'Studio',titolo:'Game',url:'javascript:alert(1)',img:'invalid',desc:'Text',categoria:'puzzle',status:'future-status',rejection_reason:null,studio_profile_id:null,pr_url:null};assert.equal(validateSubmissions(ok([row])).data[0],row);
  for(const key of ['studio_name','titolo','url','img','desc','categoria','status','rejection_reason','studio_profile_id','pr_url'])for(const bad of [{},[],42])assert.ok(validateSubmissions(ok([{...row,[key]:bad}])).error,key);
  for(const key of ['studio_name','titolo','url','img','desc','categoria','status'])assert.ok(validateSubmissions(ok([{...row,[key]:null}])).error,key);
+});
+
+test('submission history events require renderable fields and unique ids',()=>{
+ const row={id:1,submission_id:'a',event_type:'status',status:'constructor',note:null,created_at:'not a date'},input=ok([row]);assert.equal(validateSubmissionEvents(input),input);assert.equal(validateSubmissionEvents(ok([])).data.length,0);
+ for(const key of ['submission_id','event_type','status','created_at'])for(const bad of [null,{},42])assert.ok(validateSubmissionEvents(ok([{...row,[key]:bad}])).error,key);
+ for(const key of ['submission_id','event_type','status'])assert.ok(validateSubmissionEvents(ok([{...row,[key]:''}])).error,key);
+ for(const bad of [{},[],42,undefined])assert.ok(validateSubmissionEvents(ok([{...row,note:bad}])).error);assert.ok(validateSubmissionEvents(ok([row,{...row,id:'1'}])).error);
 });
