@@ -7,3 +7,5 @@ test('known exact active versions are advisory and scoped to owner and game',()=
  for(const value of ['v1','v3','v4','\tV1\t','','  '])assert.equal(known(rows,'u','g',value),false);
  assert.equal(known(rows,'u','other','V1'),false);assert.equal(known(rows,'other','g','V1'),false);assert.equal(known(null,'u','g','V1'),false);assert.equal(known(rows,null,'g','V1'),false);
 });
+
+test('latest exact-match count includes rejected proposals but is scoped to owner and game',()=>{const {countMatchingVersions:count}=require('../lib/funding-proposal-duplicate');const data=[...rows,{studio_user_id:'u',submission_id:'g',version:'V1',status:'rejected'}];assert.equal(count(data,'u','g',' V1 '),2);assert.equal(count(data,'u','g','v3'),1);assert.equal(count(data,'u','g','v1'),0);assert.equal(count(data,'u','g','\tV1\t'),0);assert.equal(count(data,'u','other','V1'),0);assert.equal(count(data,'other','g','V1'),0);assert.equal(count(null,'u','g','V1'),0)});

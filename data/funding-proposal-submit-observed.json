@@ -1,0 +1,14 @@
+{
+ "vi":"Lần tải gần nhất có {count} đề xuất khớp chính xác game và phiên bản, tính cả bị từ chối. Con số này không xác nhận kết quả yêu cầu trước.",
+ "en":"The latest refresh found {count} proposals matching the exact game and version, including rejected proposals. This count does not confirm the earlier request's outcome.",
+ "zh":"最近刷新发现 {count} 个游戏和版本完全匹配的提案，包括被拒绝的提案。此数量不能确认之前请求的结果。",
+ "es":"La última actualización encontró {count} propuestas con el mismo juego y versión exactos, incluidas las rechazadas. Esta cifra no confirma el resultado de la solicitud anterior.",
+ "hi":"पिछली बार रीफ़्रेश पर ठीक उसी गेम और संस्करण के {count} प्रस्ताव मिले, अस्वीकृत प्रस्तावों सहित। यह संख्या पिछले अनुरोध के परिणाम की पुष्टि नहीं करती।",
+ "ar":"وجد آخر تحديث {count} مقترحات تطابق اللعبة والإصدار تمامًا، بما فيها المرفوضة. لا يؤكد هذا العدد نتيجة الطلب السابق.",
+ "fr":"La dernière actualisation a trouvé {count} propositions correspondant exactement au jeu et à la version, y compris les propositions refusées. Ce nombre ne confirme pas le résultat de la demande précédente.",
+ "pt":"A última atualização encontrou {count} propostas com o mesmo jogo e versão exatos, inclusive as rejeitadas. Esse número não confirma o resultado do pedido anterior.",
+ "ru":"При последнем обновлении найдено {count} предложений с точно совпадающими игрой и версией, включая отклонённые. Это число не подтверждает результат предыдущего запроса.",
+ "ja":"最後の更新では、ゲームとバージョンが完全に一致する提案が、却下分を含めて {count} 件見つかりました。この件数は以前のリクエストの結果を証明しません。",
+ "ko":"마지막 새로고침에서 게임과 버전이 정확히 일치하는 제안을 거절된 제안을 포함해 {count}개 찾았습니다. 이 수는 이전 요청의 결과를 확인해 주지 않습니다.",
+ "it":"L’ultimo aggiornamento ha trovato {count} proposte con gioco e versione esattamente corrispondenti, incluse quelle rifiutate. Il numero non conferma l’esito della richiesta precedente."
+}
