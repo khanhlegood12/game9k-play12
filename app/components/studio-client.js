@@ -8,7 +8,7 @@ import { observeStudioSession } from '../../lib/studio-auth-observer';
 import { createStudioActionFence } from '../../lib/studio-action-fence';
 import { createStudioLoadScope } from '../../lib/studio-load-scope';
 import { validateFundingRounds, validateFundingRegistrations } from '../../lib/funding-list-integrity';
-import {validateSubmissions,validateSubmissionEvents,validatePublicationObservations} from '../../lib/submission-list-integrity';
+import {validateSubmissions,validateAdminSubmissions,validateSubmissionEvents,validatePublicationObservations} from '../../lib/submission-list-integrity';
 import { createStudioActionGate } from '../../lib/studio-action-gate';
 import { createStudioItemActionGate } from '../../lib/studio-item-action-gate';
 import { validManagePRResponse, isCanonicalPRUrl } from '../../lib/studio-pr-response';
@@ -223,7 +223,7 @@ export default function StudioClient({ mode }) {
       if (admin) { stage = 'fundingRegistrations'; const result = validateFundingRegistrations(await fetchAllPages((start,end) => client.from('game9k_funding_interest').select('id,round_id,contact,message,created_at').order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,end),500,scope.signal)); if (generation !== loadGeneration.current) return; setFundingRegistrationError(result.error ? { key: 27, detail: result.error.message } : null); if (!result.error) setRegistrations(result.data || []); } else { setRegistrations([]); setFundingRegistrationError(null); }
     } else if (u && mode !== 'account' && (mode !== 'admin' || admin)) {
       stage = 'submissions';
-      const {data,error} = validateSubmissions(await fetchAllPages((start,end) => {
+      const {data,error} = (mode === 'admin' ? validateAdminSubmissions : validateSubmissions)(await fetchAllPages((start,end) => {
         // Studio needs its own workflow data, not the administrative PR link.
         const query = mode === 'studio'
           ? client.from('game9k_submissions').select('id,studio_name,titolo,url,img,desc,categoria,status,rejection_reason,created_at,studio_profile_id').eq('studio_user_id', u.id)
