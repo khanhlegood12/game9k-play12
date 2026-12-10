@@ -101,3 +101,5 @@ RLS chỉ cho chủ hồ sơ và admin đọc hồ sơ/lịch sử; danh bạ tr
 ### Funding proposal read readiness
 
 The Studio proposal form retains its draft but prevents submission while either its proposal list or its game list is loading or has failed. These client-side checks are advisory: the server RPC remains responsible for ownership and validation, and a successful read is only a point-in-time view. The read/write error-handling approach was informed by the pinned [game9k-play Studio profile](https://github.com/khanhlegood11/game9k-play/blob/b1b0a2b6b528a8920b42f03840d63a0bc52032f8/app/components/studio-profile.js); it is not a guarantee of transactional freshness.
+
+When a Studio funding proposal write has an unknown outcome, the form is locked for the current component session. A successful proposal-list refresh followed by an explicit risk acknowledgement is required to unlock it; failed refreshes do not unlock it. A refresh is only a point-in-time observation and an earlier request may still commit later. This client fence does not replace server-side idempotency, does not persist across sign-out/reload, and cannot prevent duplicates from other clients.
