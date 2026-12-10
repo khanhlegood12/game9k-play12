@@ -53,7 +53,7 @@ export default function FundingProposals({client,user,admin,games,lang,gamesRead
     let q=client.from('game9k_funding_proposals').select('id,submission_id,studio_user_id,studio_name,game_title,version,description,status,rejection_reason,created_at,reviewed_at');
     if(!admin)q=q.eq('studio_user_id',user.id);
     return q.order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,end);
-   },500,read.signal)));
+   },500,read.signal)),admin?undefined:user.id);
    if(live.current&&generation===sequence.current){if(error){setError(true)}else{setRows(data||[]);setError(false);if(submitFences.current.size)updateSubmitFences(map=>{for(const [id,value] of map)if(data.some(row=>row.id===id&&row.studio_user_id===value.studio_user_id&&row.submission_id===value.submission_id&&row.version===value.version))map.delete(id);return map});if(refreshFences.current.size)updateRefreshFences(map=>{for(const [id,value] of map)if(data.some(row=>row.id===id&&row.status===value.expected))map.delete(id);return map});if(uncertainRef.current)setChecked(true);if(reviewFences.current.size)updateReviewFences(map=>{for(const [id,value] of map){const observed=data.find(row=>row.id===id);map.set(id,{...value,checked:observed?.status==='pending',searched:true,observedStatus:observed?.status||null})}return map})}}
   }catch{if(live.current&&generation===sequence.current)setError(true)}finally{read.finish();if(scope.current===read)scope.current=null;if(live.current&&generation===sequence.current)setLoading(false)}
  }

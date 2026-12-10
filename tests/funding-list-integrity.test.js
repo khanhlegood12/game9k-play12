@@ -22,3 +22,10 @@ test('proposal validation rejects non-renderable fields and unknown state before
  const {validateFundingProposals:v}=require('../lib/funding-list-integrity'),row={id:'a',submission_id:'g',studio_user_id:'u',studio_name:'Studio',game_title:'Game',version:'v1',description:'Sample',status:'pending',rejection_reason:null,created_at:'bad-date',reviewed_at:null};for(const status of ['pending','approved','rejected']){const input={data:[{...row,status}]};assert.equal(v(input),input)}assert.deepEqual(v({data:[]}).data,[]);
  for(const key of ['submission_id','studio_user_id','studio_name','game_title','version','description','created_at'])for(const val of [undefined,null,{},[],2])assert.ok(v({data:[row,{...row,id:'b',[key]:val}]}).error,key);for(const key of ['submission_id','studio_user_id'])assert.ok(v({data:[{...row,[key]:''}]}).error);for(const key of ['rejection_reason','reviewed_at'])for(const val of [{},[],2])assert.ok(v({data:[{...row,[key]:val}]}).error);for(const status of ['constructor','future',null,{}])assert.ok(v({data:[{...row,status}]}).error);assert.ok(v({data:[row,row]}).error);const err={data:null,error:{message:'offline'}};assert.equal(v(err),err);
 });
+
+test('owner proposal batches reject wrong-owner rows without exposing their contents',()=>{
+ const {validateFundingProposals:v}=require('../lib/funding-list-integrity'),row={id:'a',submission_id:'g',studio_user_id:'owner',studio_name:'Studio',game_title:'Game',version:'v1',description:'private text',status:'pending',created_at:'2026-01-01'};
+ const good={data:[row],error:null};assert.equal(v(good,'owner'),good);assert.equal(v(good),good);assert.deepEqual(v({data:[]},'owner').data,[]);
+ for(const owner of ['',null,123,'other']){const result=v(good,owner);assert.equal(result.data,null);assert.ok(result.error);assert.doesNotMatch(JSON.stringify(result),/private text/)}
+ const mixed={data:[row,{...row,id:'b',studio_user_id:'other'}]};assert.ok(v(mixed,'owner').error);assert.equal(v(mixed),mixed);
+});
