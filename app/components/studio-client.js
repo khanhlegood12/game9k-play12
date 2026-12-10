@@ -188,7 +188,7 @@ export default function StudioClient({ mode }) {
   function cancelReconcileChecks() { for (const scope of reconcileScopes.current.values()) scope.cancel(); reconcileScopes.current.clear(); }
   function cancelPublicationChecks() { for (const scope of publicationScopes.current.values()) scope.cancel(); publicationScopes.current.clear(); }
   function cancelInterestChecks() { for (const scope of interestCheckScopes.current.values()) scope.cancel(); interestCheckScopes.current.clear(); }
-  const loadDetail = value => value === '__timeout__' ? loadTimeout[lang] : value;
+  const loadDetail = value => value === '__timeout__' ? loadTimeout[lang] : value === '__not_refreshed__' ? '' : value;
   const [user, setUser] = useState(null), [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const [message, setMessage] = useState(''), [items, setItems] = useState([]), [isAdmin, setIsAdmin] = useState(false);
   const [submitChecked, setSubmitChecked] = useState(false);
@@ -218,7 +218,7 @@ export default function StudioClient({ mode }) {
     if (checkRoundFence) setRoundChecked(false);
     setAdminAccessTimeout(false); setSubmitChecked(false);
     if(mode==='admin'){setUncertainRejections(prev=>Object.fromEntries(Object.keys(prev).map(id=>[id,false])));setUncertainPrCreates(prev=>Object.fromEntries(Object.keys(prev).map(id=>[id,false])));setUncertainPrActions(prev=>Object.fromEntries(Object.keys(prev).map(id=>[id,false])));}
-    setStudioLoadError(null); setAdminLoadError(null); setFundingRoundError(null); setFundingRegistrationError(null); setHistoryError(null);
+    setStudioLoadError(null); setAdminLoadError(null); setFundingRoundError(null); setFundingRegistrationError(null); setHistoryError(mode === 'studio' && u ? '__not_refreshed__' : null);
     setPublication({}); setObservationError(null); setReconciliations({});
     setDataLoading(true);
     try {
