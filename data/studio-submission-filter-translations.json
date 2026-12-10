@@ -1,0 +1,14 @@
+{
+ "vi":["Tìm trong danh sách theo game hoặc Studio","Lọc theo trạng thái","Tất cả trạng thái","Không có bài gửi phù hợp với bộ lọc và tìm kiếm."],
+ "en":["Search the list by game or Studio","Filter by status","All statuses","No submissions match the filters and search."],
+ "zh":["按游戏或工作室搜索列表","按状态筛选","所有状态","没有符合筛选和搜索条件的提交。"],
+ "es":["Buscar en la lista por juego o Studio","Filtrar por estado","Todos los estados","Ninguna solicitud coincide con los filtros y la búsqueda."],
+ "hi":["सूची में गेम या स्टूडियो से खोजें","स्थिति के अनुसार फ़िल्टर करें","सभी स्थितियाँ","फ़िल्टर और खोज से मेल खाने वाला कोई सबमिशन नहीं है।"],
+ "ar":["البحث في القائمة حسب اللعبة أو الاستوديو","تصفية حسب الحالة","جميع الحالات","لا توجد طلبات تطابق التصفية والبحث."],
+ "fr":["Rechercher dans la liste par jeu ou studio","Filtrer par statut","Tous les statuts","Aucun dossier ne correspond aux filtres et à la recherche."],
+ "pt":["Buscar na lista por jogo ou estúdio","Filtrar por status","Todos os status","Nenhum envio corresponde aos filtros e à busca."],
+ "ru":["Поиск в списке по игре или студии","Фильтр по статусу","Все статусы","Нет заявок, соответствующих фильтру и поиску."],
+ "ja":["一覧からゲームまたはスタジオを検索","状態で絞り込む","すべての状態","フィルターと検索に一致する申請はありません。"],
+ "ko":["목록에서 게임 또는 스튜디오 검색","상태별 필터","모든 상태","필터와 검색에 일치하는 제출물이 없습니다."],
+ "it":["Cerca nell’elenco per gioco o studio","Filtra per stato","Tutti gli stati","Nessuna richiesta corrisponde ai filtri e alla ricerca."]
+}
