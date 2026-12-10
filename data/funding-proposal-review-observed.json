@@ -1,0 +1,14 @@
+{
+ "vi":["Không thấy đề xuất trong lần tải gần nhất; chưa thể mở khóa.","Trạng thái ghi nhận trong lần tải gần nhất:"],
+ "en":["The proposal was not found in the latest refresh; it cannot yet be unlocked.","Status observed in the latest refresh:"],
+ "zh":["最近刷新时未找到该提案；暂时无法解锁。","最近刷新时看到的状态："],
+ "es":["No se encontró la propuesta en la última actualización; aún no se puede desbloquear.","Estado observado en la última actualización:"],
+ "hi":["पिछली बार रीफ़्रेश पर प्रस्ताव नहीं मिला; इसे अभी अनलॉक नहीं किया जा सकता।","पिछली बार रीफ़्रेश पर देखी गई स्थिति:"],
+ "ar":["لم يظهر المقترح في آخر تحديث؛ لا يمكن إلغاء قفله بعد.","الحالة المرصودة في آخر تحديث:"],
+ "fr":["La proposition n’a pas été trouvée lors de la dernière actualisation ; elle ne peut pas encore être déverrouillée.","Statut observé lors de la dernière actualisation :"],
+ "pt":["A proposta não foi encontrada na última atualização; ainda não pode ser desbloqueada.","Status observado na última atualização:"],
+ "ru":["Предложение не найдено при последнем обновлении; его пока нельзя разблокировать.","Статус при последнем обновлении:"],
+ "ja":["最後の更新で提案が見つからなかったため、まだロックを解除できません。","最後の更新で確認された状態："],
+ "ko":["마지막 새로고침에서 제안을 찾지 못해 아직 잠금을 해제할 수 없습니다.","마지막 새로고침에서 확인된 상태:"],
+ "it":["La proposta non è stata trovata nell’ultimo aggiornamento; non può ancora essere sbloccata.","Stato osservato nell’ultimo aggiornamento:"]
+}
