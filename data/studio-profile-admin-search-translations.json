@@ -1,0 +1,14 @@
+{
+ "vi":["Tìm trong danh sách theo tên Studio","Không có hồ sơ phù hợp với bộ lọc và tìm kiếm."],
+ "en":["Search the list by Studio name","No profiles match the filters and search."],
+ "zh":["按工作室名称搜索列表","没有符合筛选和搜索条件的资料。"],
+ "es":["Buscar en la lista por nombre de Studio","Ningún perfil coincide con los filtros y la búsqueda."],
+ "hi":["सूची में स्टूडियो के नाम से खोजें","फ़िल्टर और खोज से मेल खाने वाली कोई प्रोफ़ाइल नहीं है।"],
+ "ar":["البحث في القائمة باسم الاستوديو","لا توجد ملفات تطابق التصفية والبحث."],
+ "fr":["Rechercher dans la liste par nom de studio","Aucun profil ne correspond aux filtres et à la recherche."],
+ "pt":["Buscar na lista pelo nome do estúdio","Nenhum perfil corresponde aos filtros e à busca."],
+ "ru":["Поиск в списке по названию студии","Нет профилей, соответствующих фильтру и поиску."],
+ "ja":["一覧からスタジオ名を検索","フィルターと検索に一致するプロフィールはありません。"],
+ "ko":["목록에서 스튜디오 이름 검색","필터와 검색에 일치하는 프로필이 없습니다."],
+ "it":["Cerca nell’elenco per nome dello studio","Nessun profilo corrisponde ai filtri e alla ricerca."]
+}
