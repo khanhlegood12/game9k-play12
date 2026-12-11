@@ -114,3 +114,9 @@ with null or `SIGNED_OUT` with a session) also enter unknown state rather than
 inferring a sign-in or sign-out. A later valid event can restore state. This
 assumption follows the installed SDK's event emission paths and should be
 rechecked on SDK upgrades; it is not a guarantee about other SDK versions.
+
+The signed-in account overview links to `/studio/` and explains that the Studio
+profile is separate and reviewed independently. The link does not query or
+assert whether this account has a Studio profile, its review status or its
+eligibility to submit games. It does not expose GitHub PR links or change
+profile storage. Browser tests use fictional mocked sessions.
