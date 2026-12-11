@@ -80,3 +80,29 @@ subscribe to auth events or bind a Supabase client. A future integration must
 connect session changes, protect writes separately and verify RLS independently.
 The [reference Studio history](https://github.com/khanhlegood11/game9k-play/blob/b1b0a2b6b528a8920b42f03840d63a0bc52032f8/app/components/studio-history.js)
 informed its generation/cancellation pattern, not its data model.
+
+The draft RPC adapter `lib/account-notification-rpc.js` passes the unread filter,
+exact timestamp/ID cursor, page size eight and abort signal to the experimental
+RPC. A locally captured user ID is deliberately not sent as authorization; the
+session token and server RLS must protect access. The adapter and reader are not
+connected to the application, and no real Supabase or PostgREST request was made.
+
+The unconnected navigation prototype uses eight-item validated pages and opaque
+read tickets; filter changes, back navigation and newer reads invalidate prior
+tickets. It stores cursor history locally and caps traversal at 1,000 pages;
+this is a UI guard, not a server quota. A full page only suggests another page,
+which may be empty. It does not establish snapshot consistency. The source
+[Studio pagination helper](https://github.com/khanhlegood11/game9k-play/blob/b1b0a2b6b528a8920b42f03840d63a0bc52032f8/lib/studio-pagination.js)
+informed the eight-item convention; the draft uses keyset cursors rather than
+fetching and slicing all rows.
+
+The page validator also checks the draft SQL's descending `(created_at, id)`
+ordering and exclusive cursor boundary, comparing timestamps at microsecond
+precision across offsets. A malformed or out-of-order page is unavailable, not
+an empty inbox. This detects some bad responses but cannot detect omitted rows
+or turn paginated reads into a snapshot.
+
+An integration test connects the adapter, reader and navigation to the draft
+SQL in disposable PGlite through a PostgREST-shaped stub. It checks recipient
+isolation, unread filtering, cursor precision and two-page traversal. This is
+not a real PostgREST, network, authentication or production end-to-end test.

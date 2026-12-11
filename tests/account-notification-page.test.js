@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const {validateNotificationPage,notificationNextCursor}=require('../lib/account-notification-page');
 const row={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',title:'Hello',body:'Body',created_at:'2026-01-01T00:00:00.123456+00:00',read_at:null};
 test('notification page keeps original microsecond timestamp in cursor',()=>{
- const rows=Array.from({length:8},(_,i)=>({...row,id:`aaaaaaaa-aaaa-4aaa-8aaa-${String(i).padStart(12,'0')}`}));
+ const rows=Array.from({length:8},(_,i)=>({...row,id:`aaaaaaaa-aaaa-4aaa-8aaa-${String(99-i).padStart(12,'0')}`}));
  const checked=validateNotificationPage({data:rows,error:null},true);assert.equal(checked.error,null);assert.deepEqual(notificationNextCursor(checked.data),{createdAt:'2026-01-01T00:00:00.123456+00:00',id:rows[7].id});
  assert.equal(notificationNextCursor(rows.slice(0,7)),null);assert.equal(notificationNextCursor(Array(8).fill(null)),null);assert.equal(validateNotificationPage({data:[],error:null}).error,null);
 });
@@ -18,4 +18,14 @@ test('malformed response is unavailable rather than a partial or empty inbox',()
 test('timestamp check rejects normalized impossible calendar dates without rounding',()=>{
  for(const timestamp of ['2026-02-29T00:00:00Z','2026-02-30T00:00:00Z','2026-04-31T00:00:00Z','2026-01-01T24:00:00Z','0000-01-01T00:00:00Z'])assert.ok(validateNotificationPage({data:[{...row,created_at:timestamp}]}).error,timestamp);
  for(const timestamp of ['2024-02-29T23:59:59.123456+00:00','2000-02-29T00:00:00Z'])assert.equal(validateNotificationPage({data:[{...row,created_at:timestamp}]}).error,null,timestamp);
+});
+test('page ordering matches PostgreSQL microseconds, time zones, UUID and exclusive cursor',()=>{
+ const r=(id,time)=>({...row,id:`aaaaaaaa-aaaa-4aaa-8aaa-${String(id).padStart(12,'0')}`,created_at:time});
+ const a=r(3,'2026-01-01T00:00:00.123457Z'),b=r(2,'2026-01-01T01:00:00.123456+01:00'),c=r(1,'2026-01-01T00:00:00.123456Z');
+ assert.equal(validateNotificationPage({data:[a,b,c]}).error,null);
+ assert.ok(validateNotificationPage({data:[b,a]}).error);
+ assert.ok(validateNotificationPage({data:[c,b]}).error);
+ assert.equal(validateNotificationPage({data:[b,c]},false,{createdAt:a.created_at,id:a.id}).error,null);
+ assert.ok(validateNotificationPage({data:[a]},false,{createdAt:a.created_at,id:a.id}).error);
+ assert.ok(validateNotificationPage({data:[]},false,{createdAt:'bad',id:a.id}).error);
 });
