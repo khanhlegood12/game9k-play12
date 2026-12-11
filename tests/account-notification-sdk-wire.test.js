@@ -87,3 +87,14 @@ test('already dispatched SDK write may finish after account switch but its resul
   release();await done;await new Promise(resolve=>setImmediate(resolve));assert.equal(committed,true);assert.equal(writes,1);assert.deepEqual(states.at(-1),{status:'idle',userId:null,id:null});
  }finally{release?.();controller.dispose()}
 });
+
+test('invalid notification cursors never reach the installed SDK transport',{timeout:10000},async()=>{
+ let calls=0,body;const transport=async(input,init)=>{calls++;body=JSON.parse(init.body);return Response.json([])};
+ const client=createClient('https://project.invalid','fictional-key',{accessToken:async()=> 'fictional-token',global:{fetch:transport}}),fetchPage=createNotificationRpcFetcher(client),signal=new AbortController().signal;
+ const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',timestamp='2026-01-01T00:00:00.123456Z';
+ assert.throws(()=>fetchPage({userId:a,unreadOnly:false,cursor:{id,createdAt:'2026-02-30T00:00:00Z'},signal}),/Invalid notification request/);
+ assert.throws(()=>fetchPage({userId:a,unreadOnly:false,cursor:{id:'bad',createdAt:timestamp},signal}),/Invalid notification request/);
+ const canceled=new AbortController();canceled.abort();assert.throws(()=>fetchPage({userId:a,unreadOnly:false,cursor:null,signal:canceled.signal}),/Invalid notification request/);assert.equal(calls,0);
+ let count=0;const cursor={id,get createdAt(){return ++count===1?timestamp:'private invalid'}};
+ const response=await fetchPage({userId:a,unreadOnly:true,cursor,signal});assert.equal(response.error,null);assert.equal(calls,1);assert.equal(count,1);assert.equal(body.p_before_created_at,timestamp);assert.equal(body.p_before_id,id);
+});

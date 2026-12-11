@@ -36,3 +36,13 @@ test('invalid next request clears old rows and cancels an in-flight response',as
  await assert.rejects(reader.load(null),{message:'Invalid request'});
  await assert.rejects(reader.load({get userId(){throw Error('sensitive')}}),{message:'Invalid request'});assert.equal(states.at(-1).status,'idle');reader.dispose();
 });
+
+
+test('reader rejects a malformed cursor before dispatch and clears prior data',async()=>{
+ const states=[];let calls=0;const reader=createNotificationReader({onState:s=>states.push(s),fetchPage:async()=>{calls++;return {data:[row]}}});
+ await reader.load({userId:'first'});assert.equal(states.at(-1).status,'ready');
+ for(const cursor of [{createdAt:'2026-02-30T00:00:00Z',id:row.id},{createdAt:row.created_at,id:'invalid'}]){
+  await assert.rejects(reader.load({userId:'second',cursor}),{message:'Invalid request'});assert.deepEqual(states.at(-1),{status:'idle',userId:null,rows:[],nextCursor:null});assert.equal(calls,1);
+ }
+ reader.dispose();
+});
