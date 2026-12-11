@@ -24,3 +24,15 @@ test('in-flight cursor is detached from later caller mutations',async()=>{
  assert.deepEqual(request.cursor,{createdAt:'2026-01-02T00:00:00.123456Z',id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'});assert.ok(Object.isFrozen(request.cursor));
  complete({data:[row]});await loading;assert.equal(states.at(-1).status,'ready');reader.dispose();
 });
+test('invalid next request clears old rows and cancels an in-flight response',async()=>{
+ const states=[];let complete,firstSignal;
+ const reader=createNotificationReader({onState:s=>states.push(s),fetchPage:({signal})=>{firstSignal=signal;return new Promise(r=>{complete=r})}});
+ const first=reader.load({userId:'old'});await Promise.resolve();
+ await assert.rejects(reader.load({userId:''}),/Invalid request/);
+ assert.equal(firstSignal.aborted,true);assert.deepEqual(states.at(-1),{status:'idle',userId:null,rows:[],nextCursor:null});
+ complete({data:[row]});await first;assert.equal(states.at(-1).status,'idle');
+ const broken={get id(){throw Error('sensitive')},createdAt:'2026-01-01T00:00:00Z'};
+ await assert.rejects(reader.load({userId:'new',cursor:broken}),{message:'Invalid request'});
+ await assert.rejects(reader.load(null),{message:'Invalid request'});
+ await assert.rejects(reader.load({get userId(){throw Error('sensitive')}}),{message:'Invalid request'});assert.equal(states.at(-1).status,'idle');reader.dispose();
+});

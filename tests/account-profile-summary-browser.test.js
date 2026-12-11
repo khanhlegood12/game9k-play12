@@ -4,9 +4,12 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const endpoint=process.env.FAMILY_TEST_STUDIO_URL, executable=process.env.FAMILY_TEST_CHROMIUM;
 const identities={
  'a@example.invalid':{id:'11111111-1111-4111-8111-111111111111',name:'First fictional name'},
- 'b@example.invalid':{id:'22222222-2222-4222-8222-222222222222',name:'Second fictional name'}
+ 'b@example.invalid':{id:'22222222-2222-4222-8222-222222222222',name:'Second fictional name'},
+ 'c@example.invalid':{id:'33333333-3333-4333-8333-333333333333',name:'Unsafe\u202ename',fallback:'Tên dự phòng'},
+ 'd@example.invalid':{id:'44444444-4444-4444-8444-444444444444',name:'x'.repeat(201),fallback:'Unsafe\u2067name',sessionEmail:'spoof\u202e@example.invalid'},
+ 'e@example.invalid':{id:'55555555-5555-4555-8555-555555555555',name:'مرحبا'}
 };
-function session(email){const item=identities[email],user={id:item.id,aud:'authenticated',role:'authenticated',email,app_metadata:{provider:'email'},user_metadata:{full_name:item.name},created_at:'2026-01-01T00:00:00Z'};const jwt=[Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url'),Buffer.from(JSON.stringify({sub:item.id,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url'),'signature'].join('.');return {access_token:jwt,token_type:'bearer',expires_in:3600,refresh_token:'fictional',user}}
+function session(email){const item=identities[email],user={id:item.id,aud:'authenticated',role:'authenticated',email:item.sessionEmail ?? email,app_metadata:{provider:'email'},user_metadata:{full_name:item.name,name:item.fallback},created_at:'2026-01-01T00:00:00Z'};const jwt=[Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url'),Buffer.from(JSON.stringify({sub:item.id,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url'),'signature'].join('.');return {access_token:jwt,token_type:'bearer',expires_in:3600,refresh_token:'fictional',user}}
 test('account summary follows signed-in session without inventing notifications',{skip:!endpoint||!executable,timeout:30000},async()=>{
  const origin=new URL(endpoint);assert.equal(origin.protocol,'http:');assert.equal(origin.hostname,'127.0.0.1');assert.equal(origin.pathname,'/');assert.equal(origin.search,'');assert.equal(origin.hash,'');assert.ok(origin.port);
  const {chromium}=require('playwright-core'),browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});let context;
@@ -25,5 +28,11 @@ test('account summary follows signed-in session without inventing notifications'
   const translations=require('../data/account-profile-summary.json');for(const [lang,t] of Object.entries(translations)){await page.locator('header select').selectOption(lang);await page.getByRole('heading',{name:t.title,exact:true}).waitFor();await page.getByText(t.unavailable,{exact:true}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,lang)}await page.locator('header select').selectOption('vi');
   await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.getByRole('button',{name:'Tiếp tục với Google'}).waitFor();assert.equal(await summary.count(),0);assert.equal(await page.getByText('First fictional name',{exact:true}).count(),0);
   await signIn('b@example.invalid');await summary.getByText('Second fictional name',{exact:true}).waitFor();assert.equal(await summary.getByText('b@example.invalid',{exact:true}).count(),1);assert.equal(await page.getByText('First fictional name',{exact:true}).count(),0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.getByRole('button',{name:'Tiếp tục với Google'}).waitFor();
+  await signIn('c@example.invalid');await summary.getByText('Tên dự phòng',{exact:true}).waitFor();assert.equal(await summary.getByText('Unsafe\u202ename',{exact:true}).count(),0);assert.equal(await page.getByText('Second fictional name',{exact:true}).count(),0);
+  await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.getByRole('button',{name:'Tiếp tục với Google'}).waitFor();
+  await signIn('d@example.invalid');assert.equal(await summary.getByText('Chưa có thông tin',{exact:true}).count(),2);assert.equal(await summary.getByText('x'.repeat(201),{exact:true}).count(),0);assert.equal(await summary.getByText('spoof\u202e@example.invalid',{exact:true}).count(),0);assert.equal(await page.getByText('Tên dự phòng',{exact:true}).count(),0);
+  await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.getByRole('button',{name:'Tiếp tục với Google'}).waitFor();
+  await signIn('e@example.invalid');await summary.getByText('مرحبا',{exact:true}).waitFor();assert.equal(await summary.getByText('e@example.invalid',{exact:true}).count(),1);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  }finally{await context?.close();await browser.close()}
 });

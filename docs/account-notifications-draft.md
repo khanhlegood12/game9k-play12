@@ -146,3 +146,14 @@ race under READ COMMITTED: an unread refresh can finish before a pending
 mark-read commits, then a later refresh sees it as read. Therefore an observed
 refresh is not a fence for a timed-out write. Any future UI must communicate
 uncertainty rather than claiming the earlier refresh is final.
+An invalid new read request also clears the current state and cancels an
+in-flight read before reporting a generic error; it cannot leave a previous
+account's data visible. The caller still must wire real auth events to `clear`.
+
+`lib/account-notification-inbox.js` is an unconnected composition prototype:
+it resets navigation on every reported session change (even the same user),
+cancels old reads, resets cursors on filter changes, and keeps navigation data
+separate from UI-owned row objects. Navigation booleans only indicate that a
+request was accepted, not that it succeeded; consumers must use state events.
+`canNext` is only a hint based on a full page, not proof of another result.
+The caller must report every auth change, and server RLS remains mandatory.
