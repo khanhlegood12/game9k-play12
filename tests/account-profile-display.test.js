@@ -22,7 +22,7 @@ test('account overview is restricted to account mode and does not claim notifica
 test('account summary copy covers supported languages and all fields',()=>{
  const copy=require('../data/account-profile-summary.json'), languages=require('../data/account-translations.json');
  assert.deepEqual(Object.keys(copy).sort(),Object.keys(languages).sort());
- for(const entry of Object.values(copy))for(const field of ['title','name','email','created','missing','hint','notifications','unavailable'])assert.ok(typeof entry[field]==='string'&&entry[field].trim());
+ for(const entry of Object.values(copy))for(const field of ['title','name','email','created','missing','hint','notifications','unavailable','studioTitle','studioHint','studioLink'])assert.ok(typeof entry[field]==='string'&&entry[field].trim());
 });
 
 test('profile display rejects hidden controls and oversized fields without altering multilingual names',()=>{
