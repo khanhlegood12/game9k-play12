@@ -125,6 +125,13 @@ While a Studio profile save or submission request is pending, the profile
 fields are temporarily disabled and a localized status is shown. The fields
 become editable again after a response or local timeout; an uncertain write
 still requires a separate check and acknowledgement before another write.
+The profile RPC response is checked against its expected shape: save returns a
+UUID (matching the existing profile on update); submit and review return void.
+A missing or unexpected response is treated as an unknown outcome, not a failed
+or rolled-back write, and is not retried automatically. A refresh cannot fence
+a delayed commit. These checks validate client feedback, not authorization or
+proof that a server response is truthful; browser tests intercept fictional
+traffic rather than exercising real PostgREST.
 
 The Studio profile's explicit refresh asks for confirmation when the current
 form differs from the last loaded profile (including a new draft). Cancelling
