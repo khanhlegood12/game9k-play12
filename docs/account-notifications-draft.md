@@ -64,7 +64,7 @@ transaction-isolation race, or actual Supabase JWT/role behavior.
 `lib/account-notification-page.js` is an isolated future-client validator, not
 wired to the UI. It rejects oversized or malformed pages, duplicate UUIDs and
 read rows in an unread-only response, and preserves raw cursor timestamps. This
-cannot establish row ownership (the RPC does not return recipient IDs), ordering,
+cannot establish row ownership (the RPC does not return recipient IDs),
 completeness or a consistent snapshot; RLS remains the privacy boundary. The
 validator's timestamp syntax is a compatibility assumption that must be checked
 against actual PostgREST output before integration.
@@ -82,9 +82,10 @@ The [reference Studio history](https://github.com/khanhlegood11/game9k-play/blob
 informed its generation/cancellation pattern, not its data model.
 
 The draft RPC adapter `lib/account-notification-rpc.js` passes the unread filter,
-exact timestamp/ID cursor, page size eight and abort signal to the experimental
-RPC. A locally captured user ID is deliberately not sent as authorization; the
-session token and server RLS must protect access. The adapter and reader are not
+exact timestamp/ID cursor, page size eight, expected user ID and abort signal to
+the experimental RPC. The draft compares the expected ID with `auth.uid()` to
+detect an account switch; the ID is not an authorization credential. The session
+token and server RLS must protect access. The adapter and reader are not
 connected to the application, and no real Supabase or PostgREST request was made.
 
 The unconnected navigation prototype uses eight-item validated pages and opaque
@@ -106,3 +107,26 @@ An integration test connects the adapter, reader and navigation to the draft
 SQL in disposable PGlite through a PostgREST-shaped stub. It checks recipient
 isolation, unread filtering, cursor precision and two-page traversal. This is
 not a real PostgREST, network, authentication or production end-to-end test.
+
+Validated rows are projected to the five expected RPC fields and copied before
+being handed to the caller. This avoids propagating accidental extra response
+fields or later mutations; it cannot protect data already sent by the server.
+Validation snapshots each expected row and cursor field before checking it;
+throwing accessors fail closed. This is defense in depth for the local helper,
+not a substitute for server-side privacy or authorization.
+
+The unconnected mark-read adapter calls the draft RPC with the notification ID
+and expected user ID. The draft verifies this ID against `auth.uid()` before
+writing, so it is a session-change fence, not an authorization credential. It accepts exact boolean responses and treats failures, aborts, malformed
+responses and timeouts as unknown: the server may already have committed.
+`false` does not distinguish a missing record from another recipient's record.
+A future caller must use a session-bound client, suppress stale-session results,
+refresh actual server state; the adapter bounds its local wait, with no automatic
+retry. No UI is wired yet.
+
+The disposable integration test also drives the mark-read adapter against the
+SQL draft: it checks cross-recipient denial, the indistinguishable missing case,
+repeated marking preserving the first timestamp, and an unread-list refresh.
+The database stub is not a real PostgREST or production-session test.
+
+The expected-user fence follows the pattern in the [Family dismissal adapter](https://github.com/khanhlegood11/game9k-play/blob/b1b0a2b6b528a8920b42f03840d63a0bc52032f8/lib/family-dismiss-actions.js). It cannot distinguish two sessions of the same user or cancel a write already committed.

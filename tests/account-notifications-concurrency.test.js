@@ -24,18 +24,18 @@ test('notification draft handles concurrent writes and preserves keyset precisio
   await a.query('reset role;set role authenticated');await a.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
   let cursorTime=null,cursorId=null;const observed=[];
   for(let i=0;i<3;i++){
-   const result=await a.query('select to_jsonb(x) row from public.game9k_list_notifications(false,$1,$2,1) x',[cursorTime,cursorId]);assert.equal(result.rows.length,1);const row=result.rows[0].row;observed.push(row.id);cursorTime=row.created_at;cursorId=row.id;
+   const result=await a.query('select to_jsonb(x) row from public.game9k_list_notifications($3,false,$1,$2,1) x',[cursorTime,cursorId,owner]);assert.equal(result.rows.length,1);const row=result.rows[0].row;observed.push(row.id);cursorTime=row.created_at;cursorId=row.id;
    if(i===0)assert.match(cursorTime,/\.123456/);
   }
   assert.deepEqual(observed,['dddddddd-dddd-4ddd-8ddd-000000000001','dddddddd-dddd-4ddd-8ddd-000000000003','dddddddd-dddd-4ddd-8ddd-000000000002']);
-  assert.equal((await a.query('select * from public.game9k_list_notifications(false,$1,$2,1)',[cursorTime,cursorId])).rows.length,0);
+  assert.equal((await a.query('select * from public.game9k_list_notifications($3,false,$1,$2,1)',[cursorTime,cursorId,owner])).rows.length,0);
   // Two sessions marking the same row must preserve the first timestamp.
   await b.query('reset role;set role authenticated');await b.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
-  const markId=observed[0];await a.query('begin');assert.equal((await a.query('select public.game9k_mark_notification_read($1) result',[markId])).rows[0].result,true);
+  const markId=observed[0];await a.query('begin');assert.equal((await a.query('select public.game9k_mark_notification_read($1,$2) result',[markId,owner])).rows[0].result,true);
   const firstRead=(await a.query('select read_at from public.game9k_notifications where id=$1',[markId])).rows[0].read_at;
-  const concurrentMark=b.query('select public.game9k_mark_notification_read($1) result',[markId]);concurrentMark.catch(()=>{});assert.equal(await blocked(b),true);await a.query('commit');assert.equal((await concurrentMark).rows[0].result,true);
+  const concurrentMark=b.query('select public.game9k_mark_notification_read($1,$2) result',[markId,owner]);concurrentMark.catch(()=>{});assert.equal(await blocked(b),true);await a.query('commit');assert.equal((await concurrentMark).rows[0].result,true);
   const secondRead=(await b.query('select read_at from public.game9k_notifications where id=$1',[markId])).rows[0].read_at;assert.equal(String(secondRead),String(firstRead));
-  await b.query("select set_config('request.jwt.claim.sub',$1,false)",['22222222-2222-4222-8222-222222222222']);assert.equal((await b.query('select public.game9k_mark_notification_read($1) result',[markId])).rows[0].result,false);
+  await b.query("select set_config('request.jwt.claim.sub',$1,false)",['22222222-2222-4222-8222-222222222222']);assert.equal((await b.query('select public.game9k_mark_notification_read($1,$2) result',[markId,'22222222-2222-4222-8222-222222222222'])).rows[0].result,false);
 
 
  }finally{for(const c of clients)await c.end().catch(()=>{});if(started)try{run('pg_ctl',['-D',data,'-m','immediate','-w','stop'])}catch{}fs.rmSync(root,{recursive:true,force:true})}
