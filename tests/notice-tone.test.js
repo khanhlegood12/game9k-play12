@@ -19,6 +19,7 @@ test('authentication and studio notices distinguish errors, confirmation and suc
   assert.equal(studioNoticeTone({ loadError: 'failed' }), 'error');
   assert.equal(studioNoticeTone({ success: true }), 'success');
   assert.equal(studioNoticeTone({ uncertain: true }), 'info');
+  assert.equal(studioNoticeTone({ pending: true }), 'info');
 });
 
 test('authentication feedback stays inside the account panel across task pages', () => {
@@ -31,4 +32,11 @@ test('authentication feedback stays inside the account panel across task pages',
   assert.match(panel, /onClick=\{googleAuth\}/);
   assert.match(panel, /onClick=\{signOut\}/);
   assert.match(text, /client\.auth\.signOut\(\)/);
+});
+
+
+test('Studio submission pending messages cover supported languages', () => {
+ const copy=require('../data/studio-submission-pending.json'),languages=require('../data/studio-translations.json');
+ assert.deepEqual(Object.keys(copy).sort(),Object.keys(languages).sort());
+ for(const [lang,entry] of Object.entries(copy))for(const key of ['game','proposal'])assert.ok(typeof entry[key]==='string'&&entry[key].trim(),`${lang}:${key}`);
 });

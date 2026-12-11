@@ -1,0 +1,14 @@
+{
+ "vi":{"game":"Đang gửi hồ sơ game…","proposal":"Đang gửi đề xuất phiên bản…"},
+ "en":{"game":"Sending the game submission…","proposal":"Sending the version proposal…"},
+ "zh":{"game":"正在提交游戏资料…","proposal":"正在发送版本提案…"},
+ "es":{"game":"Enviando la solicitud del juego…","proposal":"Enviando la propuesta de versión…"},
+ "hi":{"game":"गेम का आवेदन भेजा जा रहा है…","proposal":"संस्करण का प्रस्ताव भेजा जा रहा है…"},
+ "ar":{"game":"جارٍ إرسال طلب اللعبة…","proposal":"جارٍ إرسال مقترح الإصدار…"},
+ "fr":{"game":"Envoi du dossier de jeu…","proposal":"Envoi de la proposition de version…"},
+ "pt":{"game":"Enviando o cadastro do jogo…","proposal":"Enviando a proposta de versão…"},
+ "ru":{"game":"Отправка заявки на игру…","proposal":"Отправка предложения по версии…"},
+ "ja":{"game":"ゲームの申請を送信しています…","proposal":"バージョンの提案を送信しています…"},
+ "ko":{"game":"게임 신청을 보내는 중입니다…","proposal":"버전 제안을 보내는 중입니다…"},
+ "it":{"game":"Invio della richiesta per il gioco…","proposal":"Invio della proposta di versione…"}
+}
