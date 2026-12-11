@@ -50,3 +50,27 @@ test('ambiguous initial state times out; late bootstrap and initial events do no
 test('late initial snapshot does not override a settled bootstrap or newer sign-out',async()=>{
  const f=fixture();await tick();f.resolve({data:{session:{user:a}}});await tick();f.emit('INITIAL_SESSION',null);assert.deepEqual(f.sessions,[a]);f.emit('SIGNED_OUT',null);f.emit('INITIAL_SESSION',a);assert.deepEqual(f.sessions,[a,null]);f.stop();
 });
+
+test('malformed bootstrap responses fail closed rather than implying signed out',async()=>{
+ const cases=[undefined,null,{}, {data:null},{data:{}},{data:{session:undefined}},{data:{session:false}},{data:{session:{}}},{data:{session:{user:null}}},{data:{session:{user:{}}}},{data:{session:{user:{id:''}}}},{data:{session:null},error:Error('fictional')}];
+ for(const response of cases){const f=fixture();await tick();f.emit('INITIAL_SESSION',null);f.resolve(response);await tick();assert.equal(f.errors.length,1,JSON.stringify(response));assert.deepEqual(f.sessions,[]);assert.equal(f.loads.length,0);f.stop()}
+});
+test('newer auth event suppresses malformed bootstrap response',async()=>{
+ const f=fixture();await tick();f.emit('INITIAL_SESSION',null);f.emit('SIGNED_IN',b);f.resolve({data:{session:{}}});await tick();assert.deepEqual(f.sessions,[b]);assert.equal(f.errors.length,0);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.loads,[b]);f.stop();
+});
+
+test('malformed non-null auth events clear old identity and invalidate queued work',async()=>{
+ for(const bad of [{},{user:null},{user:{}},{user:{id:''}},{user:{id:42}},'bad']){
+  const scheduled=[],sessions=[],loads=[],errors=[];let callback;
+  const auth={onAuthStateChange(fn){callback=fn;return {data:{subscription:{unsubscribe(){}}}}},getSession:()=>new Promise(()=>{})};
+  const stop=observeStudioSession({auth,onSession:value=>sessions.push(value),onError:error=>errors.push(error),load:value=>loads.push(value),schedule:fn=>scheduled.push(fn)});
+  callback('SIGNED_IN',{user:a});callback('TOKEN_REFRESHED',bad);scheduled.forEach(fn=>fn());
+  assert.deepEqual(sessions,[a,null]);assert.equal(errors.length,1);assert.deepEqual(loads,[]);
+  callback('SIGNED_IN',{user:b});scheduled.forEach(fn=>fn());assert.equal(sessions.at(-1),b);assert.deepEqual(loads,[b]);stop();
+ }
+});
+test('malformed initial snapshot fails closed but a late initial snapshot cannot undo a newer event',async()=>{
+ const sessions=[],errors=[];let callback;const auth={onAuthStateChange(fn){callback=fn;return {data:{subscription:{unsubscribe(){}}}}},getSession:()=>new Promise(()=>{})};
+ const stop=observeStudioSession({auth,onSession:value=>sessions.push(value),onError:error=>errors.push(error),load:()=>{},schedule:()=>{}});
+ callback('INITIAL_SESSION',{user:{}});assert.deepEqual(sessions,[null]);assert.equal(errors.length,1);callback('SIGNED_IN',{user:b});callback('INITIAL_SESSION',{user:{}});assert.deepEqual(sessions,[null,b]);assert.equal(errors.length,1);stop();
+});
