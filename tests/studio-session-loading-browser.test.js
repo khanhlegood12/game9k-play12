@@ -56,7 +56,7 @@ test('current Studio timeout exposes retry and rejects a late response',{skip:!e
   await login('a@example.invalid');await begun;
   await page.getByText('Quá thời gian tải. Vui lòng thử lại.',{exact:false}).waitFor({timeout:27000});
   await page.locator('#studio-submissions .studio-list-loading').waitFor({state:'detached'});
-  await page.getByRole('button',{name:'Thử tải lại'}).click();await page.getByRole('heading',{name:'Fresh game'}).waitFor();
+  await page.locator('#studio-submissions p.studio-message--error').filter({hasText:'Không tải được hồ sơ:'}).getByRole('button',{name:'Thử tải lại'}).click();await page.getByRole('heading',{name:'Fresh game'}).waitFor();
   await held.fulfill({status:200,headers:{'content-type':'application/json','access-control-allow-origin':'*'},json:[{id:'old-item',studio_name:'Studio A',titolo:'Late game',url:'https://example.invalid/a',img:'https://example.invalid/a.png',desc:'A',categoria:'puzzle',status:'pending'}]}).catch(()=>{});
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert.equal(await page.getByText('Late game',{exact:true}).count(),0);assert.equal(await page.getByRole('heading',{name:'Fresh game'}).count(),1);
 
