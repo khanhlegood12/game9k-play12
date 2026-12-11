@@ -4,6 +4,7 @@ import Link from 'next/link';
 import StudioProfileHistory from './studio-profile-history';
 import {createStudioLoadScope} from '../../lib/studio-load-scope';
 import {validStudioProfiles} from '../../lib/studio-profile-list-integrity';
+import {isConfirmedStudioProfileWrite} from '../../lib/studio-profile-write-result';
 import {fetchAllPages,pageSlice,PAGE_SIZE} from '../../lib/studio-pagination';
 import {isStudioInputUrl} from '../../lib/submission-url';
 import profileText from '../../data/studio-profile-translations.json';
@@ -55,7 +56,7 @@ export default function StudioProfiles({client,user,admin,lang,signOutWarning,ot
  async function run(name,args,target){
   if(locked.current||uncertainRef.current||read.current||loading||error||(target&&reviewFences.current.has(target.id)))return;locked.current=true;setBusy(true);setNotice(null);++generation.current;read.current?.cancel();
   const scope=createStudioLoadScope();write.current=scope;
-  try{const result=await scope.wait(()=>client.rpc(name,args).abortSignal(scope.signal));if(!active.current||write.current!==scope)return;if(result?.error)throw Error('Unconfirmed');setNotice('done')}
+  try{const result=await scope.wait(()=>client.rpc(name,args).abortSignal(scope.signal));if(!active.current||write.current!==scope)return;if(!isConfirmedStudioProfileWrite(name,result,name==='game9k_save_studio_profile'?(rows[0]?.id||null):null))throw Error('Unconfirmed');setNotice('done')}
   catch{if(active.current&&write.current===scope){if(target)updateReviewFences(map=>map.set(target.id,{...target,checked:false,searched:false}));else{uncertainRef.current=true;setUncertain(true);setChecked(false);setNotice('unknown')}}}
   finally{scope.finish();if(write.current===scope)write.current=null;if(active.current){setBusy(false);locked.current=false}}
  }
