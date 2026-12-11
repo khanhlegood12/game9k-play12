@@ -6,5 +6,5 @@ test('interest draft compares each visible or hidden round to its confirmed loca
 });
 
 test('interest draft prompts and pending feedback cover all supported languages',()=>{
- const languages=require('../data/funding-translations.json');for(const name of ['funding-interest-navigation','funding-interest-signout','funding-interest-pending']){const labels=require('../data/'+name+'.json');assert.deepEqual(Object.keys(labels).sort(),Object.keys(languages).sort());for(const [lang,text] of Object.entries(labels))assert.ok(typeof text==='string'&&text.trim(),name+' '+lang)}
+ const languages=require('../data/funding-translations.json');for(const name of ['funding-interest-navigation','funding-interest-signout','funding-interest-pending','funding-interest-confirmed']){const labels=require('../data/'+name+'.json');assert.deepEqual(Object.keys(labels).sort(),Object.keys(languages).sort());for(const [lang,text] of Object.entries(labels))assert.ok(typeof text==='string'&&text.trim(),name+' '+lang)}
 });
