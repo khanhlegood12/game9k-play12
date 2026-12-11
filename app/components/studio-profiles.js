@@ -37,7 +37,15 @@ export default function StudioProfiles({client,user,admin,lang}){
    if(!admin&&result.data!==null&&(!result.data||result.data.user_id!==user.id))throw Error('Unavailable');
    const data=admin?result.data:(result.data?[result.data]:[]);
    if(!validStudioProfiles(data))throw Error('Unavailable');
-   setRows(data);if(!admin&&data[0]&&!uncertainRef.current)setForm({name:data[0].name,description:data[0].description||'',website:data[0].website||''});if(checkUncertain&&uncertainRef.current)setChecked(true);else if(!uncertainRef.current)setNotice(null);if(checkReviews.size)updateReviewFences(map=>{for(const [id,w] of map)if(checkReviews.has(id))map.set(id,{...w,checked:data.some(r=>r.id===id),searched:true});return map});
+   setRows(data);if(!admin&&!uncertainRef.current){
+    if(data[0])setForm({name:data[0].name,description:data[0].description||'',website:data[0].website||''});
+    else if(rows[0])setForm(current=>{
+     // Clear the old saved values when the row disappears, but never discard
+     // a user's local edits simply because a refresh found no profile.
+     const previous=rows[0],dirty=current.name.trim()!==previous.name||current.description!==(previous.description||'')||current.website.trim()!==(previous.website||'');
+     return dirty?current:{name:'',description:'',website:''};
+    });
+   }if(checkUncertain&&uncertainRef.current)setChecked(true);else if(!uncertainRef.current)setNotice(null);if(checkReviews.size)updateReviewFences(map=>{for(const [id,w] of map)if(checkReviews.has(id))map.set(id,{...w,checked:data.some(r=>r.id===id),searched:true});return map});
   }catch{if(active.current&&n===generation.current)setError(true)}finally{scope.finish();if(read.current===scope)read.current=null;if(active.current&&n===generation.current)setLoading(false)}
  }
  useEffect(()=>{active.current=true;void load();return()=>{active.current=false;generation.current++;read.current?.cancel();write.current?.cancel();locked.current=false;uncertainRef.current=false;reviewFences.current=new Map()}},[user.id,admin]);
