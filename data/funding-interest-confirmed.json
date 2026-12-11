@@ -1,0 +1,14 @@
+{
+ "vi":"Yêu cầu đăng ký cho đợt này đã được xác nhận trong phiên này. Biểu mẫu không cập nhật đăng ký đã gửi; chỉnh sửa mới chưa được gửi.",
+ "en":"A registration request for this round was confirmed in this session. This form does not update the submitted registration; later edits are not sent.",
+ "zh":"本次会话中此轮次的登记请求已获确认。此表单不会更新已提交的登记；之后的修改不会发送。",
+ "es":"Se confirmó una solicitud de inscripción para esta ronda en esta sesión. Este formulario no actualiza la inscripción enviada; los cambios posteriores no se envían.",
+ "hi":"इस सत्र में इस दौर के लिए पंजीकरण अनुरोध की पुष्टि हुई है। यह फ़ॉर्म भेजे गए पंजीकरण को अपडेट नहीं करता; बाद के बदलाव नहीं भेजे जाते।",
+ "ar":"تم تأكيد طلب تسجيل لهذه الجولة في هذه الجلسة. لا يحدّث هذا النموذج التسجيل المرسل؛ ولا تُرسل التعديلات اللاحقة.",
+ "fr":"Une demande d’inscription à cette campagne a été confirmée pendant cette session. Ce formulaire ne modifie pas l’inscription envoyée ; les modifications ultérieures ne sont pas envoyées.",
+ "pt":"Uma solicitação de cadastro para esta rodada foi confirmada nesta sessão. Este formulário não atualiza o cadastro enviado; alterações posteriores não são enviadas.",
+ "ru":"Запрос на регистрацию для этого раунда подтверждён в текущем сеансе. Эта форма не изменяет отправленную регистрацию; последующие правки не отправляются.",
+ "ja":"このセッションでこのラウンドへの登録リクエストが確認されました。このフォームでは送信済みの登録を更新できず、後の編集は送信されません。",
+ "ko":"이 세션에서 이 라운드의 등록 요청이 확인되었습니다. 이 양식은 보낸 등록을 수정하지 않으며 이후 변경 사항은 전송되지 않습니다.",
+ "it":"Una richiesta di registrazione per questo round è stata confermata in questa sessione. Questo modulo non aggiorna la registrazione inviata; le modifiche successive non vengono inviate."
+}

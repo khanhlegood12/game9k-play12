@@ -251,3 +251,11 @@ on account change or reload. Warnings also apply to drafts on filtered or hidden
 rounds. Browser-controlled unload, history/programmatic navigation, modified
 clicks and external account changes retain the limitations described above; no
 autosave, server cancellation or automatic retry is introduced.
+
+After a successful interest-insert response the current component session blocks
+another registration for the same round and explains that later edits are not
+submitted updates. Other rounds remain usable; edited text is preserved. The
+local fence is reset on identity change or page reload and does not detect
+registrations from previous sessions or other devices. The database's unique
+round/user constraint remains authoritative. A successful-looking response and
+this local fence are not proof of the current remote record or its content.
