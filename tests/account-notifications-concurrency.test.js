@@ -44,6 +44,31 @@ test('notification draft handles concurrent writes and preserves keyset precisio
   const after=(await b.query('select id from public.game9k_list_notifications($1,true,null,null,8)',[owner])).rows.map(row=>row.id);
   assert.ok(!after.includes(delayedId));
   await b.query("select set_config('request.jwt.claim.sub',$1,false)",['22222222-2222-4222-8222-222222222222']);assert.equal((await b.query('select public.game9k_mark_notification_read($1,$2) result',[markId,'22222222-2222-4222-8222-222222222222'])).rows[0].result,false);
+  // A keyset cursor is not a snapshot: a newer uncommitted insertion is not
+  // included in page two after it commits; restarting from the head reveals it.
+  await rootClient.query('delete from public.game9k_notifications');
+  const newer='eeeeeeee-eeee-4eee-8eee-000000000001',middle='eeeeeeee-eeee-4eee-8eee-000000000002',older='eeeeeeee-eeee-4eee-8eee-000000000003';
+  const insert='insert into public.game9k_notifications(id,event_id,recipient_id,title,created_at) values($1,$1,$2,$3,$4)';
+  await rootClient.query(insert,[middle,owner,'Middle','2026-01-02T00:00:00Z']);await rootClient.query(insert,[older,owner,'Older','2026-01-01T00:00:00Z']);
+  await rootClient.query('begin');await rootClient.query(insert,[newer,owner,'Newer','2026-01-03T00:00:00Z']);
+  const first=(await a.query('select to_jsonb(x) row from public.game9k_list_notifications($1,false,null,null,1) x',[owner])).rows[0].row;assert.equal(first.id,middle);
+  await rootClient.query('commit');
+  const next=(await a.query('select to_jsonb(x) row from public.game9k_list_notifications($1,false,$2,$3,1) x',[owner,first.created_at,first.id])).rows[0].row;assert.equal(next.id,older);
+  const restart=(await a.query('select to_jsonb(x) row from public.game9k_list_notifications($1,false,null,null,1) x',[owner])).rows[0].row;assert.equal(restart.id,newer);
+  // Conversely, an insertion behind the cursor can appear on a later page
+  // although it was not visible when page one was read.
+  const lateOlder='eeeeeeee-eeee-4eee-8eee-000000000004';
+  await rootClient.query('begin');await rootClient.query(insert,[lateOlder,owner,'Late older','2026-01-01T12:00:00Z']);
+  const preCommit=(await a.query('select to_jsonb(x) row from public.game9k_list_notifications($1,false,$2,$3,1) x',[owner,first.created_at,first.id])).rows[0].row;assert.equal(preCommit.id,older);
+  await rootClient.query('commit');
+  const postCommit=(await a.query('select to_jsonb(x) row from public.game9k_list_notifications($1,false,$2,$3,1) x',[owner,first.created_at,first.id])).rows[0].row;assert.equal(postCommit.id,lateOlder);
+  // The unread filter is evaluated again on each request, not frozen with the
+  // previous page. Marking a later item removes it from that subsequent read.
+  assert.equal((await b.query("select set_config('request.jwt.claim.sub',$1,false)",[owner])).rows.length,1);
+  assert.equal((await b.query('select public.game9k_mark_notification_read($1,$2) result',[lateOlder,owner])).rows[0].result,true);
+  const unread=(await a.query('select id from public.game9k_list_notifications($1,true,$2,$3,1)',[owner,first.created_at,first.id])).rows[0];assert.equal(unread.id,older);
+
+
 
 
  }finally{for(const c of clients)await c.end().catch(()=>{});if(started)try{run('pg_ctl',['-D',data,'-m','immediate','-w','stop'])}catch{}fs.rmSync(root,{recursive:true,force:true})}

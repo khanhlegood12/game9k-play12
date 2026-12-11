@@ -46,3 +46,27 @@ test('a synchronous account switch during loading stops the old transport before
  inbox.setSession(a);assert.equal(await inbox.load(),true);assert.equal(requests.length,0);assert.deepEqual(states.at(-1),{status:'idle',userId:null,rows:[]});
  assert.equal(await inbox.load(),true);assert.equal(requests.length,1);assert.equal(requests[0].userId,b);assert.equal(states.at(-1).status,'ready');assert.equal(states.at(-1).userId,b);inbox.dispose();
 });
+
+test('refresh restarts at head, preserves filter, and cancels an old page read',async()=>{
+ const states=[],pending=[];const inbox=createNotificationInbox({onState:s=>states.push(s),fetchPage:req=>new Promise(resolve=>pending.push({req,resolve}))});
+ inbox.setSession(a);inbox.setFilter(true);let first=inbox.load();await Promise.resolve();pending[0].resolve({data:page()});await first;
+ const next=inbox.next();await Promise.resolve();assert.ok(pending[1].req.cursor);const refreshed=inbox.refresh();await Promise.resolve();
+ assert.equal(pending[1].req.signal.aborted,true);assert.equal(pending[2].req.cursor,null);assert.equal(pending[2].req.unreadOnly,true);
+ pending[2].resolve({data:page(0,2)});await refreshed;pending[1].resolve({data:page(8,1)});await next;
+ assert.equal(states.at(-1).status,'ready');assert.equal(states.at(-1).page,1);assert.equal(states.at(-1).rows.length,2);assert.equal(states.at(-1).unreadOnly,true);assert.equal(await inbox.back(),false);inbox.dispose();assert.equal(await inbox.refresh(),false);
+});
+test('refresh does not dispatch after synchronous session switch, dispose, or nested load',async()=>{
+ for(const action of ['switch','dispose','load']){
+  const states=[],requests=[];let inbox,armed=false,nested;
+  inbox=createNotificationInbox({onState:s=>{states.push(s);if(armed&&s.status==='idle'){armed=false;if(action==='switch')inbox.setSession(b);else if(action==='dispose')inbox.dispose();else nested=inbox.load()}},fetchPage:async req=>{requests.push(req);return {data:page(0,1)}}});
+  inbox.setSession(a);await inbox.load();armed=true;assert.equal(await inbox.refresh(),false,action);if(nested)await nested;
+  assert.equal(requests.length,action==='load'?2:1,action);if(action==='switch'){assert.equal(await inbox.load(),true);assert.equal(requests.at(-1).userId,b)}
+  inbox.dispose();
+ }
+});
+test('refresh after a page error restarts at head rather than retrying the failed cursor',async()=>{
+ const states=[],requests=[];let fail=true;
+ const inbox=createNotificationInbox({onState:s=>states.push(s),fetchPage:async req=>{requests.push(req);return req.cursor&&fail?{error:{message:'private'},data:null}:{data:req.cursor?page(8,1):page()}}});
+ inbox.setSession(a);await inbox.load();await inbox.next();assert.equal(states.at(-1).status,'error');assert.ok(requests.at(-1).cursor);
+ fail=false;assert.equal(await inbox.refresh(),true);assert.equal(requests.at(-1).cursor,null);assert.equal(states.at(-1).page,1);assert.equal(states.at(-1).rows.length,8);assert.equal(await inbox.back(),false);inbox.dispose();
+});

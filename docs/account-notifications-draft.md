@@ -242,3 +242,23 @@ Local coordinator tests also cover a synchronous session change from the UI's
 loading/pending callback before the deferred transport starts. In that tested
 schedule, the old request is not dispatched; this does not cancel a request
 that has already reached the server or replace backend authorization.
+
+### Paging under concurrent changes
+
+A disposable PostgreSQL READ COMMITTED test holds a newer insert open while
+reading the first page, then commits it: navigating forward from that cursor
+misses the new row, while restarting at the head finds it. In a separate
+schedule a late insert older than the cursor appears on the next page, and a
+row marked read between page requests disappears from the unread result.
+Keyset ordering avoids offset shifts, but **does not provide a snapshot** or
+an exactly-once traversal of a changing inbox. A future UI must offer an
+explicit refresh/restart and must not claim its current pages are complete or
+that a refresh fences an in-flight write. These tests use fixed fictional data
+and local PostgreSQL, not PostgREST or a deployed event producer.
+
+The unconnected inbox coordinator now exposes `refresh()` to cancel the local
+read and restart at page one without changing the unread filter. It suppresses
+the restart if a synchronous UI callback changes session, disposes the inbox,
+or starts a newer read. Its boolean only means the read was accepted, not that
+it succeeded. As above, neither this helper nor abort can undo a server write.
+There is no notification UI or production connection.
