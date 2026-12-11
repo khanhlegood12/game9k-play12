@@ -286,3 +286,11 @@ local controller suppresses its result and B's inbox remains separate. The
 bridge maps fixed test tokens to database roles and is **not PostgREST or JWT
 validation**; its intentionally controlled schedule cannot establish behavior
 of real networks, Supabase sessions or concurrent bridge connections.
+
+
+The draft list adapter and reader validate a detached cursor (UUID and strict
+timestamp preserving microseconds) before starting a request. Already-aborted
+signals and invalid adapter inputs are rejected without calling the SDK; getter
+errors are reported generically. The installed SDK was exercised with fictional
+intercepted transport, not a live Supabase/PostgREST endpoint. These checks are
+input consistency measures, not authorization or a server snapshot guarantee.
