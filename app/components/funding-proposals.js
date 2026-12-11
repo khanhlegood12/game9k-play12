@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useId,useRef,useState} from 'react';
+import {useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import {hasKnownActiveVersion,countMatchingVersions} from '../../lib/funding-proposal-duplicate';
 import {isProposalId} from '../../lib/funding-proposal-result';
 import {createStudioLoadScope} from '../../lib/studio-load-scope';
@@ -30,7 +30,7 @@ function ProposalDate({value,label,lang}){
 
 // Server RPCs enforce ownership and admin authorization; local gates only
 // suppress duplicate clicks and stale component results, not remote writes.
-export default function FundingProposals({client,user,admin,games,lang,gamesReady=true,gamesError=false}){
+export default function FundingProposals({client,user,admin,games,lang,gamesReady=true,gamesError=false,draftWarning}){
  const t=texts[lang],st=studioText[lang];
  const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(false),[notice,setNotice]=useState(null),[busy,setBusy]=useState(false),[page,setPage]=useState(1);
  const [filter,setFilter]=useState(admin?'pending':'all'),[search,setSearch]=useState('');
@@ -43,6 +43,17 @@ export default function FundingProposals({client,user,admin,games,lang,gamesRead
  function updateRefreshFences(update){const next=update(new Map(refreshFences.current));refreshFences.current=next;setRefreshWarnings([...next.values()])}
  function updateReviewFences(update){const next=update(new Map(reviewFences.current));reviewFences.current=next;setReviewWarnings([...next.values()])}
  const [game,setGame]=useState(''),[version,setVersion]=useState(''),[description,setDescription]=useState(''),[reasons,setReasons]=useState({});
+ const draftAtRisk=!admin&&!!(game||version||description||busy||uncertain);
+ useLayoutEffect(()=>{
+  if(admin||!draftWarning)return;
+  const entry={userId:user.id,warn:draftAtRisk};draftWarning.current=entry;
+  return()=>{if(draftWarning.current===entry)draftWarning.current=null};
+ },[admin,user.id,draftAtRisk,draftWarning]);
+ useEffect(()=>{
+  if(!draftAtRisk)return;
+  const warn=event=>{event.preventDefault();event.returnValue=''};
+  window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);
+ },[draftAtRisk]);
  const descriptionRef=useRef(null),panelRef=useRef(null),duplicateId=useId();
  const [jump,setJump]=useState(null);
  const awaitingSubmit=!admin&&hasKnownActiveVersion(submitWarnings,user.id,game,version);

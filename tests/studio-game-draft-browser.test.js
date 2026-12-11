@@ -21,18 +21,29 @@ test('Studio game draft warns on reload and voluntary sign-out without blocking 
   await page.locator('details.auth-email summary').click();await page.getByLabel('Email',{exact:true}).fill('fictional@example.invalid');await page.getByLabel('Mật khẩu',{exact:true}).fill('fictional');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
   const form=page.locator('form.studio-form'),inputs=form.locator('input');await inputs.first().waitFor();
   const beforeUnload=()=>page.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented});assert.equal(await beforeUnload(),false);
+  // A proposal draft is independent of the game and profile forms.
+  const proposal=page.locator('form.funding-proposal-form');await proposal.locator('input').fill('Draft version');
+  await page.waitForFunction(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented});
+  let proposalPrompt;page.once('dialog',d=>{proposalPrompt=d.message();return d.dismiss()});await page.getByRole('link',{name:require('../data/studio-profile-translations.json').vi[23],exact:true}).click();assert.equal(proposalPrompt,require('../data/studio-profile-leave-confirm.json').vi);assert.equal(await proposal.locator('input').inputValue(),'Draft version');
+  page.once('dialog',d=>{proposalPrompt=d.message();return d.dismiss()});await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();assert.equal(proposalPrompt,require('../data/studio-game-signout-confirm.json').vi);assert.equal(logouts,0);
+  await proposal.locator('input').fill('');await page.waitForFunction(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return !e.defaultPrevented});
   await form.locator('select').selectOption('arcade');await page.waitForFunction(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented});
   await form.locator('select').selectOption('puzzle');await page.waitForFunction(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return !e.defaultPrevented});
   await inputs.nth(1).fill('Private game draft');await page.waitForFunction(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented});
   let unload;page.once('dialog',d=>{unload=d.type();return d.dismiss()});await assert.rejects(page.reload({waitUntil:'commit',timeout:1500}),/Timeout/);assert.equal(unload,'beforeunload');assert.equal(await inputs.nth(1).inputValue(),'Private game draft');
+  // The directory is a client-side navigation: beforeunload alone cannot protect the game draft.
+  for(const [lang,expected] of Object.entries(require('../data/studio-profile-leave-confirm.json'))){
+   await page.locator('header select').selectOption(lang);let message;page.once('dialog',d=>{message=d.message();return d.dismiss()});await page.getByRole('link',{name:require('../data/studio-profile-translations.json')[lang][23],exact:true}).click();assert.equal(message,expected);assert.equal(new URL(page.url()).pathname,'/studio/');assert.equal(await inputs.nth(1).inputValue(),'Private game draft');
+  }
   for(const [lang,expected] of Object.entries(require('../data/studio-game-signout-confirm.json'))){
    await page.locator('header select').selectOption(lang);let message;page.once('dialog',d=>{message=d.message();return d.dismiss()});await page.getByRole('button',{name:require('../data/account-translations.json')[lang][4],exact:true}).click();assert.equal(message,expected);assert.equal(logouts,0);assert.equal(writes,0);assert.equal(await inputs.nth(1).inputValue(),'Private game draft');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,lang);
   }
   await page.locator('header select').selectOption('vi');
-  // Auth changes from another tab cannot safely be delayed by local drafts.
+  // Both drafts belong to the old account; external auth changes cannot safely be delayed.
+  await proposal.locator('input').fill('Old account proposal');
   await page.evaluate(value=>{const c=new BroadcastChannel('sb-project-auth-token');c.postMessage({event:'SIGNED_IN',session:{user:value}});c.close()},user(other));
   await page.getByText('Chưa có hồ sơ.',{exact:true}).waitFor();await page.waitForFunction(()=>document.querySelector('form.studio-form input[name="titolo"]')?.value==='');
-  await page.waitForFunction(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return !e.defaultPrevented});assert.equal(await inputs.nth(1).inputValue(),'');
+  await page.waitForFunction(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return !e.defaultPrevented});assert.equal(await inputs.nth(1).inputValue(),'');assert.equal(await proposal.locator('input').inputValue(),'');
   let prompted=false;page.on('dialog',d=>{prompted=true;return d.dismiss()});await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.getByRole('button',{name:'Tiếp tục với Google'}).waitFor();assert.equal(prompted,false);assert.equal(logouts,1);assert.equal(writes,0);
  }finally{await context?.close();await browser.close()}
 });
