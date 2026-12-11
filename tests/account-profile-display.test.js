@@ -79,6 +79,7 @@ test('creation timestamp is captured once for display and machine-readable value
 
 test('sign-out uncertainty copy is available in every account language',()=>{
  const copy=require('../data/account-signout-uncertain.json'),languages=require('../data/account-translations.json');
+ const pending=require('../data/account-signout-pending.json');assert.deepEqual(Object.keys(pending).sort(),Object.keys(languages).sort());for(const value of Object.values(pending))assert.ok(typeof value==='string'&&value.trim());
  assert.deepEqual(Object.keys(copy).sort(),Object.keys(languages).sort());
  for(const text of Object.values(copy))assert.ok(typeof text==='string'&&text.trim());
 });

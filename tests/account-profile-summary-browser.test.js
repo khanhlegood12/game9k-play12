@@ -14,13 +14,16 @@ const identities={
 function session(email){const item=identities[email],user={id:item.id,aud:'authenticated',role:'authenticated',email:item.sessionEmail ?? email,app_metadata:{provider:'email'},user_metadata:{full_name:item.name,name:item.fallback},created_at:item.createdAt ?? '2026-01-01T00:00:00Z'};const jwt=[Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url'),Buffer.from(JSON.stringify({sub:item.id,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url'),'signature'].join('.');return {access_token:jwt,token_type:'bearer',expires_in:3600,refresh_token:'fictional',user}}
 test('account summary follows signed-in session without inventing notifications',{skip:!endpoint||!executable,timeout:30000},async()=>{
  const origin=new URL(endpoint);assert.equal(origin.protocol,'http:');assert.equal(origin.hostname,'127.0.0.1');assert.equal(origin.pathname,'/');assert.equal(origin.search,'');assert.equal(origin.hash,'');assert.ok(origin.port);
- let logoutFails=false;
+ let logoutFails=false,releaseLogout,notifyLogout,logoutCalls=0;
  const {chromium}=require('playwright-core'),browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});let context;
  try{
   context=await browser.newContext({viewport:{width:390,height:844}});await context.route('**/*',route=>new URL(route.request().url()).origin===origin.origin?route.continue():route.abort());
   await context.route('https://project.invalid/**',route=>{const req=route.request(),u=new URL(req.url()),headers={'content-type':'application/json','access-control-allow-origin':'*'};
    if(u.pathname==='/auth/v1/token'){const body=req.postDataJSON();return route.fulfill({status:200,headers,json:session(body.email)})}
-   if(u.pathname==='/auth/v1/logout')return logoutFails?route.fulfill({status:400,headers,json:{message:'fictional failure'}}):route.fulfill({status:204,headers,body:''});
+   if(u.pathname==='/auth/v1/logout'){
+    logoutCalls++;if(logoutFails){notifyLogout();return new Promise(resolve=>{releaseLogout=()=>{releaseLogout=null;resolve(route.fulfill({status:400,headers,json:{message:'fictional failure'}}))}})}
+    return route.fulfill({status:204,headers,body:''});
+   }
    return route.fulfill({status:404,headers,json:{}});
   });
   const page=await context.newPage();page.setDefaultTimeout(7000);await page.addInitScript(()=>localStorage.setItem('playcombo-language','vi'));await page.goto(origin.origin+'/account/');
@@ -28,7 +31,12 @@ test('account summary follows signed-in session without inventing notifications'
   assert.equal(await summary.count(),0);
   async function signIn(email){await page.locator('details.auth-email summary').click();await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Mật khẩu',{exact:true}).fill('fictional-password');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await page.getByRole('button',{name:'Đăng xuất',exact:true}).waitFor()}
   await signIn('a@example.invalid');await summary.getByText('First fictional name',{exact:true}).waitFor();assert.equal(await summary.getByText('a@example.invalid',{exact:true}).count(),1);assert.equal(await summary.locator('time').getAttribute('datetime'),'2026-01-01T00:00:00Z');assert.match(await summary.locator('time').innerText(),/UTC$/);await page.getByText('Thông báo chưa khả dụng; hiện không thể xem hoặc đánh dấu đã đọc.').waitFor();assert.equal(await page.getByText('Chưa có thông báo.',{exact:true}).count(),0);
-  logoutFails=true;await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.getByText('Không thể xác nhận đã đăng xuất. Hãy kiểm tra trạng thái đăng nhập trước khi thử lại.',{exact:true}).waitFor();assert.equal(await summary.getByText('First fictional name',{exact:true}).count(),1);assert.equal(await page.getByText('fictional failure',{exact:true}).count(),0);logoutFails=false;
+  logoutFails=true;const logoutStarted=new Promise(resolve=>{notifyLogout=resolve});const signOutButton=page.getByRole('button',{name:'Đăng xuất',exact:true});await signOutButton.click();await logoutStarted;assert.equal(await signOutButton.isDisabled(),true);assert.equal(await page.getByRole('status').filter({hasText:'Đang gửi yêu cầu đăng xuất…'}).count(),1);
+  const pendingCopy=require('../data/account-signout-pending.json'),uncertainCopy=require('../data/account-signout-uncertain.json');
+  await page.setViewportSize({width:320,height:844});for(const [lang,copy] of Object.entries(pendingCopy)){await page.locator('header select').selectOption(lang);await page.getByRole('status').filter({hasText:copy}).waitFor();assert.equal(await page.locator('.account-signout').isDisabled(),true);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,`pending ${lang}`)}
+  await page.locator('header select').selectOption('vi');await signOutButton.evaluate(button=>button.click());assert.equal(logoutCalls,1);releaseLogout();await page.getByText('Không thể xác nhận đã đăng xuất. Hãy kiểm tra trạng thái đăng nhập trước khi thử lại.',{exact:true}).waitFor();assert.equal(await signOutButton.isEnabled(),true);assert.equal(await summary.getByText('First fictional name',{exact:true}).count(),1);assert.equal(await page.getByText('fictional failure',{exact:true}).count(),0);assert.equal(await page.getByText('Đang gửi yêu cầu đăng xuất…',{exact:true}).count(),0);logoutFails=false;
+  for(const [lang,copy] of Object.entries(uncertainCopy)){await page.locator('header select').selectOption(lang);await page.getByRole('status').filter({hasText:copy}).waitFor();assert.equal(await page.locator('.account-signout').isEnabled(),true);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,`uncertain ${lang}`)}
+  await page.locator('header select').selectOption('vi');await page.setViewportSize({width:390,height:844});
   const translations=require('../data/account-profile-summary.json');for(const [lang,t] of Object.entries(translations)){await page.locator('header select').selectOption(lang);await page.getByRole('heading',{name:t.title,exact:true}).waitFor();await page.getByText(t.created,{exact:true}).waitFor();assert.equal(await summary.locator('time').getAttribute('datetime'),'2026-01-01T00:00:00Z');assert.equal(await summary.locator('time bdi').innerText(),'UTC');assert.equal(await summary.locator('time bdi').evaluate(el=>getComputedStyle(el).direction),'ltr');assert.equal(await page.evaluate(()=>document.documentElement.dir),lang==='ar'?'rtl':'ltr');await page.getByText(t.unavailable,{exact:true}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,lang)}await page.locator('header select').selectOption('vi');
   await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.getByRole('button',{name:'Tiếp tục với Google'}).waitFor();assert.equal(await summary.count(),0);assert.equal(await page.getByText('First fictional name',{exact:true}).count(),0);
   await signIn('b@example.invalid');await summary.getByText('Second fictional name',{exact:true}).waitFor();assert.equal(await summary.getByText('b@example.invalid',{exact:true}).count(),1);assert.equal(await summary.locator('time').count(),0);assert.equal(await summary.getByText('Chưa có thông tin',{exact:true}).count(),1);assert.equal(await page.getByText('First fictional name',{exact:true}).count(),0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
@@ -46,5 +54,24 @@ test('account summary follows signed-in session without inventing notifications'
   await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.getByRole('button',{name:'Tiếp tục với Google'}).waitFor();
   await signIn('g@example.invalid');assert.equal(await summary.getByText('Chưa có thông tin',{exact:true}).count(),2);assert.equal(await page.locator('.studio-account bdi').innerText(),'Chưa có thông tin');assert.equal(await page.getByText(longEmail,{exact:true}).count(),0);
   await page.goto(origin.origin+'/studio/');await page.locator('.studio-account bdi').waitFor();assert.equal(await page.locator('.studio-account bdi').innerText(),'Chưa có thông tin');
- }finally{await context?.close();await browser.close()}
+ }finally{releaseLogout?.();await context?.close();await browser.close()}
+});
+test('sign-out timeout remains uncertain after a late error response',{skip:!endpoint||!executable,timeout:30000},async()=>{
+ const origin=new URL(endpoint);assert.equal(origin.protocol,'http:');assert.equal(origin.hostname,'127.0.0.1');assert.equal(origin.pathname,'/');assert.equal(origin.search,'');assert.equal(origin.hash,'');assert.ok(origin.port);
+ const {chromium}=require('playwright-core');const browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});let context,release;
+ try{
+  context=await browser.newContext();await context.route('**/*',route=>new URL(route.request().url()).origin===origin.origin?route.continue():route.abort());
+  let notify;const started=new Promise(resolve=>{notify=resolve});let requests=0;
+  await context.route('https://project.invalid/**',route=>{
+   const req=route.request(),u=new URL(req.url()),headers={'content-type':'application/json','access-control-allow-origin':'*'};
+   if(u.pathname==='/auth/v1/token')return route.fulfill({status:200,headers,json:session('a@example.invalid')});
+   if(u.pathname==='/auth/v1/logout'){requests++;notify();return new Promise(resolve=>{release=()=>{release=null;resolve(route.fulfill({status:400,headers,json:{message:'late fictional error'}}))}})}
+   return route.fulfill({status:404,headers,json:{}});
+  });
+  const page=await context.newPage();page.setDefaultTimeout(7000);await page.addInitScript(()=>localStorage.setItem('playcombo-language','vi'));await page.goto(origin.origin+'/account/');
+  await page.locator('details.auth-email summary').click();await page.getByLabel('Email',{exact:true}).fill('a@example.invalid');await page.getByLabel('Mật khẩu',{exact:true}).fill('fictional-password');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  const button=page.getByRole('button',{name:'Đăng xuất',exact:true});await button.waitFor();await page.clock.install();await button.click();await started;assert.equal(await button.isDisabled(),true);
+  await page.clock.fastForward(21000);const warning=page.getByText('Không thể xác nhận đã đăng xuất. Hãy kiểm tra trạng thái đăng nhập trước khi thử lại.',{exact:true});await warning.waitFor();assert.equal(await button.isEnabled(),true);assert.equal(requests,1);assert.equal(await page.getByText('First fictional name',{exact:true}).count(),1);
+  const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/auth/v1/logout');release();await response;await page.evaluate(()=>Promise.resolve());assert.equal(await warning.count(),1);assert.equal(await page.getByText('late fictional error',{exact:true}).count(),0);assert.equal(requests,1);
+ }finally{release?.();await context?.close();await browser.close()}
 });
