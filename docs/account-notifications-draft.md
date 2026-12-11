@@ -278,3 +278,11 @@ binding, cancellation or PostgREST compatibility. No migrations were applied.
 A simulated SDK write that ignores an abort also confirms the local controller
 suppresses the old account's eventual result; the stub deliberately allows the
 mock server operation to complete, so this is not evidence of cancellation.
+
+A separate test now uses real loopback HTTP and the installed SDK with a
+fictional bridge backed by isolated PGlite. It tests an account switch after an
+old mark-read was dispatched: the bridge can still commit A's write while the
+local controller suppresses its result and B's inbox remains separate. The
+bridge maps fixed test tokens to database roles and is **not PostgREST or JWT
+validation**; its intentionally controlled schedule cannot establish behavior
+of real networks, Supabase sessions or concurrent bridge connections.
