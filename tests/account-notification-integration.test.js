@@ -85,6 +85,14 @@ test('draft adapter, reader and navigation agree with owner-scoped SQL paginatio
   // No optimistic list mutation: the caller must request a fresh observation.
   assert.ok(inboxStates.at(-1).rows.some(r=>r.id===toMark));await inbox.load();assert.equal(inboxStates.at(-1).rows.length,6);assert.ok(inboxStates.at(-1).rows.every(r=>r.id!==toMark));
   write.dispose();
+  // A UI callback can fail after the database write has succeeded. A rejected
+  // controller promise is not evidence that the transaction rolled back.
+  const uiFailureId=inboxStates.at(-1).rows[0].id,uiEvents=[],beforeCalls=calls.length;
+  const uiFailure=createNotificationMarkController({markRead:mark,onState:s=>{uiEvents.push(s.status);if(s.status==='marked')throw Error('fictional UI failure')}});
+  uiFailure.setSession(owner);await assert.rejects(uiFailure.mark(uiFailureId),/fictional UI failure/);
+  assert.deepEqual(uiEvents,['idle','pending','marked']);assert.equal(calls.length,beforeCalls+1);
+  assert.ok((await db.query('select read_at from public.game9k_notifications where id=$1',[uiFailureId])).rows[0].read_at);
+  await inbox.load();assert.ok(inboxStates.at(-1).rows.every(r=>r.id!==uiFailureId));uiFailure.dispose();
   // Simulate a server already holding A's session when the browser switches
   // to B. Aborting local waiting cannot roll back the eventual A transaction.
   const lateId=inboxStates.at(-1).rows[0].id;let release,started,completed;

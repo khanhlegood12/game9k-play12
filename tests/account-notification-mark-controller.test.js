@@ -25,3 +25,20 @@ test('synchronous session change in pending callback prevents dispatch under the
  controller.setSession(a);assert.equal(await controller.mark(id),true);assert.equal(calls.length,0);assert.deepEqual(states.at(-1),{status:'idle',userId:null,id:null});
  assert.equal(await controller.mark(id),true);assert.equal(calls.length,1);assert.equal(calls[0].userId,b);assert.equal(states.at(-1).status,'marked');controller.dispose();
 });
+
+test('mark callback exceptions propagate without false unknown results or stuck locks',async()=>{
+ for(const failStatus of ['pending','marked','unknown']){
+  const events=[],calls=[];let fail=true;
+  const controller=createNotificationMarkController({onState:s=>{events.push(s.status);if(fail&&s.status===failStatus)throw Error('UI failed')},markRead:async p=>{calls.push(p);if(failStatus==='unknown')throw Error('fictional network');return 'marked'}});
+  controller.setSession(a);await assert.rejects(controller.mark(id),/UI failed/);
+  assert.deepEqual(events,failStatus==='pending'?['idle','pending']:['idle','pending',failStatus]);assert.equal(calls.length,failStatus==='pending'?0:1);
+  fail=false;assert.equal(await controller.mark(id),true);assert.equal(events.at(-1),failStatus==='unknown'?'unknown':'marked');controller.dispose();
+ }
+});
+
+test('old throwing pending callback does not clear a nested new-session write',async()=>{
+ let controller,nested,resolve;const states=[],calls=[];
+ controller=createNotificationMarkController({onState:s=>{states.push(s);if(s.status==='pending'&&s.userId===a){controller.setSession(b);nested=controller.mark(id);throw Error('old callback')}},markRead:p=>{calls.push(p);return new Promise(r=>resolve=r)}});
+ controller.setSession(a);await assert.rejects(controller.mark(id),/old callback/);await Promise.resolve();assert.equal(calls.length,1);assert.equal(calls[0].userId,b);assert.equal(await controller.mark(id),false);
+ resolve('marked');assert.equal(await nested,true);assert.equal(states.at(-1).status,'marked');assert.equal(states.at(-1).userId,b);controller.dispose();
+});

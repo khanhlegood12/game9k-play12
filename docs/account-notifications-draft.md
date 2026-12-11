@@ -294,3 +294,11 @@ signals and invalid adapter inputs are rejected without calling the SDK; getter
 errors are reported generically. The installed SDK was exercised with fictional
 intercepted transport, not a live Supabase/PostgREST endpoint. These checks are
 input consistency measures, not authorization or a server snapshot guarantee.
+
+
+The experimental reader and mark controller propagate exceptions thrown by
+consumer state callbacks, releasing their local scopes rather than translating
+those exceptions into transport errors. A callback can throw *after* a write
+has committed: a rejected controller promise does not establish rollback or
+make retry safe. A disposable PGlite/stub test exercises that schedule, not
+real Supabase or a complete error-handling policy for a future interface.
