@@ -120,3 +120,13 @@ profile is separate and reviewed independently. The link does not query or
 assert whether this account has a Studio profile, its review status or its
 eligibility to submit games. It does not expose GitHub PR links or change
 profile storage. Browser tests use fictional mocked sessions.
+
+The Studio profile's explicit refresh asks for confirmation when the current
+form differs from the last loaded profile (including a new draft). Cancelling
+does not start a read. If the previous save is uncertain, refresh remains
+available without that prompt because the uncertainty flow preserves the draft
+and requires a separate acknowledgement before another write. A confirmed
+refresh may still replace edited fields with the latest stored profile. This
+warning covers the in-panel refresh only: navigation, browser reload, sign-out
+or account changes can still discard unsaved work. It is not autosave or a
+server-side concurrency guarantee. Tests use mocked browser traffic.

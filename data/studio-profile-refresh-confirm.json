@@ -1,0 +1,14 @@
+{
+ "vi":"Biểu mẫu khác lần tải gần nhất. Làm mới có thể thay thế nội dung đang nhập. Tiếp tục?",
+ "en":"The form differs from the last load. Refreshing may replace what you have entered. Continue?",
+ "zh":"表单与上次加载时不同。刷新可能会替换已输入的内容。继续吗？",
+ "es":"El formulario es distinto de la última carga. Actualizar puede sustituir lo que has escrito. ¿Continuar?",
+ "hi":"फ़ॉर्म पिछली बार लोड किए गए डेटा से अलग है। रीफ़्रेश करने पर आपकी लिखी जानकारी बदल सकती है। जारी रखें?",
+ "ar":"يختلف النموذج عن آخر تحميل. قد يؤدي التحديث إلى استبدال ما أدخلته. هل تريد المتابعة؟",
+ "fr":"Le formulaire diffère du dernier chargement. Actualiser peut remplacer votre saisie. Continuer ?",
+ "pt":"O formulário está diferente da última leitura. Atualizar pode substituir o que você digitou. Continuar?",
+ "ru":"Форма отличается от последней загрузки. Обновление может заменить введённые данные. Продолжить?",
+ "ja":"フォームは前回の読み込み時と異なります。更新すると入力内容が置き換わる場合があります。続行しますか？",
+ "ko":"양식이 마지막으로 불러온 내용과 다릅니다. 새로 고치면 입력한 내용이 바뀔 수 있습니다. 계속하시겠습니까?",
+ "it":"Il modulo è diverso dall’ultimo caricamento. Aggiornare potrebbe sostituire ciò che hai inserito. Continuare?"
+}
