@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { supabase as client } from './supabase-client';
 import FundingProposals from './funding-proposals';
+import {useStudioNavigationRisk} from './studio-navigation-guard';
 import StudioProfiles from './studio-profiles';
 import AccountProfileSummary from './account-profile-summary';
 import { accountDisplayEmail } from '../../lib/account-profile-display';
@@ -205,6 +206,11 @@ export default function StudioClient({ mode }) {
   const [form, setForm] = useState({studio_name:'', titolo:'', url:'', img:'', desc:'', categoria:'puzzle'});
   const gameDraftChanged=!!(form.studio_name||form.titolo||form.url||form.img||form.desc||form.categoria!=='puzzle');
   const gameDraftAtRisk=mode==='studio' && !!user && (gameDraftChanged||!!studioMessage?.uncertain);
+  useStudioNavigationRisk(()=>{
+    if(mode!=='studio'||!user)return false;
+    const profile=profileSignOutWarning.current,proposal=proposalDraftWarning.current;
+    return gameDraftAtRisk||(profile?.userId===user.id&&profile.warn)||(proposal?.userId===user.id&&proposal.warn);
+  });
   useEffect(()=>{
     if(!gameDraftAtRisk)return;
     const warn=event=>{event.preventDefault();event.returnValue=''};

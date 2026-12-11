@@ -1,0 +1,14 @@
+{
+ "vi":"Nội dung Studio chưa lưu có thể bị mất. Yêu cầu đã gửi vẫn có thể hoàn tất sau khi rời trang. Bạn muốn tiếp tục?",
+ "en":"Unsaved Studio content may be lost. A request already sent may still complete after you leave. Continue?",
+ "zh":"未保存的 Studio 内容可能丢失。离开后已发送的请求仍可能完成。继续吗？",
+ "es":"El contenido de Studio sin guardar puede perderse. Una solicitud ya enviada aún puede completarse después de salir. ¿Continuar?",
+ "hi":"Studio की असहेजी सामग्री खो सकती है। भेजा गया अनुरोध आपके जाने के बाद भी पूरा हो सकता है। जारी रखें?",
+ "ar":"قد يُفقد محتوى Studio غير المحفوظ. قد يكتمل الطلب المرسل بعد مغادرتك. هل تريد المتابعة؟",
+ "fr":"Le contenu Studio non enregistré peut être perdu. Une demande déjà envoyée peut encore aboutir après votre départ. Continuer ?",
+ "pt":"O conteúdo não salvo do Studio pode ser perdido. Uma solicitação já enviada ainda pode ser concluída após você sair. Continuar?",
+ "ru":"Несохранённые данные Studio могут быть потеряны. Отправленный запрос может завершиться после ухода. Продолжить?",
+ "ja":"Studio の未保存の内容は失われる場合があります。送信済みのリクエストは移動後も完了する場合があります。続行しますか？",
+ "ko":"Studio에 저장하지 않은 내용이 사라질 수 있습니다. 이미 보낸 요청은 이동한 후에도 완료될 수 있습니다. 계속하시겠습니까?",
+ "it":"I contenuti Studio non salvati potrebbero andare persi. Una richiesta già inviata potrebbe completarsi dopo l’uscita. Continuare?"
+}
