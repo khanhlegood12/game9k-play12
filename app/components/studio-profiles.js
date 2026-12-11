@@ -15,6 +15,7 @@ import observedText from '../../data/studio-profile-observed-translations.json';
 import missingReviewText from '../../data/studio-profile-review-missing-translations.json';
 import unlockText from '../../data/admin-rejection-unlock-translations.json';
 import jumpText from '../../data/studio-profile-jump-translations.json';
+import refreshConfirm from '../../data/studio-profile-refresh-confirm.json';
 
 const statuses={draft:8,pending:9,approved:10,rejected:11,suspended:12};
 const columns='id,user_id,name,description,website,status,revision,reason,updated_at';
@@ -58,6 +59,13 @@ export default function StudioProfiles({client,user,admin,lang}){
  }
  const profile=rows[0];
  const dirty=!!profile&&(form.name.trim()!==profile.name||form.description!==(profile.description||'')||form.website.trim()!==(profile.website||''));
+ function refresh(){
+  const changed=profile?dirty:!!(form.name||form.description||form.website);
+  // An uncertain write retains the draft during load; it must remain possible
+  // to check the server without acknowledging or repeating the write.
+  if(!admin&&!uncertainRef.current&&changed&&!window.confirm(refreshConfirm[lang]||refreshConfirm.en))return;
+  void load();
+ }
  function save(e){e.preventDefault();if(uncertainRef.current||read.current||loading||error||locked.current)return;if(!form.name.trim()||form.name.length>100){setNotice('name');return}if(form.description.length>1000){setNotice('description');return}if(form.website&&(!isStudioInputUrl(form.website)||(form.website.includes('@')||form.website.includes('\\')))){setNotice('website');return}
   void run('game9k_save_studio_profile',{p_expected_user_id:user.id,p_revision:profile?.revision||null,p_name:form.name.trim(),p_description:form.description,p_website:form.website.trim()||null});
  }
@@ -75,7 +83,7 @@ export default function StudioProfiles({client,user,admin,lang}){
   const target=[...(panelRef.current?.querySelectorAll('article[data-studio-profile]')||[])].find(node=>node.dataset.studioProfile===jump);
   if(target){target.focus();setJump(null)}
  },[jump,loading,error,page,filter,search,rows]);
- return <section className="studio-panel" ref={panelRef}><h2>{admin?a[0]:t[0]}</h2><p>{admin?a[1]:t[1]}</p><p>{x[0]} {x[5]}</p><button type="button" className="action-secondary" disabled={busy||loading} onClick={()=>void load()}>{x[2]}</button>
+ return <section className="studio-panel" ref={panelRef}><h2>{admin?a[0]:t[0]}</h2><p>{admin?a[1]:t[1]}</p><p>{x[0]} {x[5]}</p><button type="button" className="action-secondary" disabled={busy||loading} onClick={refresh}>{x[2]}</button>
  {admin&&reviewWarnings.map((w,index)=>{const descriptionId=`${descriptionPrefix}-warning-${index}`;const observed=w.checked?rows.find(row=>row.id===w.id):null;return <div className="studio-message studio-message--info" role="status" key={w.id}><p><bdi id={descriptionId}>{w.name} · {w.id}</bdi> — {w.decision==='approve'?a[13]:w.decision==='reject'?a[14]:w.decision==='suspend'?a[15]:x[1]}. {uncertainText[lang]}</p>{observed&&<p>{t[10]} {a[statuses[observed.status]]} · <bdi>{observed.name}</bdi> · <bdi>{observed.revision}</bdi>{observed.reason&&<> · <span dir="auto">{observed.reason}</span></>}</p>}{w.searched&&!w.checked&&<p>{missingReviewText[lang]}</p>}<button type="button" className="action-secondary" aria-describedby={descriptionId} disabled={loading||error||!rows.some(row=>row.id===w.id)} onClick={()=>showProfile(w.id)}>{jumpText[lang]}<span className="sr-only"> — <bdi>{w.name} · {w.id}</bdi></span></button> <button type="button" aria-describedby={descriptionId} disabled={!w.checked||loading||busy||error} onClick={()=>{if(!read.current&&!error&&reviewFences.current.get(w.id)?.checked)updateReviewFences(map=>{map.delete(w.id);return map})}}>{unlockText[lang]}</button></div>})}
  {loading&&<p role="status">{t[12]}</p>}{error&&<p role="status">{t[13]}</p>}{notice&&<p role="status">{notice==='done'?x[6]:notice==='name'?t[24]:notice==='description'?t[25]:notice==='website'?t[26]:uncertainText[lang]} {notice==='unknown'&&<button type="button" disabled={!checked||loading||busy||error} onClick={()=>{if(checked&&!read.current&&!error&&uncertainRef.current){uncertainRef.current=false;setUncertain(false);setChecked(false);setNotice(null)}}}>{unlockText[lang]}</button>} {x[2]}</p>}
  {!admin&&!loading&&!error&&<><p>{t[10]} {profile?a[statuses[profile.status]]:x[8]}</p>{profile?.status==='approved'&&<p>{t[16]}</p>}{profile?.status==='rejected'&&<p>{t[17]}</p>}{profile?.status==='suspended'&&<p>{t[18]}</p>}{profile?.reason&&<p>{t[14]} <span dir="auto">{profile.reason}</span></p>}

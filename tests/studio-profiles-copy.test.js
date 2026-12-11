@@ -11,3 +11,9 @@ test('studio profile surfaces are translated and game publication remains separa
  const sql=fs.readFileSync('supabase/migrations/20261212000000_studio_profiles.sql','utf8');assert.doesNotMatch(sql,/alter table public\.game9k_submissions/i);assert.doesNotMatch(sql,/update public\.game9k_submissions/i);
  const client=fs.readFileSync('app/components/studio-client.js','utf8');assert.match(client,/StudioProfiles key=\{'profile:'\+user\.id\}/);assert.match(client,/StudioProfiles key=\{'admin-profile:'\+user\.id\}/);
 });
+
+
+test('profile refresh confirmation has text for every supported language',()=>{
+ const copy=require('../data/studio-profile-refresh-confirm.json'),languages=require('../data/studio-profile-translations.json');
+ assert.deepEqual(Object.keys(copy).sort(),Object.keys(languages).sort());for(const value of Object.values(copy))assert.ok(typeof value==='string'&&value.trim());
+});
