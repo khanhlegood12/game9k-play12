@@ -1,0 +1,23 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {createNotificationInbox}=require('../lib/account-notification-inbox');
+const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222';
+function page(start=0,count=8){return Array.from({length:count},(_,i)=>({id:`aaaaaaaa-aaaa-4aaa-8aaa-${String(999-start-i).padStart(12,'0')}`,title:'Notice',body:'',created_at:'2026-01-01T00:00:00.123456Z',read_at:null}))}
+test('session and filter changes cancel stale reads and reset navigation',async()=>{
+ const states=[],pending=[];const inbox=createNotificationInbox({onState:s=>states.push(s),fetchPage:req=>new Promise(resolve=>pending.push({req,resolve}))});
+ inbox.setSession(a);const old=inbox.load();await Promise.resolve();inbox.setSession(b);assert.equal(pending[0].req.signal.aborted,true);
+ const fresh=inbox.load();await Promise.resolve();pending[0].resolve({data:page()});pending[1].resolve({data:page(0,1)});await Promise.all([old,fresh]);
+ assert.equal(states.at(-1).status,'ready');assert.equal(states.at(-1).userId,b);assert.equal(states.at(-1).page,1);
+ inbox.setFilter(true);assert.deepEqual(states.at(-1),{status:'idle',userId:null,rows:[]});const filtered=inbox.load();await Promise.resolve();assert.equal(pending[2].req.unreadOnly,true);assert.equal(pending[2].req.cursor,null);pending[2].resolve({data:page(0,1)});await filtered;
+ inbox.setSession(b);assert.equal(states.at(-1).status,'idle');const reset=inbox.load();await Promise.resolve();assert.equal(pending[3].req.unreadOnly,false);pending[3].resolve({data:[]});await reset;inbox.dispose();
+});
+test('navigation uses captured validated rows, not UI mutations or stale pages',async()=>{
+ const states=[],requests=[];const inbox=createNotificationInbox({onState:s=>{states.push(s);if(s.status==='ready' && s.page===1)s.rows[7].id='invalid'},fetchPage:async req=>{requests.push(req);return {data:req.cursor?page(8,2):page()}}});
+ inbox.setSession(a);await inbox.load();assert.equal(states.at(-1).canNext,true);assert.equal(await inbox.next(),true);assert.equal(requests[1].cursor.id,page()[7].id);assert.equal(states.at(-1).page,2);assert.equal(states.at(-1).canNext,false);assert.equal(await inbox.next(),false);
+ assert.equal(await inbox.back(),true);assert.equal(states.at(-1).page,1);assert.equal(requests[2].cursor,null);inbox.dispose();assert.equal(await inbox.load(),false);
+});
+test('invalid session input clears state and cancels prior request',async()=>{
+ const states=[];let complete,signal;
+ const inbox=createNotificationInbox({onState:s=>states.push(s),fetchPage:p=>{signal=p.signal;return new Promise(r=>{complete=r})}});
+ inbox.setSession(a);const old=inbox.load();await Promise.resolve();assert.throws(()=>inbox.setSession('invalid'),/Invalid session/);assert.equal(signal.aborted,true);assert.deepEqual(states.at(-1),{status:'idle',userId:null,rows:[]});complete({data:page()});await old;assert.equal(states.at(-1).status,'idle');assert.equal(await inbox.load(),false);inbox.dispose();
+});
