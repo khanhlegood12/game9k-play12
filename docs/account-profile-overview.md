@@ -133,9 +133,13 @@ unload. Browsers control whether a warning is shown (and its wording), and
 may not show it, especially on mobile. The Studio profile panel asks for confirmation on its own directory link
 when there is a changed draft or a pending or uncertain write. The Studio page also asks before its sign-out button when the profile form
 is changed or its write is pending or uncertain; cancelling does not sign out.
-Other client-side navigation and externally caused account changes can still
-discard unsaved work; this does not guard other Studio forms. It is not autosave, cancellation
-of dispatched requests, or a server-side concurrency guarantee. Tests use
+The same directory link also warns for a game submission or version proposal
+draft, and Studio sign-out warns for either. A version proposal draft or pending
+or uncertain proposal action requests a browser beforeunload warning too.
+Only this directory link is guarded for client-side navigation; other links and
+externally caused account changes can still discard unsaved work. These warnings
+are not autosave, cancellation of dispatched requests, or a server-side
+concurrency guarantee. Tests use
 mocked browser traffic.
 
 
