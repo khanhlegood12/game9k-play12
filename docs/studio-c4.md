@@ -230,3 +230,13 @@ and a localized pending status is shown. This prevents edits made while the
 request is in flight from being erased by a successful response. After the
 request and its refresh complete, fields are editable again; an unknown outcome
 preserves the draft and remains separately fenced against another write.
+
+An edited Funding round creation draft (including a changed status or whitespace),
+pending creation, or uncertain creation requests a browser beforeunload warning
+and a localized confirmation before voluntary sign-out or following shared
+header/footer navigation away. Cancelling does not dispatch sign-out or leave.
+The browser controls unload prompts; same-page/modified clicks, history navigation,
+other links and external account changes are not fully guarded. This is not
+autosave, server cancellation, idempotency or a guarantee that a delayed write
+will not complete. Interest-registration drafts and other admin actions are not
+covered by this round-specific warning.
