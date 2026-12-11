@@ -41,6 +41,7 @@ import './studio.css';
 import { useLanguage } from './language';
 import accountTranslations from '../../data/account-translations.json';
 import sessionLoading from '../../data/session-loading-translations.json';
+import sessionErrorText from '../../data/session-error-translations.json';
 import listLoading from '../../data/list-loading-translations.json';
 import studioTranslations from '../../data/studio-translations.json';
 import studioStatusTranslations from '../../data/studio-status-translations.json';
@@ -170,7 +171,7 @@ export default function StudioClient({ mode }) {
   const [itemActionsBusy, setItemActionsBusy] = useState({});
   const [itemActionOutdated, setItemActionOutdated] = useState({});
   const [authMessage, setAuthMessage] = useState(null);
-  const [sessionReady, setSessionReady] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false), [sessionError, setSessionError] = useState(false);
   const [dataLoading, setDataLoading] = useState(true);
   const loadGeneration = useRef(0);
   const sessionUserId = useRef(null);
@@ -307,6 +308,7 @@ export default function StudioClient({ mode }) {
       stop = observeStudioSession({
         auth: client.auth,
         onSession: next => {
+          setSessionError(false);
           const id = next?.id || null;
           if (fence.update(id)) {
             gate.reset(); itemGate.reset(); setItemActionsBusy({}); setItemActionOutdated({}); setReconcileRefreshWarnings([]);
@@ -321,10 +323,10 @@ export default function StudioClient({ mode }) {
           loadScope.current?.cancel();
           loadGeneration.current += 1; setDataLoading(true); setItems([]); setHistory([]); setHistoryError(null); setPublication({}); setObservationError(null); setRegistrations([]); setPrHeads({}); setReconciliations({}); setAdminAccess('checking'); setIsAdmin(false); setUser(next); setSessionReady(true);
         },
-        onError: error => { loadScope.current?.cancel(); loadGeneration.current += 1; setAuthMessage({ detail: error?.message || null }); setSessionReady(true); setDataLoading(false); },
+        onError: () => { loadScope.current?.cancel(); loadGeneration.current += 1; setSessionError(true); setSessionReady(true); setDataLoading(false); },
         load: next => { void load(next); }
       });
-    } catch (error) { setAuthMessage({ detail: error?.message || null }); setSessionReady(true); setDataLoading(false); }
+    } catch { setSessionError(true); setSessionReady(true); setDataLoading(false); }
     return () => { loadScope.current?.cancel(); submissionWriteScope.current?.cancel(); rejectionWriteScope.current?.cancel(); prWriteScope.current?.cancel(); cancelInterestChecks(); cancelPublicationChecks(); cancelReconcileChecks(); interestWriteScope.current?.cancel(); roundWriteScope.current?.cancel(); roundCloseScope.current?.cancel(); itemGate.dispose(); if (itemActionGate.current === itemGate) itemActionGate.current = null; gate.dispose(); if (actionGate.current === gate) actionGate.current = null; fence.dispose(); if (actionFence.current === fence) actionFence.current = null; sessionUserId.current = null; loadGeneration.current += 1; stop?.(); };
   }, [mode]);
   function actionIsCurrent() { return actionFence.current?.capture(user?.id || null) || null; }
@@ -582,6 +584,7 @@ export default function StudioClient({ mode }) {
   const reviewFeedback = adminMessage && !adminMessage.rejectionUncertain && !adminMessage.createUncertain && !adminMessage.manageUncertain && <p className={`studio-message studio-message--${adminMessage.uncertain || adminMessage.rejectionUncertain ? 'info' : adminMessage.commentFailed ? 'error' : adminNoticeTone(adminMessage.key)}`} role="status">{reviewedItem && <><bdi>{reviewedItem.titolo}</bdi> · </>}{adminMessage.uncertain ? adminUncertain[lang] : adminMessage.rejectionUncertain ? <>{rejectionUncertain[lang]} {retryList}</> : am[adminMessage.key]} {adminMessage.detail} {adminMessage.commentFailed && am[11]}</p>;
   if (!client) return <div className="studio-alert" role="status">{accountText[12]}</div>;
   if (!sessionReady) return <section className="studio-panel session-loading" role="status" aria-live="polite"><span className="session-loading-indicator" aria-hidden="true" />{sessionLoading[lang]}</section>;
+  if (sessionError) return <section className="studio-panel"><p className="studio-message studio-message--error" role="status">{(sessionErrorText[lang] || sessionErrorText.en)[0]}</p><button type="button" className="action-secondary" onClick={()=>window.location.reload()}>{(sessionErrorText[lang] || sessionErrorText.en)[1]}</button></section>;
   return <>
     <section className={`studio-panel account-panel${user ? ' account-panel-signed-in' : ''}${mode === 'account' ? ' account-panel-page' : ''}`}><h2>{accountText[2]}</h2>{user ? <div className="studio-account"><span>{accountText[3]} <bdi>{accountDisplayEmail(user) || (accountProfileText[lang] || accountProfileText.en).missing}</bdi></span><button className="account-signout" type="button" disabled={busy} onClick={signOut}>{accountText[4]}</button></div> : <><p>{accountText[5]}</p><button className="auth-google" type="button" disabled={busy} onClick={googleAuth}>{accountText[6]}</button><details className="auth-email"><summary>{accountText[7]}<span className="auth-email-icon" aria-hidden="true">+</span></summary><div className="studio-auth"><label>{accountText[8]}<input type="email" dir="ltr" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} /></label><label>{accountText[9]}<input type="password" dir="ltr" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} /></label><button type="button" disabled={busy || !email || !password} onClick={()=>auth('login')}>{accountText[10]}</button><button className="auth-secondary" type="button" disabled={busy || !email || !password} onClick={()=>auth('signup')}>{accountText[11]}</button></div></details></>}{authMessage && <p className={`studio-message auth-message studio-message--${authNoticeTone(authMessage)}`} role="status">{authMessage.signOutPending ? (signOutPending[lang] || signOutPending.en) : authMessage.signOutUncertain ? (signOutUncertain[lang] || signOutUncertain.en) : <>{authMessage.key != null && accountText[authMessage.key]} {authMessage.detail || (authMessage.fallback != null ? accountText[authMessage.fallback] : '')}</>}</p>}</section>
     {mode === 'account' && user && <AccountProfileSummary user={user} lang={lang} />}

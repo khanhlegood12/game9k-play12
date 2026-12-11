@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),{observeStudioSession}=require('../lib/studio-auth-observer');
-function fixture(){let callback,resolve,reject,stops=0;const scheduled=[],sessions=[],loads=[],errors=[];const auth={onAuthStateChange(fn){callback=fn;return {data:{subscription:{unsubscribe(){stops++}}}}},getSession(){return new Promise((a,b)=>{resolve=a;reject=b})}};const stop=observeStudioSession({auth,onSession:u=>sessions.push(u),onError:e=>errors.push(e),load:u=>loads.push(u),schedule:fn=>scheduled.push(fn)});return {emit:(event,user)=>callback(event,user?{user}:null),resolve:x=>resolve(x),reject:x=>reject(x),scheduled,sessions,loads,errors,stop,get stops(){return stops}}}
+function fixture(timeoutMs){let callback,resolve,reject,stops=0;const scheduled=[],sessions=[],loads=[],errors=[];const auth={onAuthStateChange(fn){callback=fn;return {data:{subscription:{unsubscribe(){stops++}}}}},getSession(){return new Promise((a,b)=>{resolve=a;reject=b})}};const stop=observeStudioSession({auth,onSession:u=>sessions.push(u),onError:e=>errors.push(e),load:u=>loads.push(u),schedule:fn=>scheduled.push(fn),timeoutMs});return {emit:(event,user)=>callback(event,user?{user}:null),resolve:x=>resolve(x),reject:x=>reject(x),scheduled,sessions,loads,errors,stop,get stops(){return stops}}}
 const a={id:'a'},b={id:'b'};const tick=()=>new Promise(r=>setImmediate(r));
 test('bootstrap session loads only if no auth event has arrived',async()=>{const f=fixture();await tick();f.resolve({data:{session:{user:a}}});await tick();assert.deepEqual(f.sessions,[a]);assert.equal(f.loads.length,0);f.scheduled.shift()();assert.deepEqual(f.loads,[a]);f.stop();assert.equal(f.stops,1)});
 test('late bootstrap cannot overwrite a newer sign-out or changed account',async()=>{for(const user of [null,b]){const f=fixture();await tick();f.emit(user?'SIGNED_IN':'SIGNED_OUT',user);f.resolve({data:{session:{user:a}}});await tick();assert.deepEqual(f.sessions,[user]);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.loads,[user]);f.stop()}});
@@ -24,4 +24,29 @@ test('sign-out after profile update prevents all previously queued loads',async(
  const f=fixture();await tick();f.emit('USER_UPDATED',{id:'a',user_metadata:{name:'Updated'}});f.emit('SIGNED_OUT',null);
  f.resolve({data:{session:{user:a}}});await tick();f.scheduled.forEach(fn=>fn());
  assert.equal(f.sessions.at(-1),null);assert.deepEqual(f.loads,[null]);f.stop();
+});
+test('a valid later auth event can recover from bootstrap failure',async()=>{
+ const f=fixture();await tick();f.reject(Error('fictional private error'));await tick();assert.equal(f.errors.length,1);
+ f.emit('SIGNED_IN',b);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.sessions,[b]);assert.deepEqual(f.loads,[b]);f.stop();
+});
+test('session errors are distinct from signed-out UI and have localized recovery',()=>{
+ const fs=require('node:fs'),s=fs.readFileSync('app/components/studio-client.js','utf8'),copy=require('../data/session-error-translations.json'),languages=require('../data/account-translations.json');
+ assert.deepEqual(Object.keys(copy).sort(),Object.keys(languages).sort());for(const entry of Object.values(copy)){assert.equal(entry.length,2);for(const value of entry)assert.ok(typeof value==='string'&&value.trim())}
+ assert.match(s,/onSession: next => \{\s*setSessionError\(false\)/);assert.match(s,/onError: \(\) => \{[^}]*setSessionError\(true\)/);
+ const errorGuard=s.indexOf('if (sessionError) return'),panel=s.indexOf('<section className={`studio-panel account-panel');assert.ok(errorGuard>0&&errorGuard<panel);assert.match(s,/window\.location\.reload\(\)/);
+});
+test('ambiguous null initial event waits for bootstrap, including errors',async()=>{
+ for(const failed of [false,true]){const f=fixture();await tick();f.emit('INITIAL_SESSION',null);assert.deepEqual(f.sessions,[]);
+ if(failed)f.reject(Error('fictional error'));else f.resolve({data:{session:null},error:null});await tick();
+ assert.equal(f.errors.length,failed?1:0);assert.deepEqual(f.sessions,failed?[]:[null]);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.loads,failed?[]:[null]);f.stop()}
+});
+test('authoritative session events override ambiguous initial state and stale bootstrap',async()=>{
+ for(const next of [null,b]){const f=fixture();await tick();f.emit('INITIAL_SESSION',null);f.emit(next?'SIGNED_IN':'SIGNED_OUT',next);f.reject(Error('late'));await tick();assert.deepEqual(f.sessions,[next]);assert.equal(f.errors.length,0);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.loads,[next]);f.stop()}
+});
+test('ambiguous initial state times out; late bootstrap and initial events do not overwrite it',async()=>{
+ const f=fixture(10);await tick();f.emit('INITIAL_SESSION',null);await new Promise(resolve=>setTimeout(resolve,30));assert.equal(f.errors.length,1);assert.deepEqual(f.sessions,[]);
+ f.resolve({data:{session:{user:a}}});await tick();f.emit('INITIAL_SESSION',a);assert.deepEqual(f.sessions,[]);f.emit('SIGNED_IN',b);assert.deepEqual(f.sessions,[b]);f.stop();
+});
+test('late initial snapshot does not override a settled bootstrap or newer sign-out',async()=>{
+ const f=fixture();await tick();f.resolve({data:{session:{user:a}}});await tick();f.emit('INITIAL_SESSION',null);assert.deepEqual(f.sessions,[a]);f.emit('SIGNED_OUT',null);f.emit('INITIAL_SESSION',a);assert.deepEqual(f.sessions,[a,null]);f.stop();
 });
