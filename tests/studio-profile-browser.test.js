@@ -111,10 +111,18 @@ test('refresh with no stored profile clears the previously loaded profile form',
   });
   const page=await context.newPage();page.setDefaultTimeout(7000);await page.addInitScript(()=>localStorage.setItem('playcombo-language','vi'));await page.goto(origin.origin+'/studio/');await page.locator('details.auth-email summary').click();await page.getByLabel('Email',{exact:true}).fill('a@example.invalid');await page.getByLabel('Mật khẩu',{exact:true}).fill('fictional');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
   const panel=page.locator('section.studio-panel').filter({has:page.locator('form.studio-profile-form')});await panel.getByRole('button',{name:'Lưu thay đổi'}).waitFor();assert.equal(await panel.getByLabel('Tên studio').inputValue(),'Previously stored');assert.equal(await panel.getByLabel('Mô tả studio').inputValue(),'Previous description');
+  const unloadPrevented=()=>page.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented});
+  assert.equal(await unloadPrevented(),false);
+  // Whitespace is not a saved difference but is still visible input that refresh can replace.
+  await panel.getByLabel('Tên studio').fill('Previously stored ');await page.waitForFunction(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented});
+  let whitespaceWarning;page.once('dialog',d=>{whitespaceWarning=d.message();return d.dismiss()});await panel.getByRole('button',{name:'Làm mới danh sách',exact:true}).click();assert.equal(whitespaceWarning,require('../data/studio-profile-refresh-confirm.json').vi);
+  await panel.getByLabel('Tên studio').fill('Previously stored');await page.waitForFunction(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return !e.defaultPrevented});
   present=false;await panel.getByRole('button',{name:'Làm mới danh sách',exact:true}).click();await panel.getByText('Chưa có hồ sơ.',{exact:false}).waitFor();
   assert.equal(await panel.getByLabel('Tên studio').inputValue(),'');assert.equal(await panel.getByLabel('Mô tả studio').inputValue(),'');assert.equal(await panel.getByLabel('Trang web (không bắt buộc)').inputValue(),'');assert.equal(await panel.getByRole('button',{name:'Gửi admin duyệt hồ sơ'}).count(),0);assert.equal(writes,0);
   // A new unsaved draft must survive another empty refresh.
-  await panel.getByLabel('Tên studio').fill('Unsaved new draft');const confirmations=require('../data/studio-profile-refresh-confirm.json');await page.setViewportSize({width:320,height:844});
+  await panel.getByLabel('Tên studio').fill('Unsaved new draft');await page.waitForFunction(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented});const confirmations=require('../data/studio-profile-refresh-confirm.json');await page.setViewportSize({width:320,height:844});
+  // Exercise Chromium's real unload prompt as well as the synthetic event.
+  let unloadDialog;page.once('dialog',d=>{unloadDialog=d.type();return d.dismiss()});await assert.rejects(page.reload({waitUntil:'commit',timeout:1500}),/Timeout/);assert.equal(unloadDialog,'beforeunload');assert.equal(await panel.getByLabel('Tên studio').inputValue(),'Unsaved new draft');
   for(const [lang,text] of Object.entries(confirmations)){
    await page.locator('header select').selectOption(lang);let message;page.once('dialog',d=>{message=d.message();return d.dismiss()});const before=reads;
    await panel.getByRole('button',{name:require('../data/studio-profile-extra-translations.json')[lang][2],exact:true}).click();assert.equal(message,text);assert.equal(reads,before);assert.equal(await panel.getByLabel(require('../data/studio-profile-translations.json')[lang][4]).inputValue(),'Unsaved new draft');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,lang);

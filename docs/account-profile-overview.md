@@ -127,6 +127,10 @@ does not start a read. If the previous save is uncertain, refresh remains
 available without that prompt because the uncertainty flow preserves the draft
 and requires a separate acknowledgement before another write. A confirmed
 refresh may still replace edited fields with the latest stored profile. This
-warning covers the in-panel refresh only: navigation, browser reload, sign-out
-or account changes can still discard unsaved work. It is not autosave or a
-server-side concurrency guarantee. Tests use mocked browser traffic.
+warning covers the in-panel refresh. For changed drafts, uncertain or pending
+profile writes, a browser beforeunload warning is also requested on document
+unload. Browsers control whether a warning is shown (and its wording), and
+may not show it, especially on mobile. Client-side navigation, sign-out and
+account changes can still discard unsaved work. It is not autosave, cancellation
+of dispatched requests, or a server-side concurrency guarantee. Tests use
+mocked browser traffic.

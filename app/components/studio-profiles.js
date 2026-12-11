@@ -59,8 +59,15 @@ export default function StudioProfiles({client,user,admin,lang}){
  }
  const profile=rows[0];
  const dirty=!!profile&&(form.name.trim()!==profile.name||form.description!==(profile.description||'')||form.website.trim()!==(profile.website||''));
+ // Warn on any visible difference, even whitespace that save would trim.
+ const changed=profile?(form.name!==profile.name||form.description!==(profile.description||'')||form.website!==(profile.website||'')):!!(form.name||form.description||form.website);
+ useEffect(()=>{
+  if(admin||(!changed&&!uncertain&&!busy))return;
+  const warn=event=>{event.preventDefault();event.returnValue=''};
+  window.addEventListener('beforeunload',warn);
+  return()=>window.removeEventListener('beforeunload',warn);
+ },[admin,changed,uncertain,busy]);
  function refresh(){
-  const changed=profile?dirty:!!(form.name||form.description||form.website);
   // An uncertain write retains the draft during load; it must remain possible
   // to check the server without acknowledging or repeating the write.
   if(!admin&&!uncertainRef.current&&changed&&!window.confirm(refreshConfirm[lang]||refreshConfirm.en))return;
