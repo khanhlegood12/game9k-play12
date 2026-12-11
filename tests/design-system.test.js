@@ -75,7 +75,7 @@ test('signed-in task pages retain their account controls in a compact panel', ()
   const client = fs.readFileSync('app/components/studio-client.js', 'utf8');
   const css = fs.readFileSync('app/components/studio.css', 'utf8');
   assert.match(client, /account-panel-signed-in/);
-  assert.match(client, /className="account-signout" type="button" onClick=\{\(\) => client\.auth\.signOut\(\)\}/);
+  assert.match(client, /className="account-signout" type="button" disabled=\{busy\} onClick=\{signOut\}/);
   assert.match(css, /\.account-panel-signed-in:not\(\.account-panel-page\)/);
 });
 

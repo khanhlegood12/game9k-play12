@@ -237,3 +237,8 @@ In disposable tests, repeated scrubs and two concurrent scrubs of the same
 recipient/event retain a single row and the first `deleted_at` timestamp. This
 is an idempotency property of the experiment, not proof that an uncertain
 transaction committed or permission to retry a production deletion.
+
+Local coordinator tests also cover a synchronous session change from the UI's
+loading/pending callback before the deferred transport starts. In that tested
+schedule, the old request is not dispatched; this does not cancel a request
+that has already reached the server or replace backend authorization.

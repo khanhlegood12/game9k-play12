@@ -6,6 +6,7 @@ import StudioProfiles from './studio-profiles';
 import AccountProfileSummary from './account-profile-summary';
 import { accountDisplayEmail } from '../../lib/account-profile-display';
 import accountProfileText from '../../data/account-profile-summary.json';
+import signOutUncertain from '../../data/account-signout-uncertain.json';
 import StudioGameChecklist from './studio-game-checklist';
 import { beginGoogleSignIn } from '../../lib/google-auth';
 import { observeStudioSession } from '../../lib/studio-auth-observer';
@@ -344,6 +345,17 @@ export default function StudioClient({ mode }) {
     catch (error) { if (current()) setAuthMessage({ key: 13, detail: error.message || null, fallback: 14 }); }
     finally { release(); if (current()) setBusy(false); }
   }
+  async function signOut() {
+    const current=actionIsCurrent(); if (!current || !user) return;
+    const release=actionGate.current?.acquire(); if (!release) return;
+    setBusy(true); setAuthMessage(null);
+    const scope=createStudioLoadScope();
+    try {
+      const {error}=await scope.wait(()=>{if(!current())throw Error('Session changed');return client.auth.signOut()});
+      if (error && current()) setAuthMessage({signOutUncertain:true});
+    } catch { if (current()) setAuthMessage({signOutUncertain:true}); }
+    finally { scope.finish(); release(); if (current()) setBusy(false); }
+  }
   async function submit(e) {
     e.preventDefault(); const current=actionIsCurrent(); if (!current || !user || studioMessage?.uncertain) return;
     const release = actionGate.current?.acquire(); if (!release) return;
@@ -570,7 +582,7 @@ export default function StudioClient({ mode }) {
   if (!client) return <div className="studio-alert" role="status">{accountText[12]}</div>;
   if (!sessionReady) return <section className="studio-panel session-loading" role="status" aria-live="polite"><span className="session-loading-indicator" aria-hidden="true" />{sessionLoading[lang]}</section>;
   return <>
-    <section className={`studio-panel account-panel${user ? ' account-panel-signed-in' : ''}${mode === 'account' ? ' account-panel-page' : ''}`}><h2>{accountText[2]}</h2>{user ? <div className="studio-account"><span>{accountText[3]} <bdi>{accountDisplayEmail(user) || (accountProfileText[lang] || accountProfileText.en).missing}</bdi></span><button className="account-signout" type="button" onClick={() => client.auth.signOut()}>{accountText[4]}</button></div> : <><p>{accountText[5]}</p><button className="auth-google" type="button" disabled={busy} onClick={googleAuth}>{accountText[6]}</button><details className="auth-email"><summary>{accountText[7]}<span className="auth-email-icon" aria-hidden="true">+</span></summary><div className="studio-auth"><label>{accountText[8]}<input type="email" dir="ltr" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} /></label><label>{accountText[9]}<input type="password" dir="ltr" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} /></label><button type="button" disabled={busy || !email || !password} onClick={()=>auth('login')}>{accountText[10]}</button><button className="auth-secondary" type="button" disabled={busy || !email || !password} onClick={()=>auth('signup')}>{accountText[11]}</button></div></details></>}{authMessage && <p className={`studio-message auth-message studio-message--${authNoticeTone(authMessage)}`} role="status">{authMessage.key != null && accountText[authMessage.key]} {authMessage.detail || (authMessage.fallback != null ? accountText[authMessage.fallback] : '')}</p>}</section>
+    <section className={`studio-panel account-panel${user ? ' account-panel-signed-in' : ''}${mode === 'account' ? ' account-panel-page' : ''}`}><h2>{accountText[2]}</h2>{user ? <div className="studio-account"><span>{accountText[3]} <bdi>{accountDisplayEmail(user) || (accountProfileText[lang] || accountProfileText.en).missing}</bdi></span><button className="account-signout" type="button" disabled={busy} onClick={signOut}>{accountText[4]}</button></div> : <><p>{accountText[5]}</p><button className="auth-google" type="button" disabled={busy} onClick={googleAuth}>{accountText[6]}</button><details className="auth-email"><summary>{accountText[7]}<span className="auth-email-icon" aria-hidden="true">+</span></summary><div className="studio-auth"><label>{accountText[8]}<input type="email" dir="ltr" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} /></label><label>{accountText[9]}<input type="password" dir="ltr" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} /></label><button type="button" disabled={busy || !email || !password} onClick={()=>auth('login')}>{accountText[10]}</button><button className="auth-secondary" type="button" disabled={busy || !email || !password} onClick={()=>auth('signup')}>{accountText[11]}</button></div></details></>}{authMessage && <p className={`studio-message auth-message studio-message--${authNoticeTone(authMessage)}`} role="status">{authMessage.signOutUncertain ? (signOutUncertain[lang] || signOutUncertain.en) : <>{authMessage.key != null && accountText[authMessage.key]} {authMessage.detail || (authMessage.fallback != null ? accountText[authMessage.fallback] : '')}</>}</p>}</section>
     {mode === 'account' && user && <AccountProfileSummary user={user} lang={lang} />}
     {message && <p className="studio-message studio-message--info" role="status">{message}</p>}
     {adminMessage && !reviewedItem && reviewFeedback}

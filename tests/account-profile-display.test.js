@@ -16,6 +16,7 @@ test('account overview is restricted to account mode and does not claim notifica
  assert.match(client,/accountDisplayEmail\(user\)/);assert.doesNotMatch(client,/<bdi>\{user\.email\}<\/bdi>/);
  assert.match(require('../data/account-profile-summary.json').en.unavailable,/Notifications are not available yet/);
  assert.doesNotMatch(panel,/No notifications yet|Chưa có thông báo/);
+ assert.match(panel,/<time dateTime=\{created.dateTime\}>\{created.display\} <bdi dir="ltr">UTC<\/bdi><\/time>/);
 });
 
 test('account summary copy covers supported languages and all fields',()=>{
@@ -74,4 +75,10 @@ test('invisible-only profile fields fall back without rejecting meaningful joine
 test('creation timestamp is captured once for display and machine-readable value',()=>{
  let reads=0;const user={get created_at(){reads++;return reads===1?'2026-01-01 12:00:00.123456+07':'invalid'}};
  const created=accountCreatedAt(user,'en');assert.equal(reads,1);assert.equal(created.dateTime,'2026-01-01T12:00:00.123456+07:00');assert.ok(created.display);
+});
+
+test('sign-out uncertainty copy is available in every account language',()=>{
+ const copy=require('../data/account-signout-uncertain.json'),languages=require('../data/account-translations.json');
+ assert.deepEqual(Object.keys(copy).sort(),Object.keys(languages).sort());
+ for(const text of Object.values(copy))assert.ok(typeof text==='string'&&text.trim());
 });

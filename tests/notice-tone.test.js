@@ -28,5 +28,6 @@ test('authentication feedback stays inside the account panel across task pages',
   assert.match(panel, /authNoticeTone\(authMessage\)/);
   assert.match(panel, /role="status"/);
   assert.match(panel, /onClick=\{googleAuth\}/);
-  assert.match(panel, /client\.auth\.signOut\(\)/);
+  assert.match(panel, /onClick=\{signOut\}/);
+  assert.match(text, /client\.auth\.signOut\(\)/);
 });

@@ -44,3 +44,19 @@ for multilingual text and emoji; this rule does not verify a displayed name.
 The signed-in account banner uses the same display-only email validation and
 localized missing-value fallback as the personal summary, including in Studio.
 This does not alter the authenticated session or the stored email.
+
+The session observer forwards same-account `USER_UPDATED` events, and discards
+queued loads from earlier events. Local unit tests cover a late bootstrap read
+and sign-out after an update; they do not establish delivery of real Supabase
+Auth events or production behavior.
+
+The UTC designator is isolated as left-to-right text inside the localized time,
+so it is not reordered with adjacent right-to-left content. The timestamp and
+localized date remain unchanged.
+
+Sign-out uses the shared local action gate and a bounded wait. An error or
+local timeout shows a localized unconfirmed-status message rather than claiming
+success. The auth observer remains responsible for updating the displayed
+session. A timeout does not cancel Supabase's sign-out, and the local
+identity fence cannot undo a request that has already started or prove which
+session the backend invalidated. Real network/session races remain untested.
