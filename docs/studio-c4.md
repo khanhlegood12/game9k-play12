@@ -207,3 +207,12 @@ Kiểm thử Chromium cục bộ với Supabase giả lập đã kiểm tra chec
 liên kết mô tả hướng dẫn và lỗi, giữ bản nháp khi URL không hợp lệ, không gửi
 cho tới khi sửa và bấm gửi. Đây không phải kiểm thử đăng nhập hay ghi dữ liệu
 thật trên production.
+
+Submission rejection, Funding proposal review and Funding round closure RPCs
+return PostgreSQL void. Their UI now accepts only the expected successful SDK
+response envelope with null data; a malformed or missing response is treated
+as an unknown write outcome and uses the existing item-specific refresh and
+acknowledgement safeguards. It is not automatically retried and a later read
+cannot prevent a delayed write from committing. These client-side checks do not
+prove server authenticity or replace database authorization. Local browser
+coverage intercepts fictional HTTP responses and is not a real PostgREST test.

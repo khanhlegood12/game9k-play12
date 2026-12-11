@@ -17,6 +17,7 @@ import { beginGoogleSignIn } from '../../lib/google-auth';
 import { observeStudioSession } from '../../lib/studio-auth-observer';
 import { createStudioActionFence } from '../../lib/studio-action-fence';
 import { createStudioLoadScope } from '../../lib/studio-load-scope';
+import { isExpectedVoidWrite } from '../../lib/studio-void-write-result';
 import { validateFundingRounds, validateFundingRegistrations } from '../../lib/funding-list-integrity';
 import {validateSubmissions,validateAdminSubmissions,validateSubmissionEvents,validatePublicationObservations} from '../../lib/submission-list-integrity';
 import { createStudioActionGate } from '../../lib/studio-action-gate';
@@ -414,9 +415,9 @@ export default function StudioClient({ mode }) {
     setBusy(true); setAdminMessage(null);
     const scope=createStudioLoadScope(); rejectionWriteScope.current=scope;
     try {
-      const {error} = await scope.wait(()=>client.rpc('game9k_reject_submission',{submission_id:id,reason:reasons[id] || ''}).abortSignal(scope.signal));
+      const result = await scope.wait(()=>client.rpc('game9k_reject_submission',{submission_id:id,reason:reasons[id] || ''}).abortSignal(scope.signal));
       if (!current()) return;
-      if (error) { setUncertainRejections(prev=>({...prev,[id]:false})); setAdminMessage({ rejectionUncertain: true, itemId: id }); return; }
+      if (!isExpectedVoidWrite(result)) { setUncertainRejections(prev=>({...prev,[id]:false})); setAdminMessage({ rejectionUncertain: true, itemId: id }); return; }
       setAdminMessage({ key: 2, itemId: id });
       try { await load(user); } catch { if (current()) setAdminLoadError('Unavailable'); }
     } catch { if (current()) {setUncertainRejections(prev=>({...prev,[id]:false}));setAdminMessage({rejectionUncertain:true,itemId:id});} }
@@ -540,7 +541,7 @@ export default function StudioClient({ mode }) {
       try {
         const result=await scope.wait(()=>client.rpc('game9k_close_funding_round',{p_round_id:item.id,p_expected_admin_id:user.id}).abortSignal(scope.signal));
         if (!current()) return;
-        if (result?.error || result?.data !== null) {updateCloseFences(map=>map.set(item.id,{id:item.id,title:item.game_title,version:item.version,checked:false}));return}
+        if (!isExpectedVoidWrite(result)) {updateCloseFences(map=>map.set(item.id,{id:item.id,title:item.game_title,version:item.version,checked:false}));return}
         setFundingCloseMessages(prev=>({...prev,[item.id]:'done'}));
         await load(user);
       } catch {if(current())updateCloseFences(map=>map.set(item.id,{id:item.id,title:item.game_title,version:item.version,checked:false}))}

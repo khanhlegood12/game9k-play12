@@ -4,6 +4,7 @@ import submissionPending from '../../data/studio-submission-pending.json';
 import {hasKnownActiveVersion,countMatchingVersions} from '../../lib/funding-proposal-duplicate';
 import {isProposalId} from '../../lib/funding-proposal-result';
 import {createStudioLoadScope} from '../../lib/studio-load-scope';
+import {isExpectedVoidWrite} from '../../lib/studio-void-write-result';
 import {validateFundingProposals} from '../../lib/funding-list-integrity';
 import {formatFundingRegistrationDate} from '../../lib/funding-registration-date';
 import proposalDates from '../../data/funding-proposal-date-translations.json';
@@ -97,7 +98,7 @@ export default function FundingProposals({client,user,admin,games,lang,gamesRead
   try{
    const result=await work.wait(()=>client.rpc('game9k_review_funding_proposal',{p_proposal_id:row.id,p_expected_admin_id:user.id,p_approve:approve,p_reason:approve?null:reason}).abortSignal(work.signal));
    if(!live.current||action.current!==work)return;
-   if(result.error){updateReviewFences(map=>map.set(row.id,{id:row.id,title:row.game_title,version:row.version,checked:false}));return}updateRefreshFences(map=>map.set(row.id,{id:row.id,title:row.game_title,version:row.version,expected:approve?'approved':'rejected'}));setNotice('success');await load();
+   if(!isExpectedVoidWrite(result)){updateReviewFences(map=>map.set(row.id,{id:row.id,title:row.game_title,version:row.version,checked:false}));return}updateRefreshFences(map=>map.set(row.id,{id:row.id,title:row.game_title,version:row.version,expected:approve?'approved':'rejected'}));setNotice('success');await load();
   }catch{if(live.current&&action.current===work)updateReviewFences(map=>map.set(row.id,{id:row.id,title:row.game_title,version:row.version,checked:false}))}finally{work.finish();if(action.current===work){action.current=null;locked.current=false;if(live.current)setBusy(false)}}
  }
  const query=search.trim().toLowerCase();
