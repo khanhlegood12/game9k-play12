@@ -259,3 +259,7 @@ local fence is reset on identity change or page reload and does not detect
 registrations from previous sessions or other devices. The database's unique
 round/user constraint remains authoritative. A successful-looking response and
 this local fence are not proof of the current remote record or its content.
+The interest registration browser suite also simulates a cross-tab account
+change while an intercepted write is held. The old account's late local result
+cannot fence the new account or restore its draft. This does not cancel a write
+that reached a real server and does not test real Supabase authentication.
