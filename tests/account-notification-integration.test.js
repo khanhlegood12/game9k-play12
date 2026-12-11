@@ -77,7 +77,8 @@ test('draft adapter, reader and navigation agree with owner-scoped SQL paginatio
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);await inbox.load();
   assert.equal(inboxStates.at(-1).status,'ready');assert.equal(inboxStates.at(-1).rows.length,8);assert.equal(inboxStates.at(-1).page,1);
   assert.equal(await inbox.next(),true);assert.equal(inboxStates.at(-1).rows.length,2);assert.equal(inboxStates.at(-1).page,2);
-  assert.equal(await inbox.back(),true);assert.equal(inboxStates.at(-1).page,1);
+  assert.equal(await inbox.refresh(),true);assert.equal(inboxStates.at(-1).page,1);assert.equal(inboxStates.at(-1).rows.length,8);assert.equal(calls.at(-1).args.p_before_created_at,null);assert.equal(calls.at(-1).args.p_before_id,null);assert.equal(await inbox.back(),false);
+  assert.equal(await inbox.next(),true);assert.equal(await inbox.back(),true);assert.equal(inboxStates.at(-1).page,1);
   inbox.setFilter(true);await inbox.load();assert.equal(inboxStates.at(-1).rows.length,7);assert.ok(inboxStates.at(-1).rows.every(r=>r.read_at===null));
   const actionStates=[],write=createNotificationMarkController({markRead:mark,onState:s=>actionStates.push(s)});write.setSession(owner);
   const toMark=inboxStates.at(-1).rows[0].id;assert.equal(await write.mark(toMark),true);assert.equal(actionStates.at(-1).status,'marked');
