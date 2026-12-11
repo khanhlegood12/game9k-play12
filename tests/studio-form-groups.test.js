@@ -11,7 +11,7 @@ test('studio form groups are translated for every supported language', () => {
 test('studio form keeps its fields and validation in semantic groups', () => {
   const text = fs.readFileSync('app/components/studio-client.js', 'utf8');
   const form = text.split('<form onSubmit={submit}')[1].split('</form>')[0];
-  assert.equal((form.match(/<fieldset className="studio-form-group">/g) || []).length, 2);
+  assert.equal((form.match(/<fieldset disabled=\{busy\} className="studio-form-group">/g) || []).length, 2);
   assert.match(form, /<legend>\{formGroups\[0\]\}<\/legend>/);
   assert.match(form, /<legend>\{formGroups\[1\]\}<\/legend>/);
   for (const field of ['studio_name','titolo','url','img','form.categoria','form.desc']) assert.ok(form.includes(field), field);
