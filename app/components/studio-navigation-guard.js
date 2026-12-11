@@ -2,6 +2,7 @@
 import {createContext,useContext,useLayoutEffect,useRef} from 'react';
 import {useLanguage} from './language';
 import messages from '../../data/studio-navigation-confirm.json';
+import fundingMessages from '../../data/funding-round-navigation.json';
 
 const Context=createContext(null);
 export function StudioNavigationProvider({children}){
@@ -23,6 +24,8 @@ export function useStudioNavigationGuard(){
  return (event,href)=>{
   const normalize=path=>path.replace(/\/+$/,'')||'/';
   if(normalize(window.location.pathname)===normalize(href))return;
-  if(current?.current?.check()&&!window.confirm(messages[lang]||messages.en))event.preventDefault();
+  const risk=current?.current?.check();
+  const copy=risk==='funding-round'?fundingMessages:messages;
+  if(risk&&!window.confirm(copy[lang]||copy.en))event.preventDefault();
  };
 }

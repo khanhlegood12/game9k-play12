@@ -13,6 +13,7 @@ import profileSignOutConfirm from '../../data/studio-profile-signout-confirm.jso
 import gameSignOutConfirm from '../../data/studio-game-signout-confirm.json';
 import submissionPending from '../../data/studio-submission-pending.json';
 import fundingRoundPending from '../../data/funding-round-pending.json';
+import fundingRoundSignOut from '../../data/funding-round-signout.json';
 import StudioGameChecklist from './studio-game-checklist';
 import { beginGoogleSignIn } from '../../lib/google-auth';
 import { observeStudioSession } from '../../lib/studio-auth-observer';
@@ -210,20 +211,22 @@ export default function StudioClient({ mode }) {
   const [form, setForm] = useState({studio_name:'', titolo:'', url:'', img:'', desc:'', categoria:'puzzle'});
   const gameDraftChanged=!!(form.studio_name||form.titolo||form.url||form.img||form.desc||form.categoria!=='puzzle');
   const gameDraftAtRisk=mode==='studio' && !!user && (gameDraftChanged||!!studioMessage?.uncertain);
+  const [round, setRound] = useState({studio_name:'', game_title:'', version:'', description:'', status:'draft'});
+  const [reasons, setReasons] = useState({}), [interest, setInterest] = useState({}), [contacts, setContacts] = useState({}), [registrations, setRegistrations] = useState([]), [approvalNotes, setApprovalNotes] = useState({});
+  const [busy, setBusy] = useState(false), [prHeads, setPrHeads] = useState({});
+  const fundingRoundAtRisk=mode==='funding' && !!user && !!(round.studio_name||round.game_title||round.version||round.description||round.status!=='draft'||roundUncertain||fundingRoundMessage?.pending);
   useStudioNavigationRisk(()=>{
+    if(fundingRoundAtRisk)return 'funding-round';
     if(mode!=='studio'||!user)return false;
     const profile=profileSignOutWarning.current,proposal=proposalDraftWarning.current;
     return gameDraftAtRisk||(profile?.userId===user.id&&profile.warn)||(proposal?.userId===user.id&&proposal.warn);
   });
   useEffect(()=>{
-    if(!gameDraftAtRisk)return;
+    if(!gameDraftAtRisk&&!fundingRoundAtRisk)return;
     const warn=event=>{event.preventDefault();event.returnValue=''};
     window.addEventListener('beforeunload',warn);
     return()=>window.removeEventListener('beforeunload',warn);
-  },[gameDraftAtRisk]);
-  const [round, setRound] = useState({studio_name:'', game_title:'', version:'', description:'', status:'draft'});
-  const [reasons, setReasons] = useState({}), [interest, setInterest] = useState({}), [contacts, setContacts] = useState({}), [registrations, setRegistrations] = useState([]), [approvalNotes, setApprovalNotes] = useState({});
-  const [busy, setBusy] = useState(false), [prHeads, setPrHeads] = useState({});
+  },[gameDraftAtRisk,fundingRoundAtRisk]);
   const [registrationRoundFilter, setRegistrationRoundFilter] = useState('');
   const [registrationSearch, setRegistrationSearch] = useState('');
   const [roundSearch, setRoundSearch] = useState('');
@@ -373,7 +376,7 @@ export default function StudioClient({ mode }) {
     const warning=profileSignOutWarning.current;
     const profileAtRisk=warning?.userId===user.id && warning.warn;
     const proposalAtRisk=proposalDraftWarning.current?.userId===user.id && proposalDraftWarning.current.warn;
-    const prompt=gameDraftAtRisk||proposalAtRisk?gameSignOutConfirm:profileAtRisk?profileSignOutConfirm:null;
+    const prompt=fundingRoundAtRisk?fundingRoundSignOut:gameDraftAtRisk||proposalAtRisk?gameSignOutConfirm:profileAtRisk?profileSignOutConfirm:null;
     if (prompt && !window.confirm(prompt[lang] || prompt.en)) return;
     if (!current()) return;
     const release=actionGate.current?.acquire(); if (!release) return;
