@@ -130,7 +130,8 @@ refresh may still replace edited fields with the latest stored profile. This
 warning covers the in-panel refresh. For changed drafts, uncertain or pending
 profile writes, a browser beforeunload warning is also requested on document
 unload. Browsers control whether a warning is shown (and its wording), and
-may not show it, especially on mobile. Client-side navigation, sign-out and
-account changes can still discard unsaved work. It is not autosave, cancellation
+may not show it, especially on mobile. The Studio profile panel asks for confirmation on its own directory link
+when there is a changed draft or a pending or uncertain write. Other client-side
+navigation, sign-out and account changes can still discard unsaved work. It is not autosave, cancellation
 of dispatched requests, or a server-side concurrency guarantee. Tests use
 mocked browser traffic.
