@@ -12,6 +12,7 @@ test('review and funding notices reflect results without suggesting an open PR i
 });
 test('authentication and studio notices distinguish errors, confirmation and success', () => {
   assert.equal(authNoticeTone({ key: 15 }), 'info');
+  assert.equal(authNoticeTone({ signOutPending: true }), 'info');
   assert.equal(authNoticeTone({ key: 16 }), 'success');
   assert.equal(authNoticeTone({ detail: 'failed' }), 'error');
   assert.equal(studioNoticeTone({ error: 'failed' }), 'error');
