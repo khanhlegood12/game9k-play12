@@ -88,3 +88,23 @@ A separate local SDK test waits until the initial null event, then forces the
 real `getSession()` storage read to throw; the observer reports an error and
 accepts a later sign-in event. Initialization-time storage failure remains a
 different, unresolved case.
+
+Bootstrap responses missing the `data.session` field, or carrying a malformed
+non-null session without a user ID, are treated as unknown instead of signed
+out. This is a response-shape check, not validation of the session's identity.
+A newer auth event still supersedes a late malformed response.
+Local SDK coverage also restores a fictional persisted session through the
+real `getSession()` method while the initial event is deliberately delayed;
+it checks that the late snapshot does not replace or duplicate that result.
+The transport and identity in this test are fictional.
+
+For malformed non-null auth-event sessions, the observer invalidates queued
+loads, invokes the consumer's session-clearing callback, then reports an
+unknown-session error without scheduling a signed-out load. The UI's existing
+session-change handling clears account-specific state and fences local action
+results. This is a local safety measure, not a server-side cancellation or
+identity check; previously dispatched work may still complete remotely.
+The mocked-auth Chromium regression also injects a malformed same-origin
+broadcast event into the installed SDK: the prior account panel disappears,
+unknown-session feedback is shown, and a reload can restore the fictional
+persisted session. This does not exercise a live Supabase service.

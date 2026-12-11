@@ -36,3 +36,21 @@ test('real SDK getSession reports a post-initialization storage read failure',as
   const result=await f.client.auth.signInWithPassword({email:'fictional@example.invalid',password:'fictional'});assert.equal(result.error,null);assert.equal(sessions.at(-1).id,user.id);assert.equal(f.requests,1);
  }finally{f.setFailReads(false);stop()}
 });
+test('real SDK bootstrap accepts a genuine empty session and later sign-in',async()=>{
+ const f=localClient(),sessions=[];let initialDone;const initial=new Promise(resolve=>{initialDone=resolve});
+ const stop=observeStudioSession({auth:f.client.auth,onSession:value=>{sessions.push(value);if(value===null)initialDone()},onError:()=>assert.fail('unexpected session error'),load:()=>{},timeoutMs:1000});
+ try{
+  await initial;assert.deepEqual(sessions,[null]);const result=await f.client.auth.signInWithPassword({email:'fictional@example.invalid',password:'fictional'});assert.equal(result.error,null);assert.equal(sessions.at(-1).id,user.id);assert.equal(f.requests,1);
+ }finally{stop()}
+});
+test('real SDK bootstrap restores a persisted session before a delayed initial event',async()=>{
+ const f=localClient();const login=await f.client.auth.signInWithPassword({email:'fictional@example.invalid',password:'fictional'});assert.equal(login.error,null);
+ const sessions=[],errors=[],loads=[];let held,initialSeen,resolveSession;
+ const initial=new Promise(resolve=>{initialSeen=resolve}),restored=new Promise(resolve=>{resolveSession=resolve});
+ const auth={onAuthStateChange:callback=>f.client.auth.onAuthStateChange((event,session)=>{if(event==='INITIAL_SESSION'){held=()=>callback(event,session);initialSeen();return}callback(event,session)}),getSession:()=>f.client.auth.getSession()};
+ const stop=observeStudioSession({auth,onSession:value=>{sessions.push(value);resolveSession()},onError:error=>errors.push(error),load:value=>loads.push(value),timeoutMs:1000});
+ try{
+  await Promise.all([restored,initial]);assert.equal(sessions.length,1);assert.equal(sessions[0].id,user.id);assert.equal(errors.length,0);held();
+  await new Promise(resolve=>setTimeout(resolve,0));assert.equal(sessions.length,1);assert.equal(loads.at(-1).id,user.id);assert.equal(f.requests,1);
+ }finally{stop()}
+});
