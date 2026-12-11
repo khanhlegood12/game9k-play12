@@ -1,6 +1,7 @@
 import './globals.css';
 import { LanguageProvider } from './components/language';
 import SiteFooter from './components/site-footer';
+import { StudioNavigationProvider } from './components/studio-navigation-guard';
 
 export const metadata = {
   title: 'Game9K – Trò chơi miễn phí',
@@ -8,5 +9,5 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
-  return <html lang="vi" dir="ltr"><body><LanguageProvider>{children}<SiteFooter /></LanguageProvider></body></html>;
+  return <html lang="vi" dir="ltr"><body><LanguageProvider><StudioNavigationProvider>{children}<SiteFooter /></StudioNavigationProvider></LanguageProvider></body></html>;
 }

@@ -21,11 +21,14 @@ test('Studio game draft warns on reload and voluntary sign-out without blocking 
   await page.locator('details.auth-email summary').click();await page.getByLabel('Email',{exact:true}).fill('fictional@example.invalid');await page.getByLabel('Mật khẩu',{exact:true}).fill('fictional');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
   const form=page.locator('form.studio-form'),inputs=form.locator('input');await inputs.first().waitFor();
   const beforeUnload=()=>page.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented});assert.equal(await beforeUnload(),false);
+  const profile=page.locator('form.studio-profile-form');await profile.locator('input').first().fill('Profile draft');
+  let profilePrompt;page.once('dialog',d=>{profilePrompt=d.message();return d.dismiss()});await page.locator('footer a[href="/account/"]').click();assert.equal(profilePrompt,require('../data/studio-navigation-confirm.json').vi);assert.equal(await profile.locator('input').first().inputValue(),'Profile draft');await profile.locator('input').first().fill('');
   // A proposal draft is independent of the game and profile forms.
   const proposal=page.locator('form.funding-proposal-form');await proposal.locator('input').fill('Draft version');
   await page.waitForFunction(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented});
   let proposalPrompt;page.once('dialog',d=>{proposalPrompt=d.message();return d.dismiss()});await page.getByRole('link',{name:require('../data/studio-profile-translations.json').vi[23],exact:true}).click();assert.equal(proposalPrompt,require('../data/studio-profile-leave-confirm.json').vi);assert.equal(await proposal.locator('input').inputValue(),'Draft version');
   page.once('dialog',d=>{proposalPrompt=d.message();return d.dismiss()});await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();assert.equal(proposalPrompt,require('../data/studio-game-signout-confirm.json').vi);assert.equal(logouts,0);
+  page.once('dialog',d=>{proposalPrompt=d.message();return d.dismiss()});await page.locator('footer a[href="/account/"]').click();assert.equal(proposalPrompt,require('../data/studio-navigation-confirm.json').vi);
   await proposal.locator('input').fill('');await page.waitForFunction(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return !e.defaultPrevented});
   await form.locator('select').selectOption('arcade');await page.waitForFunction(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented});
   await form.locator('select').selectOption('puzzle');await page.waitForFunction(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return !e.defaultPrevented});
@@ -35,6 +38,15 @@ test('Studio game draft warns on reload and voluntary sign-out without blocking 
   for(const [lang,expected] of Object.entries(require('../data/studio-profile-leave-confirm.json'))){
    await page.locator('header select').selectOption(lang);let message;page.once('dialog',d=>{message=d.message();return d.dismiss()});await page.getByRole('link',{name:require('../data/studio-profile-translations.json')[lang][23],exact:true}).click();assert.equal(message,expected);assert.equal(new URL(page.url()).pathname,'/studio/');assert.equal(await inputs.nth(1).inputValue(),'Private game draft');
   }
+  // Shared logo and footer are Next links, so they need an explicit guard.
+  for(const [lang,expected] of Object.entries(require('../data/studio-navigation-confirm.json'))){
+   await page.locator('header select').selectOption(lang);let message;page.once('dialog',d=>{message=d.message();return d.dismiss()});await page.locator('header a.brand').click();assert.equal(message,expected);assert.equal(new URL(page.url()).pathname,'/studio/');assert.equal(await inputs.nth(1).inputValue(),'Private game draft');
+   page.once('dialog',d=>{message=d.message();return d.dismiss()});await page.locator('footer a[href="/account/"]').click();assert.equal(message,expected);assert.equal(await inputs.nth(1).inputValue(),'Private game draft');
+  }
+  // Opening a link in a new tab does not discard this tab's draft.
+  let modifiedPrompt=false;const modifiedDialog=d=>{modifiedPrompt=true;return d.dismiss()};page.on('dialog',modifiedDialog);const popupPromise=context.waitForEvent('page');await page.locator('footer a[href="/account/"]').click({modifiers:['Control']});const popup=await popupPromise;await popup.close();page.off('dialog',modifiedDialog);assert.equal(modifiedPrompt,false);assert.equal(await inputs.nth(1).inputValue(),'Private game draft');
+  // Re-selecting Studio does not leave the page or prompt.
+  let samePagePrompt=false;const sameDialog=d=>{samePagePrompt=true;return d.dismiss()};page.on('dialog',sameDialog);await page.locator('footer a[href="/studio/"]').click();await page.waitForTimeout(200);page.off('dialog',sameDialog);assert.equal(samePagePrompt,false);assert.equal(await inputs.nth(1).inputValue(),'Private game draft');
   for(const [lang,expected] of Object.entries(require('../data/studio-game-signout-confirm.json'))){
    await page.locator('header select').selectOption(lang);let message;page.once('dialog',d=>{message=d.message();return d.dismiss()});await page.getByRole('button',{name:require('../data/account-translations.json')[lang][4],exact:true}).click();assert.equal(message,expected);assert.equal(logouts,0);assert.equal(writes,0);assert.equal(await inputs.nth(1).inputValue(),'Private game draft');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,lang);
   }
@@ -45,6 +57,11 @@ test('Studio game draft warns on reload and voluntary sign-out without blocking 
   await page.getByText('Chưa có hồ sơ.',{exact:true}).waitFor();await page.waitForFunction(()=>document.querySelector('form.studio-form input[name="titolo"]')?.value==='');
   await page.waitForFunction(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return !e.defaultPrevented});assert.equal(await inputs.nth(1).inputValue(),'');assert.equal(await proposal.locator('input').inputValue(),'');
   let prompted=false;page.on('dialog',d=>{prompted=true;return d.dismiss()});await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.getByRole('button',{name:'Tiếp tục với Google'}).waitFor();assert.equal(prompted,false);assert.equal(logouts,1);assert.equal(writes,0);
+  // No stale guard survives sign-out. A later confirmed leave actually navigates.
+  await page.locator('footer a[href="/account/"]').click();await page.waitForURL('**/account/');assert.equal(prompted,false);await page.locator('footer a[href="/studio/"]').click();await page.waitForURL('**/studio/');
+  await page.locator('details.auth-email summary').click();await page.getByLabel('Email',{exact:true}).fill('fictional@example.invalid');await page.getByLabel('Mật khẩu',{exact:true}).fill('fictional');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await page.locator('form.studio-form input[name="titolo"]').fill('Leaving draft');
+  page.removeAllListeners('dialog');let accepted=0;page.once('dialog',d=>{accepted++;return d.accept()});await page.locator('footer a[href="/account/"]').click();await page.waitForURL('**/account/');assert.equal(accepted,1);
+
  }finally{await context?.close();await browser.close()}
 });
 

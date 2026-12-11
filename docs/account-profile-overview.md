@@ -136,10 +136,13 @@ is changed or its write is pending or uncertain; cancelling does not sign out.
 The same directory link also warns for a game submission or version proposal
 draft, and Studio sign-out warns for either. A version proposal draft or pending
 or uncertain proposal action requests a browser beforeunload warning too.
-Only this directory link is guarded for client-side navigation; other links and
-externally caused account changes can still discard unsaved work. These warnings
-are not autosave, cancellation of dispatched requests, or a server-side
-concurrency guarantee. Tests use
+The shared header and footer logos and footer navigation links also ask before
+client-side navigation away from Studio with any of these risks. Same-page and
+modified-click navigation (such as opening a new tab) is not blocked. This
+does not intercept browser back/forward, programmatic navigation, other links,
+or externally caused account changes; those can still discard unsaved work.
+These warnings are not autosave, cancellation of dispatched requests, or a
+server-side concurrency guarantee. Tests use
 mocked browser traffic.
 
 
