@@ -18,6 +18,7 @@ import { observeStudioSession } from '../../lib/studio-auth-observer';
 import { createStudioActionFence } from '../../lib/studio-action-fence';
 import { createStudioLoadScope } from '../../lib/studio-load-scope';
 import { isExpectedVoidWrite } from '../../lib/studio-void-write-result';
+import { isExpectedMinimalInsert } from '../../lib/studio-insert-result';
 import { validateFundingRounds, validateFundingRegistrations } from '../../lib/funding-list-integrity';
 import {validateSubmissions,validateAdminSubmissions,validateSubmissionEvents,validatePublicationObservations} from '../../lib/submission-list-integrity';
 import { createStudioActionGate } from '../../lib/studio-action-gate';
@@ -393,10 +394,10 @@ export default function StudioClient({ mode }) {
       if (textField) { setStudioMessage({error:true,invalidText:true,invalidField:textField}); return; }
       const urlField = ['url','img'].find(field=>!isStudioInputUrl(form[field]));
       if (urlField) { setStudioMessage({error:true,invalidUrl:true,invalidField:urlField}); return; }
-      const {error} = await scope.wait(()=>client.from('game9k_submissions').insert({...form, studio_user_id:user.id}).abortSignal(scope.signal));
+      const result = await scope.wait(()=>client.from('game9k_submissions').insert({...form, studio_user_id:user.id}).abortSignal(scope.signal));
       if (!current()) return;
       // A failed response cannot prove whether the insert reached the server.
-      if (error) { setStudioMessage({ uncertain: true }); return; }
+      if (!isExpectedMinimalInsert(result)) { setStudioMessage({ uncertain: true }); return; }
       setStudioMessage({ success: true });
       setForm({studio_name:'',titolo:'',url:'',img:'',desc:'',categoria:'puzzle'});
       try { await load(user); } catch { if (current()) setStudioLoadError('Unavailable'); }
@@ -521,9 +522,9 @@ export default function StudioClient({ mode }) {
     const scope = createStudioLoadScope(); roundWriteScope.current = scope;
     setBusy(true); setFundingRoundMessage(null);
     try {
-      const {error} = await scope.wait(() => client.from('game9k_funding_rounds').insert(round).abortSignal(scope.signal));
+      const result = await scope.wait(() => client.from('game9k_funding_rounds').insert(round).abortSignal(scope.signal));
       if (!current()) return;
-      if (error) { roundUncertainRef.current=true; setRoundUncertain(true); setRoundChecked(false); setFundingRoundMessage({ uncertain: true }); return; }
+      if (!isExpectedMinimalInsert(result)) { roundUncertainRef.current=true; setRoundUncertain(true); setRoundChecked(false); setFundingRoundMessage({ uncertain: true }); return; }
       setFundingRoundMessage({ key: 29 });
       setRound({studio_name:'',game_title:'',version:'',description:'',status:'draft'});
       try { await load(user); } catch { if (current()) setFundingRoundError({key:26,detail:'Unavailable'}); }
@@ -556,8 +557,8 @@ export default function StudioClient({ mode }) {
     setInterestChecks(prev => { const next = {...prev}; delete next[id]; return next; });
     setBusy(true); setFundingInterestMessages(prev => { const next = {...prev}; delete next[id]; return next; });
     try {
-      const {error} = await scope.wait(() => client.from('game9k_funding_interest').insert({round_id:id,user_id:user.id,contact:(contacts[id] || '').trim(),message:interest[id] || ''}).abortSignal(scope.signal));
-      if (current()) { if (error) uncertainInterestIds.current.add(id); setFundingInterestMessages(prev => ({...prev, [id]: error ? { uncertain: true, title: target.game_title, version: target.version } : { key: 31 }})); }
+      const result = await scope.wait(() => client.from('game9k_funding_interest').insert({round_id:id,user_id:user.id,contact:(contacts[id] || '').trim(),message:interest[id] || ''}).abortSignal(scope.signal));
+      if (current()) { const uncertain=!isExpectedMinimalInsert(result); if (uncertain) uncertainInterestIds.current.add(id); setFundingInterestMessages(prev => ({...prev, [id]: uncertain ? { uncertain: true, title: target.game_title, version: target.version } : { key: 31 }})); }
     } catch { if (current()) { uncertainInterestIds.current.add(id); setFundingInterestMessages(prev => ({...prev, [id]: {uncertain:true,title:target.game_title,version:target.version}})); } }
     finally { scope.finish(); if (interestWriteScope.current === scope) interestWriteScope.current = null; release(); if (current()) setBusy(false); }
   }
