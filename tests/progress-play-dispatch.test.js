@@ -11,11 +11,11 @@ function harness() {
   subscribe:fn=>{listener=fn;return ()=>{removed++;listener=null}},send:async args=>{sent.push(args);return true}};
  return {opts,sent,get launches(){return launches},get removed(){return removed},setContext(value,notify=true){context=value;if(notify)listener?.()}};
 }
-test('game launch is immediate; optional result contains only hashed game identity',async()=>{
- const h=harness();const wait=deferred();h.opts.send=async args=>{h.sent.push(args);return wait.promise};
+test('game launch is immediate; optional result contains only hashed game identity',{timeout:5000},async()=>{
+ const h=harness();const wait=deferred(),seen=deferred();h.opts.send=async args=>{h.sent.push(args);seen.resolve();return wait.promise};
  const {launchResult,tracking}=startGameAndTrack(h.opts);
  assert.equal(launchResult,true);assert.equal(h.launches,1);assert.equal(h.sent.length,0);
- await new Promise(resolve=>setImmediate(resolve));
+ await seen.promise;
  assert.equal(h.sent.length,1);const req=h.sent[0];
  assert.equal(req.gameKey,createHash('sha256').update(gameUrl).digest('hex'));
  assert.equal(req.expectedUserId,user);assert.equal(req.epoch,epoch);assert.ok(req.signal instanceof AbortSignal);
@@ -28,16 +28,16 @@ test('opt-out and missing context skip tracking and never block launch',async()=
  const h=harness();h.opts.getContext=()=>{throw Error('bad session')};const r=startGameAndTrack(h.opts);assert.equal(r.launchResult,true);assert.equal(await r.tracking,'skipped');
 });
 test('session switches or opt-out before or during hashing prevent the send',async()=>{
- const h=harness(); const hashWait=deferred();h.opts.cryptoApi={subtle:{digest:()=>hashWait.promise}};
- const pending=startGameAndTrack(h.opts);await new Promise(resolve=>setImmediate(resolve));
+ const h=harness(); const hashWait=deferred(),hashStarted=deferred();h.opts.cryptoApi={subtle:{digest:()=>{hashStarted.resolve();return hashWait.promise}}};
+ const pending=startGameAndTrack(h.opts);await hashStarted.promise;
  h.setContext({enabled:true,userId:other,epoch,revision:2});hashWait.resolve(new Uint8Array(32).buffer);
  assert.equal(await pending.tracking,'cancelled');assert.equal(h.sent.length,0);assert.equal(h.removed,1);
  const h2=harness();const pending2=startGameAndTrack(h2.opts);h2.setContext({enabled:true,userId:user,epoch,revision:3},false);
  assert.equal(await pending2.tracking,'cancelled');assert.equal(h2.sent.length,0);
 });
-test('in-flight account change aborts request and suppresses a success result',async()=>{
- const h=harness();const wait=deferred();h.opts.send=async args=>{h.sent.push(args);return wait.promise};
- const r=startGameAndTrack(h.opts);await new Promise(resolve=>setImmediate(resolve));
+test('in-flight account change aborts request and suppresses a success result',{timeout:5000},async()=>{
+ const h=harness();const wait=deferred(),seen=deferred();h.opts.send=async args=>{h.sent.push(args);seen.resolve();return wait.promise};
+ const r=startGameAndTrack(h.opts);await seen.promise;
  h.setContext({enabled:false,userId:user,epoch,revision:2});assert.equal(h.sent[0].signal.aborted,true);wait.resolve(true);
  assert.equal(await r.tracking,'cancelled');assert.equal(h.removed,1);
 });
@@ -50,8 +50,8 @@ test('recording, hashing and subscription failures are private and never stop pl
 });
 
 test('invalidation stops waiting on hashing or sending even when it ignores abort',{timeout:3000},async()=>{
- const h=harness(),hash=deferred();h.opts.cryptoApi={subtle:{digest:()=>hash.promise}};
- const started=startGameAndTrack(h.opts);await new Promise(r=>setImmediate(r));h.setContext(null);
+ const h=harness(),hash=deferred(),hashStarted=deferred();h.opts.cryptoApi={subtle:{digest:()=>{hashStarted.resolve();return hash.promise}}};
+ const started=startGameAndTrack(h.opts);await hashStarted.promise;h.setContext(null);
  assert.equal(await started.tracking,'cancelled');assert.equal(h.removed,1);assert.equal(h.sent.length,0);
  hash.resolve(new Uint8Array(32).buffer);await new Promise(r=>setImmediate(r));assert.equal(h.sent.length,0);
  const otherH=harness(),sent=deferred(),seen=deferred();otherH.opts.send=args=>{otherH.sent.push(args);seen.resolve();return sent.promise};
