@@ -18,7 +18,7 @@ test('interest form is accessible per round and feedback remains beside its form
   const client = fs.readFileSync('app/components/studio-client.js','utf8');
   assert.match(client, /<details className="funding-interest"><summary>\{ft\[11\]\}/);
   assert.match(client, /fundingInterestMessages\[i\.id\]/);
-  assert.match(client, /\[id\]: error/);
+  assert.match(client, /\[id\]: uncertain/);
   assert.match(client, /fundingRoundMessage/);
 });
 

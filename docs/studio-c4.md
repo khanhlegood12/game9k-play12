@@ -216,3 +216,11 @@ acknowledgement safeguards. It is not automatically retried and a later read
 cannot prevent a delayed write from committing. These client-side checks do not
 prove server authenticity or replace database authorization. Local browser
 coverage intercepts fictional HTTP responses and is not a real PostgREST test.
+
+The Studio game, Funding round and Funding interest inserts use the Supabase
+SDK's default minimal return. The UI checks for a successful response envelope
+with null data before reporting success or clearing a draft. Any unexpected
+response is handled by the existing uncertain-write flow rather than retried;
+it does not establish rollback, and a refresh or self-check is not a fence
+against a delayed commit. The SDK and browser tests use fictional intercepted
+responses, not real PostgREST or production writes.
