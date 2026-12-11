@@ -238,5 +238,16 @@ header/footer navigation away. Cancelling does not dispatch sign-out or leave.
 The browser controls unload prompts; same-page/modified clicks, history navigation,
 other links and external account changes are not fully guarded. This is not
 autosave, server cancellation, idempotency or a guarantee that a delayed write
-will not complete. Interest-registration drafts and other admin actions are not
+will not complete. Interest-registration drafts use a separate warning; other admin actions are not
 covered by this round-specific warning.
+
+Unsent Funding interest form edits, pending registrations and uncertain outcomes
+request unload, shared-navigation and sign-out warnings. A successful response
+records the exact submitted input as a session-local baseline; edits made while
+the request was pending remain unsent drafts and are not cleared. Success
+feedback is hidden when current values differ from that baseline. This baseline
+is not a read of the database or proof of a durable registration, and it resets
+on account change or reload. Warnings also apply to drafts on filtered or hidden
+rounds. Browser-controlled unload, history/programmatic navigation, modified
+clicks and external account changes retain the limitations described above; no
+autosave, server cancellation or automatic retry is introduced.

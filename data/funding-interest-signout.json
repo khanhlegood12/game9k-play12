@@ -1,0 +1,14 @@
+{
+ "vi":"Nội dung đăng ký quan tâm chưa gửi có thể bị mất khi đăng xuất. Yêu cầu đã gửi vẫn có thể hoàn tất. Tiếp tục đăng xuất?",
+ "en":"Your unsent interest registration may be lost when signing out. A request already sent may still complete. Continue signing out?",
+ "zh":"退出登录可能导致未发送的意向登记内容丢失。已发送的请求仍可能完成。继续退出吗？",
+ "es":"La inscripción de interés no enviada puede perderse al cerrar sesión. Una solicitud enviada aún puede completarse. ¿Cerrar sesión?",
+ "hi":"साइन आउट करने पर रुचि पंजीकरण की न भेजी गई जानकारी खो सकती है। भेजा गया अनुरोध फिर भी पूरा हो सकता है। साइन आउट करें?",
+ "ar":"قد تُفقد بيانات تسجيل الاهتمام غير المرسلة عند تسجيل الخروج. قد يكتمل الطلب المرسل رغم ذلك. هل تريد تسجيل الخروج؟",
+ "fr":"L’inscription d’intérêt non envoyée peut être perdue à la déconnexion. Une demande déjà envoyée peut encore aboutir. Se déconnecter ?",
+ "pt":"O cadastro de interesse não enviado pode ser perdido ao sair. Uma solicitação enviada ainda pode ser concluída. Sair?",
+ "ru":"При выходе неотправленная регистрация интереса может быть потеряна. Отправленный запрос всё ещё может завершиться. Выйти?",
+ "ja":"サインアウトすると未送信の関心登録の内容は失われる場合があります。送信済みのリクエストは完了する場合があります。サインアウトしますか？",
+ "ko":"로그아웃하면 보내지 않은 관심 등록 내용이 사라질 수 있습니다. 이미 보낸 요청은 완료될 수 있습니다. 로그아웃하시겠습니까?",
+ "it":"La registrazione di interesse non inviata potrebbe andare persa alla disconnessione. Una richiesta già inviata potrebbe comunque completarsi. Disconnettersi?"
+}
