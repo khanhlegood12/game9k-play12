@@ -46,3 +46,20 @@ test('reader rejects a malformed cursor before dispatch and clears prior data',a
  }
  reader.dispose();
 });
+
+test('reader cleans up after caller callback errors without inventing transport failures',async()=>{
+ for(const failStatus of ['loading','ready','error']){
+  const events=[],calls=[];let fail=true;
+  const reader=createNotificationReader({onState:s=>{events.push(s.status);if(fail&&s.status===failStatus)throw Error('UI failed')},fetchPage:async request=>{calls.push(request);return failStatus==='error'?{error:{message:'fictional'}}:{data:[row]}}});
+  await assert.rejects(reader.load({userId:'one'}),/UI failed/);assert.deepEqual(events,failStatus==='loading'?['loading']:['loading',failStatus]);
+  assert.equal(calls.length,failStatus==='loading'?0:1);if(calls.length)assert.equal(calls[0].signal.aborted,true);
+  fail=false;await reader.load({userId:'two'});assert.equal(events.at(-1),failStatus==='error'?'error':'ready');reader.dispose();
+ }
+});
+
+test('a throwing old callback cannot cancel a nested newer read',async()=>{
+ const states=[],requests=[];let reader,nested;
+ reader=createNotificationReader({onState:s=>{states.push([s.status,s.userId]);if(s.status==='loading'&&s.userId==='old'){nested=reader.load({userId:'new'});throw Error('old callback')}},fetchPage:async request=>{requests.push(request);return {data:[row]}}});
+ await assert.rejects(reader.load({userId:'old'}),/old callback/);await nested;
+ assert.equal(requests.length,1);assert.equal(requests[0].userId,'new');assert.deepEqual(states.at(-1),['ready','new']);reader.dispose();
+});
