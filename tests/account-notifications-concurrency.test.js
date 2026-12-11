@@ -35,6 +35,14 @@ test('notification draft handles concurrent writes and preserves keyset precisio
   const firstRead=(await a.query('select read_at from public.game9k_notifications where id=$1',[markId])).rows[0].read_at;
   const concurrentMark=b.query('select public.game9k_mark_notification_read($1,$2) result',[markId,owner]);concurrentMark.catch(()=>{});assert.equal(await blocked(b),true);await a.query('commit');assert.equal((await concurrentMark).rows[0].result,true);
   const secondRead=(await b.query('select read_at from public.game9k_notifications where id=$1',[markId])).rows[0].read_at;assert.equal(String(secondRead),String(firstRead));
+  // Under READ COMMITTED a refresh can finish while an earlier mark-read is
+  // still uncommitted. That refresh is only an observation, not a write fence.
+  const delayedId=observed[1];await a.query('begin');
+  assert.equal((await a.query('select public.game9k_mark_notification_read($1,$2) result',[delayedId,owner])).rows[0].result,true);
+  const before=(await b.query('select id from public.game9k_list_notifications($1,true,null,null,8)',[owner])).rows.map(row=>row.id);
+  assert.ok(before.includes(delayedId));await a.query('commit');
+  const after=(await b.query('select id from public.game9k_list_notifications($1,true,null,null,8)',[owner])).rows.map(row=>row.id);
+  assert.ok(!after.includes(delayedId));
   await b.query("select set_config('request.jwt.claim.sub',$1,false)",['22222222-2222-4222-8222-222222222222']);assert.equal((await b.query('select public.game9k_mark_notification_read($1,$2) result',[markId,'22222222-2222-4222-8222-222222222222'])).rows[0].result,false);
 
 
