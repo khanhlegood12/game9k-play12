@@ -21,3 +21,26 @@ characters in session name and email instead of truncating or silently altering
 them. It falls back to the next display name or the existing missing-value copy.
 Ordinary multilingual text remains supported. This is display hygiene, not
 verification of the account holder or the email address.
+
+The summary also displays the current session's `created_at` when it is a valid
+zoned timestamp, formatted in UTC and localized in the supported languages. A
+missing or invalid timestamp uses the existing unavailable copy. It is a
+read-only session field, not proof of identity, age, or account verification.
+
+The UTC formatter reuses the existing Funding timestamp validation; its
+[reference implementation](https://github.com/khanhlegood11/game9k-play/blob/b1b0a2b6b528a8920b42f03840d63a0bc52032f8/lib/funding-registration-date.js)
+rejects impossible dates and unknown offsets instead of relying on JavaScript's
+date normalization. Tests cover leap dates, offset conversion and all 12 UI
+languages. Session values remain unverified display data.
+
+For machine-readable `<time datetime>`, accepted PostgreSQL-style timestamps
+are normalized to a standard `T` separator and full numeric offset without
+rounding their fractional seconds. The human-readable label remains in UTC.
+
+Values consisting only of invisible characters or combining marks use the same
+missing-value fallback. Joiners and marks within meaningful names remain allowed
+for multilingual text and emoji; this rule does not verify a displayed name.
+
+The signed-in account banner uses the same display-only email validation and
+localized missing-value fallback as the personal summary, including in Studio.
+This does not alter the authenticated session or the stored email.
