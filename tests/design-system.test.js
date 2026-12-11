@@ -91,7 +91,7 @@ test('session loading feedback is localized and does not replace the unconfigure
 
 test('task page forms isolate left-to-right identifiers in right-to-left languages', () => {
   const client = fs.readFileSync('app/components/studio-client.js', 'utf8');
-  assert.match(client, /<bdi>\{user\.email\}<\/bdi>/);
+  assert.match(client, /<bdi>\{accountDisplayEmail\(user\) \|\| .*?\}<\/bdi>/);
   assert.match(client, /type="email" dir="ltr" autoComplete="email"/);
   assert.match(client, /type="password" dir="ltr"/);
   assert.match(client, /dir=\{type === 'url' \? 'ltr' : undefined\}/);

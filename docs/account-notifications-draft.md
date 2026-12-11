@@ -214,3 +214,26 @@ Creating tombstones for unknown events introduces potentially unbounded storage
 and permits a privileged caller to suppress future events. Authorization, abuse
 limits, retention, purging, transaction failure and account-deletion races remain
 unresolved. No expiration or production rollout is authorized by these tests.
+
+Additional disposable PostgreSQL tests exercise two account-deletion/scrub
+interleavings: when account deletion wins, a waiting scrub fails the FK; when
+scrub wins, account deletion waits and then cascades the retained keys. These
+are specific READ COMMITTED schedules, not proof of backup erasure, safety at
+other isolation levels, account-ID reuse, or production auth behavior.
+
+Disposable PostgreSQL tests also cover transaction rollback: if an in-flight
+scrub rolls back, a waiting create can succeed; if the producer rolls back, a
+waiting scrub can commit a tombstone. A canceled or uncertain scrub therefore
+must never be presented as confirmed deletion. These outcomes do not establish
+recovery or retry rules for a deployed service.
+
+Disposable permission tests also check that scrubbed rows are hidden from direct
+recipient SELECT, restricted metadata columns remain unavailable, client writes
+and scrub calls are denied, and the same event ID for another recipient remains
+visible and replayable. These checks do not audit production grants, roles,
+service credentials or real PostgREST behavior.
+
+In disposable tests, repeated scrubs and two concurrent scrubs of the same
+recipient/event retain a single row and the first `deleted_at` timestamp. This
+is an idempotency property of the experiment, not proof that an uncertain
+transaction committed or permission to retry a production deletion.
