@@ -60,3 +60,31 @@ success. The auth observer remains responsible for updating the displayed
 session. A timeout does not cancel Supabase's sign-out, and the local
 identity fence cannot undo a request that has already started or prove which
 session the backend invalidated. Real network/session races remain untested.
+
+If the initial session observer or bootstrap read reports an error, the local
+UI shows an unknown-session message and a reload action instead of presenting
+it as a signed-out state. A later observed auth event clears this message. This
+is a display state, not proof of server authentication; the browser regression
+suite uses mocked authentication and does not exercise a real bootstrap error.
+
+Limitation: the installed Supabase Auth JS 2.120.0 can emit an
+`INITIAL_SESSION` event with a null session after catching an internal error.
+That event does not carry the error. The local observer now waits for the
+separate bootstrap read when the initial event has no user, with a 20-second
+local deadline. A newer sign-in or sign-out event wins; late bootstrap and
+initial snapshots are ignored. If that read succeeds with null, the UI still
+cannot tell whether the SDK previously swallowed an error; if both paths hide
+the error, the unknown-session view cannot detect it. Waiting does not cancel
+the SDK read or prove server authentication. Real SDK/network behavior and
+recovery remain untested.
+
+A local integration test uses the installed Auth SDK with fictional in-memory
+storage and a stub transport: a real null initial event is followed by a
+simulated failing bootstrap and a later simulated sign-in response. It does not
+call Supabase. A storage adapter that throws during SDK initialization also
+produced an unhandled rejection in a separate local experiment; that failure
+mode is not handled or covered by this integration test.
+A separate local SDK test waits until the initial null event, then forces the
+real `getSession()` storage read to throw; the observer reports an error and
+accepts a later sign-in event. Initialization-time storage failure remains a
+different, unresolved case.

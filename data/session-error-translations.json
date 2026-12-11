@@ -1,0 +1,14 @@
+{
+ "vi":["Không thể xác định trạng thái đăng nhập. Vui lòng tải lại trang để thử lại.","Tải lại trang"],
+ "en":["Unable to determine your sign-in status. Reload the page to try again.","Reload page"],
+ "zh":["无法确定登录状态。请重新加载页面后重试。","重新加载页面"],
+ "es":["No se puede determinar tu estado de inicio de sesión. Recarga la página para intentarlo de nuevo.","Recargar página"],
+ "hi":["साइन इन की स्थिति का पता नहीं चल सका। फिर प्रयास करने के लिए पेज दोबारा लोड करें।","पेज दोबारा लोड करें"],
+ "ar":["تعذر تحديد حالة تسجيل الدخول. أعد تحميل الصفحة للمحاولة مجدداً.","إعادة تحميل الصفحة"],
+ "fr":["Impossible de déterminer votre état de connexion. Rechargez la page pour réessayer.","Recharger la page"],
+ "pt":["Não é possível determinar o estado da sessão. Recarregue a página para tentar novamente.","Recarregar página"],
+ "ru":["Не удалось определить состояние входа. Обновите страницу, чтобы повторить попытку.","Обновить страницу"],
+ "ja":["ログイン状態を確認できません。ページを再読み込みしてお試しください。","ページを再読み込み"],
+ "ko":["로그인 상태를 확인할 수 없습니다. 페이지를 새로고침한 후 다시 시도하세요.","페이지 새로고침"],
+ "it":["Impossibile determinare lo stato di accesso. Ricarica la pagina per riprovare.","Ricarica pagina"]
+}
