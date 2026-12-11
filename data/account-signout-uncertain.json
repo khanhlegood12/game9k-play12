@@ -1,0 +1,14 @@
+{
+ "vi":"Không thể xác nhận đã đăng xuất. Hãy kiểm tra trạng thái đăng nhập trước khi thử lại.",
+ "en":"Could not confirm sign-out. Check your sign-in status before trying again.",
+ "zh":"无法确认是否已退出登录。请先检查登录状态，再重试。",
+ "es":"No se pudo confirmar el cierre de sesión. Comprueba el estado de tu sesión antes de volver a intentarlo.",
+ "hi":"साइन आउट की पुष्टि नहीं हो सकी। फिर प्रयास करने से पहले साइन इन की स्थिति जांचें।",
+ "ar":"تعذر تأكيد تسجيل الخروج. تحقق من حالة تسجيل الدخول قبل المحاولة مجدداً.",
+ "fr":"Impossible de confirmer la déconnexion. Vérifiez votre état de connexion avant de réessayer.",
+ "pt":"Não foi possível confirmar a saída. Verifique o estado da sessão antes de tentar novamente.",
+ "ru":"Не удалось подтвердить выход. Проверьте состояние входа, прежде чем повторить попытку.",
+ "ja":"ログアウトを確認できませんでした。再試行する前にログイン状態を確認してください。",
+ "ko":"로그아웃 여부를 확인할 수 없습니다. 다시 시도하기 전에 로그인 상태를 확인하세요.",
+ "it":"Impossibile confermare la disconnessione. Controlla lo stato di accesso prima di riprovare."
+}

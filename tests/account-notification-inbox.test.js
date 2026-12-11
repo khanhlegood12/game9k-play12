@@ -40,3 +40,9 @@ test('same-account session refresh and overlapping loads cannot revive old data'
  pending[0].resolve({data:[{...page()[0],title:'Old'}]});pending[1].resolve({data:[{...page()[0],title:'Older session'}]});await Promise.all([first,second]);
  assert.equal(states.at(-1).status,'ready');assert.equal(states.at(-1).rows[0].title,'Current');assert.equal(states.at(-1).page,1);inbox.dispose();
 });
+test('a synchronous account switch during loading stops the old transport before it starts',async()=>{
+ const states=[],requests=[];let inbox,switched=false;
+ inbox=createNotificationInbox({onState:state=>{states.push(state);if(state.status==='loading' && !switched){switched=true;inbox.setSession(b)}},fetchPage:async req=>{requests.push(req);return {data:page(0,1)}}});
+ inbox.setSession(a);assert.equal(await inbox.load(),true);assert.equal(requests.length,0);assert.deepEqual(states.at(-1),{status:'idle',userId:null,rows:[]});
+ assert.equal(await inbox.load(),true);assert.equal(requests.length,1);assert.equal(requests[0].userId,b);assert.equal(states.at(-1).status,'ready');assert.equal(states.at(-1).userId,b);inbox.dispose();
+});

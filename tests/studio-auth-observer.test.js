@@ -9,3 +9,19 @@ test('dispose blocks scheduled work, late bootstrap and errors; unsubscribes onc
 test('bootstrap errors fail visibly only while still current',async()=>{const f=fixture();await tick();f.resolve({error:Error('unavailable')});await tick();assert.equal(f.errors.length,1);f.stop();const g=fixture();await tick();g.emit('SIGNED_OUT',null);g.reject(Error('obsolete'));await tick();assert.equal(g.errors.length,0);g.stop()});
 test('invalid auth subscriptions fail closed',()=>{assert.throws(()=>observeStudioSession({auth:{onAuthStateChange(){return {}},getSession(){}},onSession(){},onError(){},load(){}}),/Session unavailable/)});
 test('synchronous auth event during subscription wins over bootstrap',async()=>{const sessions=[],loads=[],tasks=[];let resolve,unsubscribed=0;const stop=observeStudioSession({auth:{onAuthStateChange(fn){fn('INITIAL_SESSION',{user:b});return {data:{subscription:{unsubscribe(){unsubscribed++}}}}},getSession(){return new Promise(r=>resolve=r)}},onSession:u=>sessions.push(u),onError:()=>assert.fail('unexpected error'),load:u=>loads.push(u),schedule:fn=>tasks.push(fn)});await tick();resolve({data:{session:{user:a}}});await tick();tasks.forEach(fn=>fn());assert.deepEqual(sessions,[b]);assert.deepEqual(loads,[b]);stop();assert.equal(unsubscribed,1)});
+test('same-account profile updates replace stale metadata and queued loads',async()=>{
+ const f=fixture();await tick();
+ const oldUser={id:'a',email:'old@example.invalid',user_metadata:{full_name:'Old name'},created_at:'2025-01-01T00:00:00Z'};
+ const newUser={id:'a',email:'new@example.invalid',user_metadata:{full_name:'New name'},created_at:'2025-01-01T00:00:00Z'};
+ f.emit('SIGNED_IN',oldUser);f.emit('USER_UPDATED',newUser);
+ f.resolve({data:{session:{user:oldUser}}});await tick();
+ assert.deepEqual(f.sessions,[oldUser,newUser]);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.loads,[newUser]);
+ const {accountDisplayName,accountDisplayEmail,accountCreatedAt}=require('../lib/account-profile-display');
+ assert.equal(accountDisplayName(f.sessions.at(-1)),'New name');assert.equal(accountDisplayEmail(f.sessions.at(-1)),'new@example.invalid');assert.ok(accountCreatedAt(f.sessions.at(-1),'en'));
+ f.stop();
+});
+test('sign-out after profile update prevents all previously queued loads',async()=>{
+ const f=fixture();await tick();f.emit('USER_UPDATED',{id:'a',user_metadata:{name:'Updated'}});f.emit('SIGNED_OUT',null);
+ f.resolve({data:{session:{user:a}}});await tick();f.scheduled.forEach(fn=>fn());
+ assert.equal(f.sessions.at(-1),null);assert.deepEqual(f.loads,[null]);f.stop();
+});
