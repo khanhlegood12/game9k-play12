@@ -52,7 +52,7 @@ test('round creation fields are grouped and translated without changing their va
   for (const [lang, label] of Object.entries(labels)) assert.ok(label.trim(), lang);
   const client = fs.readFileSync('app/components/studio-client.js','utf8');
   const form = client.split('<form className="studio-form" onSubmit={addRound}>')[1].split('</form>')[0];
-  assert.equal((form.match(/<fieldset className="studio-form-group">/g) || []).length, 2);
+  assert.equal((form.match(/<fieldset disabled=\{busy\} className="studio-form-group">/g) || []).length, 2);
   assert.match(form, /<legend>\{formGroups\[0\]\}<\/legend>/);
   assert.match(form, /<legend>\{fundingFormGroups\[lang\]\}<\/legend>/);
   for (const field of ['studio_name','game_title','version','round.description','round.status']) assert.ok(form.includes(field), field);

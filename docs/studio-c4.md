@@ -224,3 +224,9 @@ response is handled by the existing uncertain-write flow rather than retried;
 it does not establish rollback, and a refresh or self-check is not a fence
 against a delayed commit. The SDK and browser tests use fictional intercepted
 responses, not real PostgREST or production writes.
+
+During admin Funding round creation the round fields are temporarily disabled
+and a localized pending status is shown. This prevents edits made while the
+request is in flight from being erased by a successful response. After the
+request and its refresh complete, fields are editable again; an unknown outcome
+preserves the draft and remains separately fenced against another write.
