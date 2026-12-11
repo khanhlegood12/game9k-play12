@@ -21,3 +21,22 @@ test('invalid session input clears state and cancels prior request',async()=>{
  const inbox=createNotificationInbox({onState:s=>states.push(s),fetchPage:p=>{signal=p.signal;return new Promise(r=>{complete=r})}});
  inbox.setSession(a);const old=inbox.load();await Promise.resolve();assert.throws(()=>inbox.setSession('invalid'),/Invalid session/);assert.equal(signal.aborted,true);assert.deepEqual(states.at(-1),{status:'idle',userId:null,rows:[]});complete({data:page()});await old;assert.equal(states.at(-1).status,'idle');assert.equal(await inbox.load(),false);inbox.dispose();
 });
+test('page failure is not an empty inbox and supports explicit retry or back',async()=>{
+ const states=[],requests=[];let fail=true;
+ const inbox=createNotificationInbox({onState:s=>states.push(s),fetchPage:async req=>{
+  requests.push(req);if(req.cursor && fail)return {data:null,error:{message:'private'}};
+  return {data:req.cursor?page(8,2):page()};
+ }});
+ inbox.setSession(a);await inbox.load();assert.equal(states.at(-1).status,'ready');assert.equal(await inbox.next(),true);
+ assert.deepEqual(states.at(-1),{status:'error',userId:a,rows:[]});assert.equal(await inbox.next(),false);
+ fail=false;await inbox.load();assert.equal(states.at(-1).status,'ready');assert.equal(states.at(-1).page,2);assert.equal(states.at(-1).rows.length,2);
+ assert.equal(await inbox.back(),true);assert.equal(states.at(-1).page,1);assert.equal(requests.at(-1).cursor,null);inbox.dispose();
+});
+test('same-account session refresh and overlapping loads cannot revive old data',async()=>{
+ const states=[],pending=[];const inbox=createNotificationInbox({onState:s=>states.push(s),fetchPage:req=>new Promise(resolve=>pending.push({req,resolve}))});
+ inbox.setSession(a);const first=inbox.load();await Promise.resolve();const second=inbox.load();await Promise.resolve();assert.equal(pending[0].req.signal.aborted,true);
+ inbox.setSession(a);assert.equal(pending[1].req.signal.aborted,true);const current=inbox.load();await Promise.resolve();
+ pending[2].resolve({data:[{...page()[0],title:'Current'}]});await current;
+ pending[0].resolve({data:[{...page()[0],title:'Old'}]});pending[1].resolve({data:[{...page()[0],title:'Older session'}]});await Promise.all([first,second]);
+ assert.equal(states.at(-1).status,'ready');assert.equal(states.at(-1).rows[0].title,'Current');assert.equal(states.at(-1).page,1);inbox.dispose();
+});

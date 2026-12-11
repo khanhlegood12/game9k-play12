@@ -157,3 +157,60 @@ separate from UI-owned row objects. Navigation booleans only indicate that a
 request was accepted, not that it succeeded; consumers must use state events.
 `canNext` is only a hint based on a full page, not proof of another result.
 The caller must report every auth change, and server RLS remains mandatory.
+
+The composed inbox is also exercised against disposable PGlite through the RPC
+stub, including wrong expected identity, paging, filter reset and logout. This
+still does not test real Supabase auth events, PostgREST or a browser inbox.
+The composition tests also cover a failed next-page request followed by an
+explicit retry or back navigation, and overlapping loads across a same-account
+session refresh. An error is not treated as an empty inbox. These are simulated
+reads, not proof of production session handling.
+
+An unconnected mark controller prevents overlapping local writes, forwards the
+expected user to the adapter, and suppresses late results after a session change
+(including same-user refresh). It emits `unknown` for ambiguous outcomes; a
+boolean return means only that an action was accepted. It never retries or
+optimistically changes the inbox. The caller must wire every auth change, use a
+bounded adapter and refresh when appropriate; a refresh is not a write fence.
+A disposable integration case also holds an old user's write until after a
+local account switch: the SQL write can still commit for the original user,
+while the controller suppresses its late result and the new user's inbox remains
+separate. This models an already-dispatched server operation, not actual network
+or Supabase session handling.
+
+A disposable deletion test confirms the unresolved retention risk: deleting an
+individual notification removes its deduplication key, and a delayed producer
+retry can create a new notification. Deleting the auth user cascades the row
+and a later retry fails its foreign key in this draft. This does not resolve
+backups, concurrent erasure, retry windows, or a future tombstone policy; those
+remain release decisions, not production behavior.
+
+## Separate tombstone experiment — not a retention decision
+
+`supabase/drafts/account_notification_tombstones.sql` is a separate disposable-DB
+experiment layered on the notification draft. It hides scrubbed rows from
+recipients, clears message content and read time, retains the recipient/event
+key, rejects all later replays, and cascades the retained key when the auth user
+is deleted. A privileged scrub RPC is deliberately unavailable to clients.
+PGlite tests cover those basic behaviors. Nothing applies this file remotely.
+
+The retained IDs may themselves be personal data and persist without a configured
+expiry in this experiment. No product or legal retention period, backup-erasure
+policy, privileged caller authorization, purge/retry window, concurrent scrub
+race behavior, audit or abuse controls are approved. Scrubbing a current row
+does not erase prior WAL or backups. A separate privacy/security review and
+real PostgreSQL concurrency and PostgREST testing are required before considering
+this design, a migration, or any production deletion feature.
+
+The first version exposed a race: under READ COMMITTED, an update-only scrub
+could miss an uncommitted insert. The revised experiment inserts or updates a
+tombstone using the producer's unique recipient/event key. Disposable PostgreSQL
+tests exercise both creation-first and scrub-first interleavings and verify a
+mark-read waiting on scrub does not restore the read timestamp. This does not
+prove erasure across every isolation level, failed transactions, account deletion,
+backup, producer or delayed event-ID reuse scenario.
+
+Creating tombstones for unknown events introduces potentially unbounded storage
+and permits a privileged caller to suppress future events. Authorization, abuse
+limits, retention, purging, transaction failure and account-deletion races remain
+unresolved. No expiration or production rollout is authorized by these tests.
