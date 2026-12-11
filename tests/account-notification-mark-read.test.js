@@ -2,7 +2,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {createNotificationMarkRead}=require('../lib/account-notification-mark-read');
 const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',userId='11111111-1111-4111-8111-111111111111';
-test('mark-read draft forwards only ID and interprets exact boolean responses',async()=>{
+test('mark-read draft forwards notification and expected user IDs, interpreting exact booleans',async()=>{
  let captured,reply={data:true,error:null};const controller=new AbortController();
  const mark=createNotificationMarkRead({rpc:(name,args)=>({abortSignal:signal=>{captured={name,args,signal};return Promise.resolve(reply)}})});
  assert.equal(await mark({id,userId,signal:controller.signal}),'marked');assert.equal(captured.name,'game9k_mark_notification_read');assert.deepEqual(captured.args,{p_id:id,p_expected_user_id:userId});assert.ok(captured.signal instanceof AbortSignal);

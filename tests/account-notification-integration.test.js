@@ -6,6 +6,8 @@ const {createNotificationRpcFetcher}=require('../lib/account-notification-rpc');
 const {createNotificationReader}=require('../lib/account-notification-reader');
 const {createNotificationNavigation}=require('../lib/account-notification-navigation');
 const {createNotificationMarkRead}=require('../lib/account-notification-mark-read');
+const {createNotificationInbox}=require('../lib/account-notification-inbox');
+const {createNotificationMarkController}=require('../lib/account-notification-mark-controller');
 test('draft adapter, reader and navigation agree with owner-scoped SQL pagination',{timeout:30000},async()=>{
  const db=new PGlite();
  try{
@@ -68,5 +70,34 @@ test('draft adapter, reader and navigation agree with owner-scoped SQL paginatio
   assert.equal(await mark({id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',userId:other,signal}),'not-found-or-not-owned');
   assert.equal(states.at(-1).rows[0].read_at,null);
   reader.dispose();
+  // Exercise the composed inbox against the same isolated SQL and RPC stub.
+  const inboxStates=[],inbox=createNotificationInbox({fetchPage:createNotificationRpcFetcher(client),onState:s=>inboxStates.push(s)});
+  inbox.setSession(other);await inbox.load();assert.deepEqual(inboxStates.at(-1).rows.map(r=>r.title),['Other']);
+  inbox.setSession(owner);await inbox.load();assert.equal(inboxStates.at(-1).status,'error');assert.deepEqual(inboxStates.at(-1).rows,[]);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);await inbox.load();
+  assert.equal(inboxStates.at(-1).status,'ready');assert.equal(inboxStates.at(-1).rows.length,8);assert.equal(inboxStates.at(-1).page,1);
+  assert.equal(await inbox.next(),true);assert.equal(inboxStates.at(-1).rows.length,2);assert.equal(inboxStates.at(-1).page,2);
+  assert.equal(await inbox.back(),true);assert.equal(inboxStates.at(-1).page,1);
+  inbox.setFilter(true);await inbox.load();assert.equal(inboxStates.at(-1).rows.length,7);assert.ok(inboxStates.at(-1).rows.every(r=>r.read_at===null));
+  const actionStates=[],write=createNotificationMarkController({markRead:mark,onState:s=>actionStates.push(s)});write.setSession(owner);
+  const toMark=inboxStates.at(-1).rows[0].id;assert.equal(await write.mark(toMark),true);assert.equal(actionStates.at(-1).status,'marked');
+  // No optimistic list mutation: the caller must request a fresh observation.
+  assert.ok(inboxStates.at(-1).rows.some(r=>r.id===toMark));await inbox.load();assert.equal(inboxStates.at(-1).rows.length,6);assert.ok(inboxStates.at(-1).rows.every(r=>r.id!==toMark));
+  write.dispose();
+  // Simulate a server already holding A's session when the browser switches
+  // to B. Aborting local waiting cannot roll back the eventual A transaction.
+  const lateId=inboxStates.at(-1).rows[0].id;let release,started,completed;
+  const gate=new Promise(r=>{release=r}),began=new Promise(r=>{started=r}),finished=new Promise(r=>{completed=r}),lateStates=[];
+  const lateWrite=createNotificationMarkController({onState:s=>lateStates.push(s),markRead:async p=>{
+   started();await gate;
+   const r=await db.query('select public.game9k_mark_notification_read($1,$2) result',[p.id,p.userId]);completed();return r.rows[0].result?'marked':'not-found-or-not-owned';
+  }});
+  lateWrite.setSession(owner);const pendingWrite=lateWrite.mark(lateId);await began;lateWrite.setSession(other);await pendingWrite;
+  assert.deepEqual(lateStates.at(-1),{status:'idle',userId:null,id:null});release();await finished;
+  assert.equal(lateStates.at(-1).status,'idle');
+  const committed=(await db.query('select read_at from public.game9k_notifications where id=$1',[lateId])).rows[0].read_at;assert.ok(committed);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);inbox.setSession(other);await inbox.load();assert.deepEqual(inboxStates.at(-1).rows.map(r=>r.title),['Other']);
+  assert.equal(inboxStates.at(-1).rows[0].read_at,null);lateWrite.dispose();
+  inbox.setSession(null);assert.deepEqual(inboxStates.at(-1),{status:'idle',userId:null,rows:[]});inbox.dispose();
  }finally{await db.close()}
 });

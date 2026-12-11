@@ -58,3 +58,18 @@ test('draft producer is service-only and replays the same event without changing
   await db.exec('reset role');const rows=(await db.query('select recipient_id,title,body from public.game9k_notifications order by recipient_id')).rows;assert.deepEqual(rows.map(r=>[r.recipient_id,r.title,r.body]),[[a,'Update','Details'],[b,'Update','Details']]);
  }finally{await db.close()}
 });
+
+test('draft deletion removes dedupe key; account deletion rejects late producer retry',async()=>{
+ const db=new PGlite();try{
+  await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;`);
+  await db.exec(fs.readFileSync('supabase/drafts/account_notifications.sql','utf8'));
+  await db.query('insert into auth.users values ($1)',[a]);
+  const sql='select public.game9k_create_notification($1,$2,$3,$4) id',args=[a,first,'Notice','Body'];
+  await db.exec('set role service_role');const original=(await db.query(sql,args)).rows[0].id;await db.exec('reset role');
+  await db.query('delete from public.game9k_notifications where id=$1',[original]);
+  // A deleted notification has no tombstone: a delayed retry recreates it.
+  await db.exec('set role service_role');const recreated=(await db.query(sql,args)).rows[0].id;assert.notEqual(recreated,original);await db.exec('reset role');
+  await db.query('delete from auth.users where id=$1',[a]);assert.equal((await db.query('select count(*)::int n from public.game9k_notifications')).rows[0].n,0);
+  await db.exec('set role service_role');await assert.rejects(db.query(sql,args),/foreign key constraint/);
+ }finally{await db.close()}
+});
