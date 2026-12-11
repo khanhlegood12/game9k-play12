@@ -121,6 +121,11 @@ assert whether this account has a Studio profile, its review status or its
 eligibility to submit games. It does not expose GitHub PR links or change
 profile storage. Browser tests use fictional mocked sessions.
 
+While a Studio profile save or submission request is pending, the profile
+fields are temporarily disabled and a localized status is shown. The fields
+become editable again after a response or local timeout; an uncertain write
+still requires a separate check and acknowledgement before another write.
+
 The Studio profile's explicit refresh asks for confirmation when the current
 form differs from the last loaded profile (including a new draft). Cancelling
 does not start a read. If the previous save is uncertain, refresh remains

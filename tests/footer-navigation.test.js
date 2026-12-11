@@ -43,3 +43,10 @@ test('Studio navigation warning covers every supported locale', () => {
   assert.deepEqual(Object.keys(prompts).sort(), Object.keys(languages).sort());
   for (const [lang, text] of Object.entries(prompts)) assert.ok(typeof text === 'string' && text.trim(), lang);
 });
+
+test('Studio profile pending status covers every supported locale', () => {
+  const messages = require('../data/studio-profile-pending.json');
+  const languages = require('../data/studio-translations.json');
+  assert.deepEqual(Object.keys(messages).sort(), Object.keys(languages).sort());
+  for (const [lang, text] of Object.entries(messages)) assert.ok(typeof text === 'string' && text.trim(), lang);
+});
