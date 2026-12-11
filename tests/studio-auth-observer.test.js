@@ -98,3 +98,19 @@ test('unknown initial event prevents pending bootstrap from silently restoring i
  const f=fixture();await tick();f.emit('FUTURE_EVENT',null);f.resolve({data:{session:{user:a}}});await tick();assert.deepEqual(f.sessions,[null]);assert.equal(f.errors.length,1);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.loads,[]);
  f.emit('SIGNED_OUT',null);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.loads,[null]);f.stop();
 });
+
+test('a newer event during unknown-session clearing suppresses the obsolete error',async()=>{
+ for(const event of ['SIGNED_IN','SIGNED_OUT']){
+  const sessions=[],loads=[],errors=[],tasks=[];let callback,armed=false;
+  const stop=observeStudioSession({auth:{onAuthStateChange(fn){callback=fn;return {data:{subscription:{unsubscribe(){}}}}},getSession:()=>new Promise(()=>{})},
+   onSession:user=>{sessions.push(user);if(armed&&user===null){armed=false;callback(event,event==='SIGNED_IN'?{user:b}:null)}},onError:error=>errors.push(error),load:user=>loads.push(user),schedule:fn=>tasks.push(fn)});
+  callback('SIGNED_IN',{user:a});armed=true;callback('FUTURE_EVENT',null);tasks.forEach(fn=>fn());
+  assert.deepEqual(sessions,[a,null,event==='SIGNED_IN'?b:null]);assert.deepEqual(loads,[event==='SIGNED_IN'?b:null]);assert.equal(errors.length,0);stop();
+ }
+});
+test('dispose during unknown-session clearing suppresses the obsolete error',async()=>{
+ let callback,stop,armed=false;const errors=[],loads=[],tasks=[];
+ stop=observeStudioSession({auth:{onAuthStateChange(fn){callback=fn;return {data:{subscription:{unsubscribe(){}}}}},getSession:()=>new Promise(()=>{})},
+  onSession:user=>{if(armed&&user===null)stop()},onError:error=>errors.push(error),load:user=>loads.push(user),schedule:fn=>tasks.push(fn)});
+ callback('SIGNED_IN',{user:a});armed=true;callback('FUTURE_EVENT',null);tasks.forEach(fn=>fn());assert.deepEqual(errors,[]);assert.deepEqual(loads,[]);
+});

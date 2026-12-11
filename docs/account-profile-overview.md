@@ -159,3 +159,10 @@ even if it carries a session-shaped object or null. A later recognized event
 can recover. This fail-closed behavior may require a client update if Supabase
 adds a new event. It is local presentation fencing, not authentication or a
 guarantee that already-dispatched requests are cancelled.
+
+When an unrecognized or contradictory auth event clears the local identity,
+the session observer suppresses that event's error if its clearing callback
+synchronously processes a newer recognized event or disposes the observer.
+This reentrancy protection is tested with a synthetic callback; it is not a
+claim that real SDK events commonly arrive in that order and does not resolve
+the documented initialization-time storage-error ambiguity.
