@@ -137,3 +137,11 @@ Other client-side navigation and externally caused account changes can still
 discard unsaved work; this does not guard other Studio forms. It is not autosave, cancellation
 of dispatched requests, or a server-side concurrency guarantee. Tests use
 mocked browser traffic.
+
+
+Session observer compatibility: an auth callback event not recognized by the
+current client clears the displayed account and reports an unknown session,
+even if it carries a session-shaped object or null. A later recognized event
+can recover. This fail-closed behavior may require a client update if Supabase
+adds a new event. It is local presentation fencing, not authentication or a
+guarantee that already-dispatched requests are cancelled.

@@ -84,3 +84,17 @@ test('known auth events reject contradictory null and non-null payloads',async()
  const f=fixture();await tick();f.emit('SIGNED_IN',a);f.emit('SIGNED_OUT',b);f.resolve({data:{session:{user:a}}});await tick();
  assert.deepEqual(f.sessions,[a,null]);assert.equal(f.errors.length,1);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.loads,[]);f.stop();
 });
+
+
+test('unknown auth events clear identity, suppress stale work and allow known recovery',async()=>{
+ for(const event of ['FUTURE_EVENT','',null,undefined,42,{}])for(const user of [null,a]){
+  const f=fixture();await tick();f.emit('SIGNED_IN',a);f.emit(event,user);f.resolve({data:{session:{user:a}}});await tick();
+  assert.deepEqual(f.sessions,[a,null]);assert.equal(f.errors.length,1);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.loads,[]);
+  f.emit('SIGNED_IN',b);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.loads,[b]);f.stop();
+ }
+});
+
+test('unknown initial event prevents pending bootstrap from silently restoring identity',async()=>{
+ const f=fixture();await tick();f.emit('FUTURE_EVENT',null);f.resolve({data:{session:{user:a}}});await tick();assert.deepEqual(f.sessions,[null]);assert.equal(f.errors.length,1);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.loads,[]);
+ f.emit('SIGNED_OUT',null);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.loads,[null]);f.stop();
+});

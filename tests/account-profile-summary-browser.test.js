@@ -104,3 +104,21 @@ test('malformed auth event invalidates a pending sign-out result',{skip:!endpoin
   await page.reload();await page.getByText('First fictional name',{exact:true}).waitFor();
  }finally{release?.();await context?.close();await browser.close()}
 });
+
+test('unknown auth events hide account until a known event recovers it',{skip:!endpoint||!executable,timeout:30000},async()=>{
+ const origin=new URL(endpoint);assert.equal(origin.protocol,'http:');assert.equal(origin.hostname,'127.0.0.1');assert.equal(origin.pathname,'/');assert.equal(origin.search,'');assert.equal(origin.hash,'');assert.ok(origin.port);
+ const {chromium}=require('playwright-core'),browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});let context;
+ try{
+  context=await browser.newContext();await context.route('**/*',route=>new URL(route.request().url()).origin===origin.origin?route.continue():route.abort());
+  await context.route('https://project.invalid/**',route=>{const req=route.request(),u=new URL(req.url()),headers={'content-type':'application/json','access-control-allow-origin':'*'};if(u.pathname==='/auth/v1/token')return route.fulfill({status:200,headers,json:session('a@example.invalid')});return route.fulfill({status:404,headers,json:{}})});
+  const page=await context.newPage();page.setDefaultTimeout(7000);await page.addInitScript(()=>localStorage.setItem('playcombo-language','vi'));await page.goto(origin.origin+'/account/');
+  await page.locator('details.auth-email summary').click();await page.getByLabel('Email',{exact:true}).fill('a@example.invalid');await page.getByLabel('Mật khẩu',{exact:true}).fill('fictional');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await page.getByText('First fictional name',{exact:true}).waitFor();
+  const unknown=page.getByText('Không thể xác định trạng thái đăng nhập. Vui lòng tải lại trang để thử lại.',{exact:true});
+  for(const payload of [null,session('b@example.invalid')]){
+   await page.evaluate(value=>{const c=new BroadcastChannel('sb-project-auth-token');c.postMessage({event:'FUTURE_EVENT',session:value});c.close()},payload);
+   await unknown.waitFor();assert.equal(await page.getByText('First fictional name',{exact:true}).count(),0);assert.equal(await page.getByText('Second fictional name',{exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Tiếp tục với Google'}).count(),0);
+   await page.evaluate(value=>{const c=new BroadcastChannel('sb-project-auth-token');c.postMessage({event:'SIGNED_IN',session:value});c.close()},session('a@example.invalid'));
+   await page.getByText('First fictional name',{exact:true}).waitFor();assert.equal(await unknown.count(),0);
+  }
+ }finally{await context?.close();await browser.close()}
+});
