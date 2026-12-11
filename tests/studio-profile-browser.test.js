@@ -100,11 +100,12 @@ test('directory rejects malformed pages and recovers without rendering partial d
 
 test('refresh with no stored profile clears the previously loaded profile form',{skip:!endpoint||!executable,timeout:30000},async()=>{
  const origin=new URL(endpoint);assert.equal(origin.protocol,'http:');assert.equal(origin.hostname,'127.0.0.1');assert.equal(origin.pathname,'/');assert.equal(origin.search,'');assert.equal(origin.hash,'');assert.ok(origin.port);
- const {chromium}=require('playwright-core'),browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});let context,present=true,writes=0,reads=0;
+ const {chromium}=require('playwright-core'),browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});let context,present=true,writes=0,reads=0,logouts=0;
  try{
   context=await browser.newContext();await context.route('**/*',route=>new URL(route.request().url()).origin===origin.origin?route.continue():route.abort());
   await context.route('https://project.invalid/**',route=>{const u=new URL(route.request().url()),headers={'content-type':'application/json','access-control-allow-origin':'*'},user={id:uid,aud:'authenticated',role:'authenticated',email:'a@example.invalid',app_metadata:{provider:'email'},user_metadata:{},created_at:'2026-01-01T00:00:00Z'};
    if(u.pathname==='/auth/v1/token')return route.fulfill({status:200,headers,json:{access_token:jwt,token_type:'bearer',expires_in:3600,refresh_token:'fake',user}});
+   if(u.pathname==='/auth/v1/logout'){logouts++;return route.fulfill({status:204,headers,body:''})}
    if(u.pathname==='/rest/v1/game9k_studio_profiles'){reads++;return route.fulfill({status:200,headers,json:present?[{id,user_id:uid,name:'Previously stored',description:'Previous description',website:'https://example.com',status:'draft',revision:rev,reason:null,updated_at:'2026-01-01T00:00:00Z'}]:[]})}
    if(u.pathname==='/rest/v1/rpc/game9k_save_studio_profile'){writes++;return route.fulfill({status:200,headers,json:id})}
    if(u.pathname.startsWith('/rest/v1/'))return route.fulfill({status:200,headers,json:[]});return route.fulfill({status:404,headers,json:{}});
@@ -126,6 +127,7 @@ test('refresh with no stored profile clears the previously loaded profile form',
   for(const [lang,text] of Object.entries(confirmations)){
    await page.locator('header select').selectOption(lang);let message;page.once('dialog',d=>{message=d.message();return d.dismiss()});const before=reads;
    await panel.getByRole('button',{name:require('../data/studio-profile-extra-translations.json')[lang][2],exact:true}).click();assert.equal(message,text);assert.equal(reads,before);assert.equal(await panel.getByLabel(require('../data/studio-profile-translations.json')[lang][4]).inputValue(),'Unsaved new draft');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,lang);
+   let signout;page.once('dialog',d=>{signout=d.message();return d.dismiss()});await page.getByRole('button',{name:require('../data/account-translations.json')[lang][4],exact:true}).click();assert.equal(signout,require('../data/studio-profile-signout-confirm.json')[lang]);assert.equal(logouts,0);assert.equal(await panel.getByLabel(require('../data/studio-profile-translations.json')[lang][4]).inputValue(),'Unsaved new draft');
    let leave;page.once('dialog',d=>{leave=d.message();return d.dismiss()});await panel.locator('a[href="/studios/"]').click();assert.equal(leave,require('../data/studio-profile-leave-confirm.json')[lang]);assert.equal(new URL(page.url()).pathname,'/studio/');assert.equal(await panel.getByLabel(require('../data/studio-profile-translations.json')[lang][4]).inputValue(),'Unsaved new draft');
   }
   await page.locator('header select').selectOption('vi');page.once('dialog',d=>d.accept());await panel.getByRole('button',{name:'Làm mới danh sách',exact:true}).click();await panel.getByText('Chưa có hồ sơ.',{exact:false}).waitFor();assert.equal(await panel.getByLabel('Tên studio').inputValue(),'Unsaved new draft');
@@ -133,12 +135,14 @@ test('refresh with no stored profile clears the previously loaded profile form',
   present=true;page.once('dialog',d=>d.accept());await panel.getByRole('button',{name:'Làm mới danh sách',exact:true}).click();await panel.getByRole('button',{name:'Lưu thay đổi'}).waitFor();await panel.getByLabel('Mô tả studio').fill('Unsaved changed description');present=false;let warning;page.once('dialog',d=>{warning=d.message();return d.dismiss()});const before=reads;await panel.getByRole('button',{name:'Làm mới danh sách',exact:true}).click();assert.equal(warning,confirmations.vi);assert.equal(reads,before);assert.equal(await panel.getByLabel('Mô tả studio').inputValue(),'Unsaved changed description');page.once('dialog',d=>d.accept());await panel.getByRole('button',{name:'Làm mới danh sách',exact:true}).click();await panel.getByText('Chưa có hồ sơ.',{exact:false}).waitFor();assert.equal(await panel.getByLabel('Mô tả studio').inputValue(),'Unsaved changed description');assert.equal(writes,0);
   let accepted;page.once('dialog',d=>{accepted=d.message();return d.accept()});await panel.locator('a[href="/studios/"]').click();await page.waitForURL('**/studios/');assert.equal(accepted,require('../data/studio-profile-leave-confirm.json').vi);
   await page.goto(origin.origin+'/studio/');await panel.getByRole('button',{name:'Tạo hồ sơ'}).waitFor();let unexpected=false;page.on('dialog',d=>{unexpected=true;return d.dismiss()});await panel.locator('a[href="/studios/"]').click();await page.waitForURL('**/studios/');assert.equal(unexpected,false);
+  await page.goto(origin.origin+'/studio/');await panel.getByRole('button',{name:'Tạo hồ sơ'}).waitFor();await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.getByRole('button',{name:'Tiếp tục với Google'}).waitFor();assert.equal(logouts,1);assert.equal(unexpected,false);
+  page.removeAllListeners('dialog');await page.locator('details.auth-email summary').click();await page.getByLabel('Email',{exact:true}).fill('a@example.invalid');await page.getByLabel('Mật khẩu',{exact:true}).fill('fictional');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await panel.getByRole('button',{name:'Tạo hồ sơ'}).waitFor();await panel.getByLabel('Tên studio').fill('Discard by choice');let signoutAccepted;page.once('dialog',d=>{signoutAccepted=d.message();return d.accept()});await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.getByRole('button',{name:'Tiếp tục với Google'}).waitFor();assert.equal(signoutAccepted,require('../data/studio-profile-signout-confirm.json').vi);assert.equal(logouts,2);assert.equal(await panel.count(),0);
  }finally{await context?.close();await browser.close()}
 });
 
 test('account switch discards an old profile and a delayed owner response',{skip:!endpoint||!executable,timeout:30000},async()=>{
  const origin=new URL(endpoint);assert.equal(origin.protocol,'http:');assert.equal(origin.hostname,'127.0.0.1');assert.equal(origin.pathname,'/');assert.equal(origin.search,'');assert.equal(origin.hash,'');assert.ok(origin.port);
- const {chromium}=require('playwright-core'),browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});const uidB='44444444-4444-4444-8444-444444444444';let context,held,signal,oldReads=0;
+ const {chromium}=require('playwright-core'),browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});const uidB='44444444-4444-4444-8444-444444444444';let context,held,signal,oldReads=0,logouts=0;
  const oldRequested=new Promise(resolve=>{signal=resolve});
  const userA={id:uid,aud:'authenticated',role:'authenticated',email:'a@example.invalid',app_metadata:{provider:'email'},user_metadata:{},created_at:'2026-01-01T00:00:00Z'},userB={...userA,id:uidB,email:'b@example.invalid'};
  const row={id,user_id:uid,name:'Private studio A',description:'Private draft A',website:null,status:'draft',revision:rev,reason:null,updated_at:'2026-01-01T00:00:00Z'};
@@ -146,6 +150,7 @@ test('account switch discards an old profile and a delayed owner response',{skip
   context=await browser.newContext();await context.route('**/*',route=>new URL(route.request().url()).origin===origin.origin?route.continue():route.abort());
   await context.route('https://project.invalid/**',route=>{const u=new URL(route.request().url()),headers={'content-type':'application/json','access-control-allow-origin':'*'};
    if(u.pathname==='/auth/v1/token')return route.fulfill({status:200,headers,json:{access_token:jwt,token_type:'bearer',expires_in:3600,refresh_token:'fake',user:userA}});
+   if(u.pathname==='/auth/v1/logout'){logouts++;return route.fulfill({status:204,headers,body:''})}
    if(u.pathname==='/rest/v1/game9k_studio_profiles'){
     const target=u.searchParams.get('user_id');if(target===`eq.${uid}`){oldReads++;if(oldReads===2){held=route;signal();return}return route.fulfill({status:200,headers,json:[row]})}
     if(target===`eq.${uidB}`)return route.fulfill({status:200,headers,json:[]});return route.fulfill({status:400,headers,json:{message:'unexpected owner'}});
@@ -158,5 +163,6 @@ test('account switch discards an old profile and a delayed owner response',{skip
   await page.evaluate(user=>{const channel=new BroadcastChannel('sb-project-auth-token');channel.postMessage({event:'SIGNED_IN',session:{user}});channel.close()},userB);
   await panel.getByText('Chưa có hồ sơ.',{exact:false}).waitFor();assert.equal(await panel.getByLabel('Tên studio').inputValue(),'');assert.equal(await panel.getByLabel('Mô tả studio').inputValue(),'');
   await held.fulfill({status:200,headers:{'content-type':'application/json','access-control-allow-origin':'*'},json:[row]}).catch(()=>{});assert.equal(await panel.getByLabel('Tên studio').inputValue(),'');assert.equal(await panel.getByLabel('Mô tả studio').inputValue(),'');assert.equal(await panel.getByText('Private studio A',{exact:true}).count(),0);
+  let prompted=false;page.on('dialog',d=>{prompted=true;return d.dismiss()});await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await page.getByRole('button',{name:'Tiếp tục với Google'}).waitFor();assert.equal(prompted,false);assert.equal(logouts,1);
  }finally{await held?.abort().catch(()=>{});await context?.close();await browser.close()}
 });

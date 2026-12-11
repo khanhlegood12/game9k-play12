@@ -22,3 +22,8 @@ test('profile directory leave confirmation covers supported languages',()=>{
  const copy=require('../data/studio-profile-leave-confirm.json'),languages=require('../data/studio-profile-translations.json');
  assert.deepEqual(Object.keys(copy).sort(),Object.keys(languages).sort());for(const value of Object.values(copy))assert.ok(typeof value==='string'&&value.trim());
 });
+
+test('profile sign-out confirmation covers supported languages',()=>{
+ const copy=require('../data/studio-profile-signout-confirm.json'),languages=require('../data/studio-profile-translations.json');
+ assert.deepEqual(Object.keys(copy).sort(),Object.keys(languages).sort());for(const value of Object.values(copy))assert.ok(typeof value==='string'&&value.trim());
+});

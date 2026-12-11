@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useId,useRef,useState} from 'react';
+import {useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import StudioProfileHistory from './studio-profile-history';
 import {createStudioLoadScope} from '../../lib/studio-load-scope';
@@ -20,7 +20,7 @@ import leaveConfirm from '../../data/studio-profile-leave-confirm.json';
 
 const statuses={draft:8,pending:9,approved:10,rejected:11,suspended:12};
 const columns='id,user_id,name,description,website,status,revision,reason,updated_at';
-export default function StudioProfiles({client,user,admin,lang}){
+export default function StudioProfiles({client,user,admin,lang,signOutWarning}){
  const t=profileText[lang],a=adminText[lang],x=extraText[lang];
  const panelRef=useRef(null),descriptionPrefix=useId();
  const [jump,setJump]=useState(null);
@@ -62,6 +62,12 @@ export default function StudioProfiles({client,user,admin,lang}){
  const dirty=!!profile&&(form.name.trim()!==profile.name||form.description!==(profile.description||'')||form.website.trim()!==(profile.website||''));
  // Warn on any visible difference, even whitespace that save would trim.
  const changed=profile?(form.name!==profile.name||form.description!==(profile.description||'')||form.website!==(profile.website||'')):!!(form.name||form.description||form.website);
+ useLayoutEffect(()=>{
+  if(admin||!signOutWarning)return;
+  const entry={userId:user.id,warn:changed||uncertain||busy};
+  signOutWarning.current=entry;
+  return()=>{if(signOutWarning.current===entry)signOutWarning.current=null};
+ },[admin,user.id,changed,uncertain,busy,signOutWarning]);
  useEffect(()=>{
   if(admin||(!changed&&!uncertain&&!busy))return;
   const warn=event=>{event.preventDefault();event.returnValue=''};
