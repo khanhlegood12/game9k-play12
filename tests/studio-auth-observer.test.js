@@ -74,3 +74,13 @@ test('malformed initial snapshot fails closed but a late initial snapshot cannot
  const stop=observeStudioSession({auth,onSession:value=>sessions.push(value),onError:error=>errors.push(error),load:()=>{},schedule:()=>{}});
  callback('INITIAL_SESSION',{user:{}});assert.deepEqual(sessions,[null]);assert.equal(errors.length,1);callback('SIGNED_IN',{user:b});callback('INITIAL_SESSION',{user:{}});assert.deepEqual(sessions,[null,b]);assert.equal(errors.length,1);stop();
 });
+
+test('known auth events reject contradictory null and non-null payloads',async()=>{
+ for(const event of ['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED','PASSWORD_RECOVERY','MFA_CHALLENGE_VERIFIED']){
+  const f=fixture();await tick();f.emit('SIGNED_IN',a);f.emit(event,null);f.resolve({data:{session:{user:a}}});await tick();
+  assert.deepEqual(f.sessions,[a,null],event);assert.equal(f.errors.length,1,event);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.loads,[],event);
+  f.emit('SIGNED_IN',b);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.loads,[b],event);f.stop();
+ }
+ const f=fixture();await tick();f.emit('SIGNED_IN',a);f.emit('SIGNED_OUT',b);f.resolve({data:{session:{user:a}}});await tick();
+ assert.deepEqual(f.sessions,[a,null]);assert.equal(f.errors.length,1);f.scheduled.forEach(fn=>fn());assert.deepEqual(f.loads,[]);f.stop();
+});

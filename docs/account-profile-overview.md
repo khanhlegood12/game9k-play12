@@ -108,3 +108,9 @@ The mocked-auth Chromium regression also injects a malformed same-origin
 broadcast event into the installed SDK: the prior account panel disappears,
 unknown-session feedback is shown, and a reload can restore the fictional
 persisted session. This does not exercise a live Supabase service.
+
+Known Auth events with contradictory payloads (for example, `TOKEN_REFRESHED`
+with null or `SIGNED_OUT` with a session) also enter unknown state rather than
+inferring a sign-in or sign-out. A later valid event can restore state. This
+assumption follows the installed SDK's event emission paths and should be
+rechecked on SDK upgrades; it is not a guarantee about other SDK versions.
