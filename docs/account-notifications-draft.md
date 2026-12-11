@@ -262,3 +262,19 @@ the restart if a synchronous UI callback changes session, disposes the inbox,
 or starts a newer read. Its boolean only means the read was accepted, not that
 it succeeded. As above, neither this helper nor abort can undo a server write.
 There is no notification UI or production connection.
+
+### Installed SDK and simulated transport
+
+A local integration test now exercises the installed Supabase JS SDK's actual
+RPC request serialization through the draft inbox and mark-read adapters. Its
+intercepted fictional HTTP transport calls isolated PGlite SQL and checks
+expected-user parameters, raw microsecond cursors, filtering, owner mismatch,
+read marking and error handling. Additional intercepted tests exercise abort
+on account change and a lost write response without automatic retry.
+
+This stub does **not** implement PostgREST, validate JWTs, exercise CORS or make
+real network calls; it cannot establish production authorization, session
+binding, cancellation or PostgREST compatibility. No migrations were applied.
+A simulated SDK write that ignores an abort also confirms the local controller
+suppresses the old account's eventual result; the stub deliberately allows the
+mock server operation to complete, so this is not evidence of cancellation.
