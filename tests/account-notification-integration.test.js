@@ -5,6 +5,7 @@ const {PGlite}=require('@electric-sql/pglite');
 const {createNotificationRpcFetcher}=require('../lib/account-notification-rpc');
 const {createNotificationReader}=require('../lib/account-notification-reader');
 const {createNotificationNavigation}=require('../lib/account-notification-navigation');
+const {createNotificationMarkRead}=require('../lib/account-notification-mark-read');
 test('draft adapter, reader and navigation agree with owner-scoped SQL pagination',{timeout:30000},async()=>{
  const db=new PGlite();
  try{
@@ -20,9 +21,14 @@ test('draft adapter, reader and navigation agree with owner-scoped SQL paginatio
   await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
   const calls=[];
   const client={rpc:(name,args)=>({abortSignal:async signal=>{
-   calls.push({name,args,signal});assert.equal(name,'game9k_list_notifications');
+   calls.push({name,args,signal});
+   if(name==='game9k_mark_notification_read'){
+    const result=await db.query('select public.game9k_mark_notification_read($1,$2) result',[args.p_id,args.p_expected_user_id]);
+    return {data:result.rows[0].result,error:null};
+   }
+   assert.equal(name,'game9k_list_notifications');
    // Format in SQL so the stub does not round PostgreSQL microseconds to JS milliseconds.
-   const result=await db.query(`select id,title,body,to_char(created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') created_at, case when read_at is null then null else to_char(read_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') end read_at from public.game9k_list_notifications($1,$2,$3,$4)`,[args.p_unread_only,args.p_before_created_at,args.p_before_id,args.p_limit]);
+   const result=await db.query(`select id,title,body,to_char(created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') created_at, case when read_at is null then null else to_char(read_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') end read_at from public.game9k_list_notifications($1,$2,$3,$4,$5)`,[args.p_expected_user_id,args.p_unread_only,args.p_before_created_at,args.p_before_id,args.p_limit]);
    return {data:result.rows,error:null};
   }})};
   const nav=createNotificationNavigation(),states=[];
@@ -34,7 +40,22 @@ test('draft adapter, reader and navigation agree with owner-scoped SQL paginatio
   assert.equal(calls[1].args.p_before_created_at,states[1].nextCursor.createdAt);
   assert.equal(nav.advance(ticket,state.rows),false);
   nav.setFilter(true);ticket=nav.beginRead();await reader.load({userId:owner,...ticket});assert.ok(states.at(-1).rows.every(r=>r.read_at===null));assert.equal(states.at(-1).rows.length,8);
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);nav.clear();ticket=nav.beginRead();await reader.load({userId:other,...ticket});assert.deepEqual(states.at(-1).rows.map(r=>r.title),['Other']);
+  const mark=createNotificationMarkRead(client),signal=new AbortController().signal;
+  const target=states.at(-1).rows[0].id,otherId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  assert.equal(await mark({id:otherId,userId:owner,signal}),'not-found-or-not-owned');
+  assert.equal(await mark({id:target,userId:owner,signal}),'marked');
+  const firstRead=(await db.query('select read_at::text read_at from public.game9k_notifications where id=$1',[target])).rows[0].read_at;
+  assert.ok(firstRead);assert.equal(await mark({id:target,userId:owner,signal}),'marked');
+  assert.equal((await db.query('select read_at::text read_at from public.game9k_notifications where id=$1',[target])).rows[0].read_at,firstRead);
+  nav.setFilter(true);ticket=nav.beginRead();await reader.load({userId:owner,...ticket});
+  assert.equal(states.at(-1).rows.length,8);assert.ok(states.at(-1).rows.every(r=>r.id!==target && r.read_at===null));
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
+  await reader.load({userId:owner,unreadOnly:false,cursor:null});assert.equal(states.at(-1).status,'error');assert.deepEqual(states.at(-1).rows,[]);
+  nav.clear();ticket=nav.beginRead();await reader.load({userId:other,...ticket});assert.deepEqual(states.at(-1).rows.map(r=>r.title),['Other']);
+  assert.equal(await mark({id:target,userId:owner,signal}),'unknown');
+  assert.equal(await mark({id:target,userId:other,signal}),'not-found-or-not-owned');
+  assert.equal(await mark({id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',userId:other,signal}),'not-found-or-not-owned');
+  assert.equal(states.at(-1).rows[0].read_at,null);
   reader.dispose();
  }finally{await db.close()}
 });

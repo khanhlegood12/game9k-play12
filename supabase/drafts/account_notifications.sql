@@ -21,23 +21,25 @@ create policy notifications_recipient_read on public.game9k_notifications for se
 
 -- Keep the first read timestamp on repeated calls. Returns false for a missing
 -- or another user's notification without disclosing which case occurred.
-create function public.game9k_mark_notification_read(p_id uuid)
+-- The expected-user comparison fences an identity switch, not authorization.
+create function public.game9k_mark_notification_read(p_id uuid,p_expected_user_id uuid)
 returns boolean language plpgsql security definer set search_path = '' as $$
 declare v_updated boolean;
 begin
- if auth.uid() is null then raise exception 'Not authorized'; end if;
+ if auth.uid() is null or p_expected_user_id is null or auth.uid() <> p_expected_user_id then raise exception 'Not authorized'; end if;
  update public.game9k_notifications
  set read_at = coalesce(read_at, clock_timestamp())
  where id = p_id and recipient_id = auth.uid();
  v_updated := found;
  return v_updated;
 end $$;
-revoke all on function public.game9k_mark_notification_read(uuid) from public,anon,authenticated;
-grant execute on function public.game9k_mark_notification_read(uuid) to authenticated;
+revoke all on function public.game9k_mark_notification_read(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.game9k_mark_notification_read(uuid,uuid) to authenticated;
 
 -- Read as the invoking user so table column grants and RLS remain in force.
 -- Cursor fields must be provided together; callers restart when filter changes.
 create function public.game9k_list_notifications(
+ p_expected_user_id uuid,
  p_unread_only boolean default false,
  p_before_created_at timestamptz default null,
  p_before_id uuid default null,
@@ -45,7 +47,7 @@ create function public.game9k_list_notifications(
 ) returns table(id uuid,title text,body text,created_at timestamptz,read_at timestamptz)
 language plpgsql stable security invoker set search_path = '' as $$
 begin
- if auth.uid() is null then raise exception 'Not authorized'; end if;
+ if auth.uid() is null or p_expected_user_id is null or auth.uid() <> p_expected_user_id then raise exception 'Not authorized'; end if;
  if p_unread_only is null or p_limit is null or p_limit < 1 or p_limit > 8
   or ((p_before_created_at is null) <> (p_before_id is null)) then
   raise exception 'Invalid notification query';
@@ -57,8 +59,8 @@ begin
   and (p_before_created_at is null or (n.created_at,n.id) < (p_before_created_at,p_before_id))
  order by n.created_at desc,n.id desc limit p_limit;
 end $$;
-revoke all on function public.game9k_list_notifications(boolean,timestamptz,uuid,integer) from public,anon,authenticated;
-grant execute on function public.game9k_list_notifications(boolean,timestamptz,uuid,integer) to authenticated;
+revoke all on function public.game9k_list_notifications(uuid,boolean,timestamptz,uuid,integer) from public,anon,authenticated;
+grant execute on function public.game9k_list_notifications(uuid,boolean,timestamptz,uuid,integer) to authenticated;
 
 -- Service-role access is a privileged trust boundary. Event IDs must be stable
 -- per logical event and recipient. A conflicting replay never alters content.
