@@ -15,3 +15,9 @@ not copied. A real editable profile and notification inbox need separate design
 and tests for ownership, RLS, retention, write uncertainty, and account changes
 before any migration or deployment. The screenshots are UI references, not
 evidence those backend capabilities exist here.
+
+The display helper rejects excessive length and hidden control/directional
+characters in session name and email instead of truncating or silently altering
+them. It falls back to the next display name or the existing missing-value copy.
+Ordinary multilingual text remains supported. This is display hygiene, not
+verification of the account holder or the email address.

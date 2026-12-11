@@ -15,3 +15,12 @@ test('reader treats malformed, failed and timeout responses as unavailable',asyn
 test('clear and disposal prevent stale responses from updating the UI',async()=>{
  let finish;const states=[];const reader=createNotificationReader({onState:s=>states.push(s),fetchPage:()=>new Promise(resolve=>{finish=resolve})});const task=reader.load({userId:'one'});await Promise.resolve();reader.clear();finish({data:[row]});await task;assert.equal(states.at(-1).status,'idle');const before=states.length;reader.dispose();await reader.load({userId:'two'});assert.equal(states.length,before);
 });
+test('in-flight cursor is detached from later caller mutations',async()=>{
+ const states=[];let complete,request;
+ const reader=createNotificationReader({onState:s=>states.push(s),fetchPage:p=>{request=p;return new Promise(r=>{complete=r})}});
+ const cursor={createdAt:'2026-01-02T00:00:00.123456Z',id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'};
+ const loading=reader.load({userId:'one',cursor});await Promise.resolve();
+ cursor.createdAt='2025-01-01T00:00:00Z';cursor.id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ assert.deepEqual(request.cursor,{createdAt:'2026-01-02T00:00:00.123456Z',id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'});assert.ok(Object.isFrozen(request.cursor));
+ complete({data:[row]});await loading;assert.equal(states.at(-1).status,'ready');reader.dispose();
+});

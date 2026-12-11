@@ -130,3 +130,19 @@ repeated marking preserving the first timestamp, and an unread-list refresh.
 The database stub is not a real PostgREST or production-session test.
 
 The expected-user fence follows the pattern in the [Family dismissal adapter](https://github.com/khanhlegood11/game9k-play/blob/b1b0a2b6b528a8920b42f03840d63a0bc52032f8/lib/family-dismiss-actions.js). It cannot distinguish two sessions of the same user or cancel a write already committed.
+
+The reader also copies and freezes the requested cursor before awaiting the
+response, so later caller mutations cannot change the boundary being checked.
+This is a local consistency guard, not an authorization boundary.
+
+A disposable integration case simulates the database committing a mark-read
+before its response is lost: the adapter returns unknown, does not retry, and a
+subsequent unread-list refresh reflects the committed state. This simulation
+is not a guarantee that every failed request committed or that a refresh races
+safely with an in-flight write; a delayed transaction may commit after a refresh.
+
+A disposable two-connection PostgreSQL test demonstrates the complementary
+race under READ COMMITTED: an unread refresh can finish before a pending
+mark-read commits, then a later refresh sees it as read. Therefore an observed
+refresh is not a fence for a timed-out write. Any future UI must communicate
+uncertainty rather than claiming the earlier refresh is final.

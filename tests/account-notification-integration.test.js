@@ -49,6 +49,17 @@ test('draft adapter, reader and navigation agree with owner-scoped SQL paginatio
   assert.equal((await db.query('select read_at::text read_at from public.game9k_notifications where id=$1',[target])).rows[0].read_at,firstRead);
   nav.setFilter(true);ticket=nav.beginRead();await reader.load({userId:owner,...ticket});
   assert.equal(states.at(-1).rows.length,8);assert.ok(states.at(-1).rows.every(r=>r.id!==target && r.read_at===null));
+  // Simulate a lost response after the DB commits. Unknown is not rollback;
+  // no automatic retry occurs, and a fresh read reveals the actual state.
+  const uncertainId=states.at(-1).rows[0].id;let writes=0;
+  const loseResponse=createNotificationMarkRead({rpc:(name,args)=>({abortSignal:async()=>{
+   writes++;assert.equal(name,'game9k_mark_notification_read');
+   assert.equal((await db.query('select public.game9k_mark_notification_read($1,$2) result',[args.p_id,args.p_expected_user_id])).rows[0].result,true);
+   throw Error('simulated response loss');
+  }})});
+  assert.equal(await loseResponse({id:uncertainId,userId:owner,signal}),'unknown');assert.equal(writes,1);
+  nav.setFilter(true);ticket=nav.beginRead();await reader.load({userId:owner,...ticket});
+  assert.equal(states.at(-1).status,'ready');assert.equal(states.at(-1).rows.length,7);assert.ok(states.at(-1).rows.every(r=>r.id!==uncertainId));
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
   await reader.load({userId:owner,unreadOnly:false,cursor:null});assert.equal(states.at(-1).status,'error');assert.deepEqual(states.at(-1).rows,[]);
   nav.clear();ticket=nav.beginRead();await reader.load({userId:other,...ticket});assert.deepEqual(states.at(-1).rows.map(r=>r.title),['Other']);
