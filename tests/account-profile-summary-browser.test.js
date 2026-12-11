@@ -33,9 +33,11 @@ test('account summary follows signed-in session without inventing notifications'
   await signIn('a@example.invalid');await summary.getByText('First fictional name',{exact:true}).waitFor();assert.equal(await summary.getByText('a@example.invalid',{exact:true}).count(),1);assert.equal(await summary.locator('time').getAttribute('datetime'),'2026-01-01T00:00:00Z');assert.match(await summary.locator('time').innerText(),/UTC$/);await page.getByText('Thông báo chưa khả dụng; hiện không thể xem hoặc đánh dấu đã đọc.').waitFor();assert.equal(await page.getByText('Chưa có thông báo.',{exact:true}).count(),0);
   // The actual SDK listens for same-origin cross-tab auth messages. Inject a
   // malformed fictional event from another channel without contacting Supabase.
-  await page.evaluate(()=>{const channel=new BroadcastChannel('sb-project-auth-token');channel.postMessage({event:'TOKEN_REFRESHED',session:{user:{}}});channel.close()});
-  await page.getByText('Không thể xác định trạng thái đăng nhập. Vui lòng tải lại trang để thử lại.',{exact:true}).waitFor();assert.equal(await summary.count(),0);assert.equal(await page.getByText('First fictional name',{exact:true}).count(),0);assert.equal(await page.locator('.account-signout').count(),0);assert.equal(await page.getByRole('button',{name:'Tiếp tục với Google'}).count(),0);
-  await page.reload();await summary.getByText('First fictional name',{exact:true}).waitFor();
+  for(const message of [{event:'TOKEN_REFRESHED',session:{user:{}}},{event:'TOKEN_REFRESHED',session:null},{event:'SIGNED_OUT',session:session('b@example.invalid')}]){
+   await page.evaluate(message=>{const channel=new BroadcastChannel('sb-project-auth-token');channel.postMessage(message);channel.close()},message);
+   await page.getByText('Không thể xác định trạng thái đăng nhập. Vui lòng tải lại trang để thử lại.',{exact:true}).waitFor();assert.equal(await summary.count(),0);assert.equal(await page.getByText('First fictional name',{exact:true}).count(),0);assert.equal(await page.getByText('Second fictional name',{exact:true}).count(),0);assert.equal(await page.locator('.account-signout').count(),0);assert.equal(await page.getByRole('button',{name:'Tiếp tục với Google'}).count(),0);
+   await page.reload();await summary.getByText('First fictional name',{exact:true}).waitFor();
+  }
   logoutFails=true;const logoutStarted=new Promise(resolve=>{notifyLogout=resolve});const signOutButton=page.getByRole('button',{name:'Đăng xuất',exact:true});await signOutButton.click();await logoutStarted;assert.equal(await signOutButton.isDisabled(),true);assert.equal(await page.getByRole('status').filter({hasText:'Đang gửi yêu cầu đăng xuất…'}).count(),1);
   const pendingCopy=require('../data/account-signout-pending.json'),uncertainCopy=require('../data/account-signout-uncertain.json');
   await page.setViewportSize({width:320,height:844});for(const [lang,copy] of Object.entries(pendingCopy)){await page.locator('header select').selectOption(lang);await page.getByRole('status').filter({hasText:copy}).waitFor();assert.equal(await page.locator('.account-signout').isDisabled(),true);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,`pending ${lang}`)}
@@ -78,5 +80,27 @@ test('sign-out timeout remains uncertain after a late error response',{skip:!end
   const button=page.getByRole('button',{name:'Đăng xuất',exact:true});await button.waitFor();await page.clock.install();await button.click();await started;assert.equal(await button.isDisabled(),true);
   await page.clock.fastForward(21000);const warning=page.getByText('Không thể xác nhận đã đăng xuất. Hãy kiểm tra trạng thái đăng nhập trước khi thử lại.',{exact:true});await warning.waitFor();assert.equal(await button.isEnabled(),true);assert.equal(requests,1);assert.equal(await page.getByText('First fictional name',{exact:true}).count(),1);
   const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/auth/v1/logout');release();await response;await page.evaluate(()=>Promise.resolve());assert.equal(await warning.count(),1);assert.equal(await page.getByText('late fictional error',{exact:true}).count(),0);assert.equal(requests,1);
+ }finally{release?.();await context?.close();await browser.close()}
+});
+test('malformed auth event invalidates a pending sign-out result',{skip:!endpoint||!executable,timeout:30000},async()=>{
+ const origin=new URL(endpoint);assert.equal(origin.protocol,'http:');assert.equal(origin.hostname,'127.0.0.1');assert.equal(origin.pathname,'/');assert.equal(origin.search,'');assert.equal(origin.hash,'');assert.ok(origin.port);
+ const {chromium}=require('playwright-core');const browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});let context,release;
+ try{
+  context=await browser.newContext();await context.route('**/*',route=>new URL(route.request().url()).origin===origin.origin?route.continue():route.abort());
+  let notify,calls=0;const started=new Promise(resolve=>{notify=resolve});
+  await context.route('https://project.invalid/**',route=>{
+   const req=route.request(),u=new URL(req.url()),headers={'content-type':'application/json','access-control-allow-origin':'*'};
+   if(u.pathname==='/auth/v1/token')return route.fulfill({status:200,headers,json:session('a@example.invalid')});
+   if(u.pathname==='/auth/v1/logout'){calls++;notify();return new Promise(resolve=>{release=()=>{release=null;resolve(route.fulfill({status:400,headers,json:{message:'fictional late failure'}}))}})}
+   return route.fulfill({status:404,headers,json:{}});
+  });
+  const page=await context.newPage();page.setDefaultTimeout(7000);await page.addInitScript(()=>localStorage.setItem('playcombo-language','vi'));await page.goto(origin.origin+'/account/');
+  await page.locator('details.auth-email summary').click();await page.getByLabel('Email',{exact:true}).fill('a@example.invalid');await page.getByLabel('Mật khẩu',{exact:true}).fill('fictional-password');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  const button=page.getByRole('button',{name:'Đăng xuất',exact:true});await button.waitFor();await button.click();await started;assert.equal(await button.isDisabled(),true);
+  await page.evaluate(()=>{const channel=new BroadcastChannel('sb-project-auth-token');channel.postMessage({event:'TOKEN_REFRESHED',session:null});channel.close()});
+  const unknown=page.getByText('Không thể xác định trạng thái đăng nhập. Vui lòng tải lại trang để thử lại.',{exact:true});await unknown.waitFor();assert.equal(await page.getByText('First fictional name',{exact:true}).count(),0);
+  const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/auth/v1/logout');release();await response;await page.evaluate(()=>new Promise(resolve=>setTimeout(resolve,50)));
+  assert.equal(await unknown.count(),1);assert.equal(await page.getByText('Không thể xác nhận đã đăng xuất. Hãy kiểm tra trạng thái đăng nhập trước khi thử lại.',{exact:true}).count(),0);assert.equal(calls,1);
+  await page.reload();await page.getByText('First fictional name',{exact:true}).waitFor();
  }finally{release?.();await context?.close();await browser.close()}
 });
