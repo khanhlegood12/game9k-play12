@@ -263,3 +263,13 @@ The interest registration browser suite also simulates a cross-tab account
 change while an intercepted write is held. The old account's late local result
 cannot fence the new account or restore its draft. This does not cancel a write
 that reached a real server and does not test real Supabase authentication.
+
+On an open Funding round, a signed-in user can voluntarily check for their own
+existing interest registration before submitting. The bounded read requests only
+an ID scoped to the current user and round. An observed registration disables
+another insert for that round in the current session; failed subsequent checks
+keep that local fence, while a later successful empty check removes it. Other
+rounds remain independent. The displayed result is point-in-time, may not match
+currently typed content and is not a guarantee against a concurrent registration;
+the database constraint remains authoritative. This is not an automatic
+preflight, an update function, or an authenticated production end-to-end test.

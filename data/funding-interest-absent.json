@@ -1,0 +1,14 @@
+{
+ "vi":"Không thấy đăng ký trong lần kiểm tra này. Đây chỉ là kết quả tại thời điểm kiểm tra, không bảo đảm đăng ký sau đó không bị trùng.",
+ "en":"No registration was found in this check. This is a point-in-time result and does not guarantee a later submission will not be a duplicate.",
+ "zh":"本次检查未找到登记。这只是检查时的结果，不能保证之后提交不会重复。",
+ "es":"No se encontró ningún registro en esta comprobación. Es un resultado puntual y no garantiza que un envío posterior no sea duplicado.",
+ "hi":"इस जाँच में कोई पंजीकरण नहीं मिला। यह केवल उस समय का परिणाम है और बाद में डुप्लिकेट न होने की गारंटी नहीं देता।",
+ "ar":"لم يُعثر على تسجيل في هذا التحقق. هذه نتيجة في وقت محدد ولا تضمن عدم تكرار إرسال لاحق.",
+ "fr":"Aucune inscription n’a été trouvée lors de cette vérification. Ce résultat ponctuel ne garantit pas qu’un envoi ultérieur ne fera pas doublon.",
+ "pt":"Nenhum registro foi encontrado nesta verificação. É um resultado pontual e não garante que um envio posterior não seja duplicado.",
+ "ru":"При этой проверке регистрация не найдена. Это результат на текущий момент, который не гарантирует отсутствие дубликата при последующей отправке.",
+ "ja":"今回の確認では登録が見つかりませんでした。確認時点の結果であり、後の送信が重複しないことを保証するものではありません。",
+ "ko":"이번 확인에서 등록을 찾지 못했습니다. 확인 시점의 결과이며 이후 제출이 중복되지 않는다고 보장하지 않습니다.",
+ "it":"Nessuna registrazione trovata in questa verifica. È un risultato relativo a questo momento e non garantisce che un invio successivo non sia duplicato."
+}
