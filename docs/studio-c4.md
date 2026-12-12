@@ -349,3 +349,21 @@ exercise starts a refresh during the close confirmation. These safeguards do
 not establish current server state, guarantee admin authorization, prevent
 cross-device races, cancel dispatched requests, or make offset pagination a
 transactional snapshot; database policies and close enforcement remain vital.
+
+Funding proposal actions also use a synchronous copy of the latest validated
+proposal read, invalidated as soon as refresh starts and on component cleanup.
+Submissions check that copy for known active versions; reviews and copying a
+rejected proposal compare the displayed proposal fields against it, including
+after confirmation. A re-entrant review cannot dispatch a second request after
+the first has acquired the action lock. The uncertain submission unlock also
+requires the latest completed refresh acknowledgement synchronously. Browser
+tests use fictional traffic and exercise refresh-during-confirmation and
+re-entrant review; they cannot establish production timing, authentication, or
+remote state. Reads are advisory and point-in-time, and server constraints and
+RPC authorization remain authoritative.
+
+The optional `funding-proposal-concurrency.test.js` was run against an isolated
+local PostgreSQL instance with fictional identities and repository migrations.
+It exercises concurrent case-insensitive active-version inserts, competing
+approve/reject decisions, and rollback of both insert and approval. It does
+not exercise production Supabase, PostgREST or real authentication.
