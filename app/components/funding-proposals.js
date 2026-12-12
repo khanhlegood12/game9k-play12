@@ -33,7 +33,7 @@ function ProposalDate({value,label,lang}){
 
 // Server RPCs enforce ownership and admin authorization; local gates only
 // suppress duplicate clicks and stale component results, not remote writes.
-export default function FundingProposals({client,user,admin,games,lang,gamesReady=true,gamesError=false,draftWarning,canAct}){
+export default function FundingProposals({client,user,admin,games,lang,gamesReady=true,gamesError=false,draftWarning,canAct,isSessionCurrent}){
  const t=texts[lang],st=studioText[lang];
  const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(false),[notice,setNotice]=useState(null),[busy,setBusy]=useState(false),[page,setPage]=useState(1);
  const [filter,setFilter]=useState(admin?'pending':'all'),[search,setSearch]=useState('');
@@ -64,6 +64,7 @@ export default function FundingProposals({client,user,admin,games,lang,gamesRead
  const duplicate=!admin&&!loading&&!error&&hasKnownActiveVersion(rows,user.id,game,version);
  const live=useRef(false),sequence=useRef(0),scope=useRef(null),action=useRef(null),locked=useRef(false);
  async function load(){
+  if(!isSessionCurrent?.())return;
   snapshot.current.invalidate();checkedRef.current=false;setJump(null);const pendingCheck=uncertainRef.current?uncertainSubmission:null;const generation=++sequence.current;scope.current?.cancel();const read=createStudioLoadScope();scope.current=read;setLoading(true);setError(false);if(uncertainRef.current){setChecked(false);setUncertainMatchCount(null)}if(reviewFences.current.size)updateReviewFences(map=>{for(const [id,value] of map)map.set(id,{...value,checked:false,searched:false,observedStatus:null});return map});
   try{
    const {data,error}=validateFundingProposals(await read.wait(()=>fetchAllPages((start,end)=>{
@@ -71,8 +72,8 @@ export default function FundingProposals({client,user,admin,games,lang,gamesRead
     if(!admin)q=q.eq('studio_user_id',user.id);
     return q.order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,end);
    },500,read.signal)),admin?undefined:user.id);
-   if(live.current&&generation===sequence.current){if(error){setError(true)}else{snapshot.current.install(data);setRows(data||[]);setError(false);if(submitFences.current.size)updateSubmitFences(map=>{for(const [id,value] of map)if(data.some(row=>row.id===id&&row.studio_user_id===value.studio_user_id&&row.submission_id===value.submission_id&&row.version===value.version))map.delete(id);return map});if(refreshFences.current.size)updateRefreshFences(map=>{for(const [id,value] of map)if(data.some(row=>row.id===id&&row.status===value.expected))map.delete(id);return map});if(uncertainRef.current&&pendingCheck){checkedRef.current=true;setChecked(true);setUncertainMatchCount(countMatchingVersions(data,user.id,pendingCheck.id,pendingCheck.version))}if(reviewFences.current.size)updateReviewFences(map=>{for(const [id,value] of map){const observed=data.find(row=>row.id===id);map.set(id,{...value,checked:observed?.status==='pending',searched:true,observedStatus:observed?.status||null})}return map})}}
-  }catch{if(live.current&&generation===sequence.current)setError(true)}finally{read.finish();if(scope.current===read)scope.current=null;if(live.current&&generation===sequence.current)setLoading(false)}
+   if(live.current&&isSessionCurrent?.()&&generation===sequence.current){if(error){setError(true)}else{snapshot.current.install(data);setRows(data||[]);setError(false);if(submitFences.current.size)updateSubmitFences(map=>{for(const [id,value] of map)if(data.some(row=>row.id===id&&row.studio_user_id===value.studio_user_id&&row.submission_id===value.submission_id&&row.version===value.version))map.delete(id);return map});if(refreshFences.current.size)updateRefreshFences(map=>{for(const [id,value] of map)if(data.some(row=>row.id===id&&row.status===value.expected))map.delete(id);return map});if(uncertainRef.current&&pendingCheck){checkedRef.current=true;setChecked(true);setUncertainMatchCount(countMatchingVersions(data,user.id,pendingCheck.id,pendingCheck.version))}if(reviewFences.current.size)updateReviewFences(map=>{for(const [id,value] of map){const observed=data.find(row=>row.id===id);map.set(id,{...value,checked:observed?.status==='pending',searched:true,observedStatus:observed?.status||null})}return map})}}
+  }catch{if(live.current&&isSessionCurrent?.()&&generation===sequence.current)setError(true)}finally{read.finish();if(scope.current===read)scope.current=null;if(live.current&&isSessionCurrent?.()&&generation===sequence.current)setLoading(false)}
  }
  useEffect(()=>{live.current=true;setBusy(false);void load();return()=>{live.current=false;sequence.current++;scope.current?.cancel();action.current?.cancel();action.current=null;locked.current=false;uncertainRef.current=false;checkedRef.current=false;snapshot.current.invalidate();reviewFences.current=new Map();refreshFences.current=new Map();submitFences.current=new Map()}},[client,user.id,admin]);
  async function submit(e){
@@ -81,10 +82,10 @@ export default function FundingProposals({client,user,admin,games,lang,gamesRead
   locked.current=true;setBusy(true);setNotice('pending');const work=createStudioLoadScope();action.current=work;
   try{
    const result=await work.wait(()=>client.rpc('game9k_submit_funding_proposal',{p_submission_id:game,p_expected_user_id:user.id,p_version:version,p_description:description}).abortSignal(work.signal));
-   if(!live.current||action.current!==work)return;
+   if(!live.current||!isSessionCurrent?.()||action.current!==work)return;
    if(result.error||!isProposalId(result.data)){setUncertainSubmission(submitted);uncertainRef.current=true;checkedRef.current=false;setUncertain(true);setChecked(false);setNotice('unknown');return}
    updateSubmitFences(map=>map.set(result.data,{id:result.data,submission_id:submitted.id,title:submitted.title,studio_user_id:user.id,version:submitted.version,status:'pending'}));setVersion('');setDescription('');setNotice('success');await load();
-  }catch{if(live.current&&action.current===work){setUncertainSubmission(submitted);uncertainRef.current=true;checkedRef.current=false;setUncertain(true);setChecked(false);setNotice('unknown')}}finally{work.finish();if(action.current===work){action.current=null;locked.current=false;if(live.current)setBusy(false)}}
+  }catch{if(live.current&&isSessionCurrent?.()&&action.current===work){setUncertainSubmission(submitted);uncertainRef.current=true;checkedRef.current=false;setUncertain(true);setChecked(false);setNotice('unknown')}}finally{work.finish();if(action.current===work){action.current=null;locked.current=false;if(live.current&&isSessionCurrent?.())setBusy(false)}}
  }
  function useRejected(row){
   const selectedGame=games.find(g=>g.id===row.submission_id);
@@ -102,9 +103,9 @@ export default function FundingProposals({client,user,admin,games,lang,gamesRead
   locked.current=true;setBusy(true);setNotice(null);const work=createStudioLoadScope();action.current=work;
   try{
    const result=await work.wait(()=>client.rpc('game9k_review_funding_proposal',{p_proposal_id:row.id,p_expected_admin_id:user.id,p_approve:approve,p_reason:approve?null:reason}).abortSignal(work.signal));
-   if(!live.current||action.current!==work)return;
+   if(!live.current||!isSessionCurrent?.()||action.current!==work)return;
    if(!isExpectedVoidWrite(result)){updateReviewFences(map=>map.set(row.id,{id:row.id,title:row.game_title,version:row.version,checked:false}));return}updateRefreshFences(map=>map.set(row.id,{id:row.id,title:row.game_title,version:row.version,expected:approve?'approved':'rejected'}));setNotice('success');await load();
-  }catch{if(live.current&&action.current===work)updateReviewFences(map=>map.set(row.id,{id:row.id,title:row.game_title,version:row.version,checked:false}))}finally{work.finish();if(action.current===work){action.current=null;locked.current=false;if(live.current)setBusy(false)}}
+  }catch{if(live.current&&isSessionCurrent?.()&&action.current===work)updateReviewFences(map=>map.set(row.id,{id:row.id,title:row.game_title,version:row.version,checked:false}))}finally{work.finish();if(action.current===work){action.current=null;locked.current=false;if(live.current&&isSessionCurrent?.())setBusy(false)}}
  }
  const query=search.trim().toLowerCase();
  const visibleRows=rows.filter(row=>(filter==='all'||row.status===filter)&&(!query||[row.game_title,row.studio_name,row.version].some(value=>typeof value==='string'&&value.toLowerCase().includes(query))));

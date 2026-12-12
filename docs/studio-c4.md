@@ -381,3 +381,16 @@ during review confirmation and returns a denied admin check; no review is sent.
 This local check is not remote authorization,
 a transactional read or a guarantee against actions on other devices; it does
 not cancel a request that has already been sent.
+
+Account-scoped Studio profile and proposal components now include a local
+identity-transition epoch in their keys. Even if A → B → A auth events are
+batched into one React render, the old components are replaced and their local
+account-specific drafts and fences do not carry into the new session. A
+same-account token refresh does not increment this epoch. Proposal callbacks
+also capture the parent identity revision at render; stale callbacks and late
+read/write responses cannot update the new proposal component. The mocked
+browser test reproduced the batched-transition draft retention before this
+change, then verified draft reset, same-account refresh preservation, and a late
+fictional write response against a later draft. A dispatched write may still
+commit remotely; session-local uncertainty does not persist across accounts or
+reloads, and server-side ownership and uniqueness remain authoritative.
