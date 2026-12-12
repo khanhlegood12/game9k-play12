@@ -36,7 +36,7 @@ test('funding cards surface the availability status with the round title', () =>
 test('funding feedback appears beside its source and load errors do not imply empty lists', () => {
   const client = fs.readFileSync('app/components/studio-client.js','utf8');
   const funding = client.split("mode === 'funding' && <>")[1];
-  const rounds = funding.split('<h2>{ft[2]}</h2>')[1].split('</section>')[0];
+  const rounds = funding.split('<h2 tabIndex={-1} ref={fundingRoundsHeadingRef}>{ft[2]}</h2>')[1].split('</section>')[0];
   const form = funding.split('<h2>{ft[13]}</h2>')[1].split('</section>')[0];
   const interests = funding.split('<h2>{ft[11]}</h2>')[1].split('</section>')[0];
   assert.match(rounds, /fundingRoundError/);
