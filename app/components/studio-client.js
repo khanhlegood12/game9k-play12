@@ -583,7 +583,7 @@ export default function StudioClient({ mode }) {
   }
   async function checkOwnInterest(id) {
     const current = actionIsCurrent();
-    if (!current || !user || busy || interestCheckScopes.current.has(id)) return;
+    if (!current || !user || busy || !actionGate.current?.isAvailable() || interestCheckScopes.current.has(id)) return;
     const scope = createStudioLoadScope(); interestCheckScopes.current.set(id, scope);
     setInterestChecks(prev => ({...prev, [id]:'checking'}));
     try {
