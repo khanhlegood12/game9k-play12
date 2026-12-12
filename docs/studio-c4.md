@@ -290,3 +290,12 @@ the previously displayed round status before the loading state renders. A
 failed refresh still blocks registration; drafts remain in component memory.
 This local check does not guarantee the round stays open after a successful
 refresh; server-side round-close enforcement remains necessary.
+
+Interest values that differ from the session's confirmed snapshot can be
+viewed and manually copied from a collapsed recovery section, including when
+rounds are filtered, closed, missing or fail to load. The read-only section
+identifies each round by ID and uses currently available round metadata only.
+It does not save, submit, update, or establish whether the server received the
+values. It is cleared on account change and lost on reload. Confirmed unchanged
+values are not listed as drafts; uncertain writes can still have reached the
+server. Browser coverage uses fictional intercepted responses.

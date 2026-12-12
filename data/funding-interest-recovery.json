@@ -1,0 +1,14 @@
+{
+ "vi":["Xem bản nháp quan tâm trong phiên này","Bạn có thể chọn và sao chép nội dung bên dưới, kể cả khi đợt không còn hiển thị. Đây chỉ là nội dung trong trang này, không chứng minh máy chủ đã hoặc chưa nhận được; không tự lưu và sẽ mất khi tải lại hoặc đổi tài khoản."],
+ "en":["View interest drafts in this session","You can select and copy the content below, even if a round is no longer shown. This is only content on this page; it does not prove whether the server received it. It is not automatically saved and will be lost on reload or account change."],
+ "zh":["查看本次会话的意向草稿","即使项目不再显示，您也可以选择并复制以下内容。这只是此页面上的内容，不能证明服务器是否收到；内容不会自动保存，刷新或切换账户时将丢失。"],
+ "es":["Ver borradores de interés de esta sesión","Puedes seleccionar y copiar el contenido aunque la ronda ya no aparezca. Solo está en esta página y no demuestra si el servidor lo recibió. No se guarda automáticamente y se perderá al recargar o cambiar de cuenta."],
+ "hi":["इस सत्र के रुचि मसौदे देखें","राउंड न दिखने पर भी नीचे की सामग्री चुनकर कॉपी कर सकते हैं। यह केवल इसी पृष्ठ पर है; इससे सिद्ध नहीं होता कि सर्वर को यह मिला या नहीं। यह अपने आप नहीं सहेजी जाती और रीलोड या खाता बदलने पर मिट जाएगी।"],
+ "ar":["عرض مسودات الاهتمام في هذه الجلسة","يمكنك تحديد المحتوى أدناه ونسخه حتى إن لم تعد الجولة ظاهرة. هذا المحتوى موجود في هذه الصفحة فقط ولا يثبت ما إذا كان الخادم قد استلمه. لا يُحفظ تلقائياً وسيُفقد عند إعادة التحميل أو تغيير الحساب."],
+ "fr":["Voir les brouillons d’intérêt de cette session","Vous pouvez sélectionner et copier le contenu ci-dessous même si la ronde n’apparaît plus. Il se trouve uniquement sur cette page et ne prouve pas si le serveur l’a reçu. Il n’est pas enregistré automatiquement et sera perdu au rechargement ou au changement de compte."],
+ "pt":["Ver rascunhos de interesse desta sessão","Você pode selecionar e copiar o conteúdo abaixo mesmo que a rodada não apareça mais. Ele está apenas nesta página e não comprova se o servidor o recebeu. Não é salvo automaticamente e será perdido ao recarregar ou trocar de conta."],
+ "ru":["Посмотреть черновики интереса этой сессии","Текст ниже можно выделить и скопировать, даже если раунд больше не отображается. Он находится только на этой странице и не доказывает, получил ли его сервер. Автоматически он не сохраняется и будет потерян при перезагрузке или смене аккаунта."],
+ "ja":["このセッションの関心登録の下書きを見る","募集が表示されなくなっても、以下の内容を選択してコピーできます。このページ上の内容にすぎず、サーバーが受け取ったかどうかの証明にはなりません。自動保存されず、再読み込みやアカウント変更で失われます。"],
+ "ko":["이번 세션의 관심 등록 초안 보기","모집이 더 이상 표시되지 않아도 아래 내용을 선택해 복사할 수 있습니다. 이 페이지에만 있는 내용으로 서버가 받았는지 증명하지 않습니다. 자동 저장되지 않으며 새로고침하거나 계정을 바꾸면 사라집니다."],
+ "it":["Visualizza le bozze di interesse di questa sessione","Puoi selezionare e copiare il contenuto anche se il round non è più visibile. È presente solo in questa pagina e non dimostra se il server lo abbia ricevuto. Non viene salvato automaticamente e andrà perso ricaricando o cambiando account."]
+}
