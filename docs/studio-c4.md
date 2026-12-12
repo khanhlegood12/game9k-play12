@@ -279,3 +279,8 @@ uncertain write or clear an observed-registration fence. Browser tests also
 simulate an account switch while a fictional check is in flight; its late
 response cannot apply to the new account. These validations do not establish
 server-side identity, authorization, freshness or record contents.
+A synchronous shared-action gate also prevents a self-check from starting in
+the same event turn as an interest write before React's busy state renders.
+A same-round check already in progress blocks a subsequent write locally. The
+browser regression uses intercepted fictional requests and does not cancel or
+serialize operations on other tabs, devices, or the server.
