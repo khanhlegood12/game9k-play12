@@ -30,6 +30,7 @@ import { createStudioLoadScope } from '../../lib/studio-load-scope';
 import { isExpectedVoidWrite } from '../../lib/studio-void-write-result';
 import { isExpectedMinimalInsert } from '../../lib/studio-insert-result';
 import { classifyInterestCheck } from '../../lib/funding-interest-check-result';
+import { createInterestCheckFence } from '../../lib/funding-interest-check-fence';
 import { validateFundingRounds, validateFundingRegistrations } from '../../lib/funding-list-integrity';
 import {validateSubmissions,validateAdminSubmissions,validateSubmissionEvents,validatePublicationObservations} from '../../lib/submission-list-integrity';
 import { createStudioActionGate } from '../../lib/studio-action-gate';
@@ -202,6 +203,8 @@ export default function StudioClient({ mode }) {
   const rejectionWriteScope = useRef(null);
   const prWriteScope = useRef(null);
   const interestCheckScopes = useRef(new Map());
+  const interestCheckFence = useRef(null);
+  if (!interestCheckFence.current) interestCheckFence.current = createInterestCheckFence();
   const publicationScopes = useRef(new Map());
   const reconcileScopes = useRef(new Map());
   const reconcileFences = useRef(new Map()), [reconcileWarnings,setReconcileWarnings] = useState([]);
@@ -215,7 +218,7 @@ export default function StudioClient({ mode }) {
   const roundCloseScope = useRef(null);
   function cancelReconcileChecks() { for (const scope of reconcileScopes.current.values()) scope.cancel(); reconcileScopes.current.clear(); }
   function cancelPublicationChecks() { for (const scope of publicationScopes.current.values()) scope.cancel(); publicationScopes.current.clear(); }
-  function cancelInterestChecks() { for (const scope of interestCheckScopes.current.values()) scope.cancel(); interestCheckScopes.current.clear(); }
+  function cancelInterestChecks() { for (const scope of interestCheckScopes.current.values()) scope.cancel(); interestCheckScopes.current.clear(); interestCheckFence.current.reset(); }
   const loadDetail = value => value === '__timeout__' ? loadTimeout[lang] : value === '__not_refreshed__' ? '' : value;
   const [user, setUser] = useState(null), [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const [message, setMessage] = useState(''), [items, setItems] = useState([]), [isAdmin, setIsAdmin] = useState(false);
@@ -591,6 +594,7 @@ export default function StudioClient({ mode }) {
     const target=items.find(item=>item.id===id);
     const submitted={contact:contacts[id] || '',message:interest[id] || ''};
     const scope = createStudioLoadScope(); interestWriteScope.current = scope;
+    interestCheckFence.current.clear(id);
     setInterestChecks(prev => { const next = {...prev}; delete next[id]; return next; });
     setBusy(true); setFundingInterestMessages(prev => ({...prev, [id]: {pending:true}}));
     try {
@@ -602,17 +606,18 @@ export default function StudioClient({ mode }) {
   async function checkOwnInterest(id) {
     const current = actionIsCurrent();
     if (!current || !user || busy || !actionGate.current?.isAvailable() || interestCheckScopes.current.has(id)) return;
-    const scope = createStudioLoadScope(); interestCheckScopes.current.set(id, scope);
+    const scope = createStudioLoadScope(); interestCheckScopes.current.set(id, scope); interestCheckFence.current.begin(id);
     setInterestChecks(prev => ({...prev, [id]:'checking'}));
     try {
       const result = await scope.wait(() => client.from('game9k_funding_interest').select('id').eq('user_id', user.id).eq('round_id', id).limit(1).abortSignal(scope.signal));
       if (!current() || interestCheckScopes.current.get(id) !== scope) return;
       const outcome = classifyInterestCheck(result);
       if (outcome === 'error') throw Error('Unavailable');
+      interestCheckFence.current.finish(id,outcome);
       if(outcome==='found')observedInterestIds.current.add(id);else observedInterestIds.current.delete(id);
       setInterestChecks(prev => ({...prev, [id]:outcome}));
     } catch {
-      if (current() && interestCheckScopes.current.get(id) === scope) setInterestChecks(prev => ({...prev, [id]:'error'}));
+      if (current() && interestCheckScopes.current.get(id) === scope) { interestCheckFence.current.finish(id,'error'); setInterestChecks(prev => ({...prev, [id]:'error'})); }
     } finally {
       scope.finish();
       if (interestCheckScopes.current.get(id) === scope) interestCheckScopes.current.delete(id);
@@ -620,7 +625,7 @@ export default function StudioClient({ mode }) {
   }
   const retryList = <button className="action-secondary" type="button" disabled={dataLoading} onClick={() => { void load(user); }}>{loadRetry[lang]}</button>;
   // Reads are point-in-time only; neither refresh nor self-check retries the write.
-  const interestUncertainFeedback = id => <>{fundingUncertain[lang][1]} {retryList} <button type="button" className="action-secondary" disabled={busy || interestChecks[id]==='checking'} onClick={()=>checkOwnInterest(id)}>{fundingSelfCheck[lang][0]}</button>{interestChecks[id] && <span role="status"> {fundingSelfCheck[lang][interestChecks[id]==='checking' ? 1 : interestChecks[id]==='found' ? 2 : interestChecks[id]==='absent' ? 3 : 4]}</span>} <button type="button" className="action-secondary" disabled={busy || dataLoading || !!fundingRoundError || interestChecks[id]!=='absent' || !items.some(item=>item.id===id && item.status==='open')} onClick={()=>{if(!busy && !loadScope.current && !fundingRoundError && !interestCheckScopes.current.has(id) && interestChecks[id]==='absent' && items.some(item=>item.id===id && item.status==='open') && uncertainInterestIds.current.has(id)){uncertainInterestIds.current.delete(id);setFundingInterestMessages(prev=>{const next={...prev};delete next[id];return next});setInterestChecks(prev=>{const next={...prev};delete next[id];return next})}}}>{submitUnlock[lang]}</button></>;
+  const interestUncertainFeedback = id => <>{fundingUncertain[lang][1]} {retryList} <button type="button" className="action-secondary" disabled={busy || interestChecks[id]==='checking'} onClick={()=>checkOwnInterest(id)}>{fundingSelfCheck[lang][0]}</button>{interestChecks[id] && <span role="status"> {fundingSelfCheck[lang][interestChecks[id]==='checking' ? 1 : interestChecks[id]==='found' ? 2 : interestChecks[id]==='absent' ? 3 : 4]}</span>} <button type="button" className="action-secondary" disabled={busy || dataLoading || !!fundingRoundError || interestChecks[id]!=='absent' || !items.some(item=>item.id===id && item.status==='open')} onClick={()=>{if(!busy && actionGate.current?.isAvailable() && !loadScope.current && !fundingRoundError && !interestCheckScopes.current.has(id) && interestCheckFence.current.permitsUnlock(id) && interestChecks[id]==='absent' && items.some(item=>item.id===id && item.status==='open') && uncertainInterestIds.current.has(id)){uncertainInterestIds.current.delete(id);interestCheckFence.current.clear(id);setFundingInterestMessages(prev=>{const next={...prev};delete next[id];return next});setInterestChecks(prev=>{const next={...prev};delete next[id];return next})}}}>{submitUnlock[lang]}</button></>;
   const adminQuery=adminSearch.trim().toLowerCase();
   const adminMatches=items.filter(item=>!adminQuery||[item.titolo,item.studio_name].some(value=>typeof value==='string'&&value.toLowerCase().includes(adminQuery)));
   const adminQueueItems=adminMatches.filter(item=>!item.pr_url),adminPrItems=adminMatches.filter(item=>item.pr_url);

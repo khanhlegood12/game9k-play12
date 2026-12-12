@@ -328,3 +328,11 @@ was also run successfully against an isolated local PostgreSQL instance: it
 exercises close/insert ordering, same-user duplicate inserts, rollback, and
 independent rounds. It requires local server binaries and does not test Supabase
 networking or authentication.
+
+For uncertain Funding interest writes, a synchronous per-round check fence also
+invalidates an earlier absent result as soon as a newer self-check starts, and
+records the newer result before React renders it. The risk-acknowledgement
+unlock requires both the rendered absence and this fence, plus an available
+shared action gate. A failed or found newer check cannot be bypassed using an
+older rendered handler. The fence resets on account change and is local to the
+mounted page; an absent read still cannot prove a delayed write will not commit.
