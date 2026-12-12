@@ -1,0 +1,14 @@
+{
+ "vi":["Bỏ bản nháp trên trang","Bỏ bản nháp của đợt này khỏi trang? Không thể hoàn tác. Việc này không hủy hoặc sửa yêu cầu có thể đã gửi tới máy chủ."],
+ "en":["Discard page draft","Discard this round's draft from the page? This cannot be undone. It does not cancel or change a request that may have reached the server."],
+ "zh":["丢弃页面草稿","从页面丢弃此项目的草稿？此操作无法撤销，也不会取消或更改可能已发送到服务器的请求。"],
+ "es":["Descartar borrador de la página","¿Descartar el borrador de esta ronda de la página? No se puede deshacer. Esto no cancela ni modifica una solicitud que pueda haber llegado al servidor."],
+ "hi":["पृष्ठ का मसौदा हटाएँ","इस राउंड का मसौदा पृष्ठ से हटाएँ? इसे वापस नहीं लाया जा सकता। इससे सर्वर तक पहुँच चुका संभावित अनुरोध रद्द या बदला नहीं जाता।"],
+ "ar":["تجاهل مسودة الصفحة","هل تريد تجاهل مسودة هذه الجولة من الصفحة؟ لا يمكن التراجع عن ذلك. هذا لا يلغي أو يغيّر طلباً قد يكون وصل إلى الخادم."],
+ "fr":["Abandonner le brouillon de la page","Abandonner le brouillon de cette ronde sur la page ? Cette action est irréversible. Elle n’annule ni ne modifie une demande qui aurait pu parvenir au serveur."],
+ "pt":["Descartar rascunho da página","Descartar o rascunho desta rodada da página? Não é possível desfazer. Isso não cancela nem altera uma solicitação que possa ter chegado ao servidor."],
+ "ru":["Удалить черновик со страницы","Удалить черновик этого раунда со страницы? Это действие нельзя отменить. Оно не отменяет и не изменяет запрос, который мог попасть на сервер."],
+ "ja":["ページ上の下書きを破棄","この募集の下書きをページから破棄しますか？元に戻せません。サーバーに届いた可能性のあるリクエストは取り消しも変更もされません。"],
+ "ko":["페이지 초안 버리기","이 모집의 초안을 페이지에서 버릴까요? 되돌릴 수 없습니다. 서버에 도착했을 수 있는 요청을 취소하거나 변경하지 않습니다."],
+ "it":["Scarta la bozza dalla pagina","Scartare dalla pagina la bozza di questo round? Non si può annullare. L’operazione non annulla né modifica una richiesta che potrebbe essere arrivata al server."]
+}

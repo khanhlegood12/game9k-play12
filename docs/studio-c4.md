@@ -299,3 +299,9 @@ It does not save, submit, update, or establish whether the server received the
 values. It is cleared on account change and lost on reload. Confirmed unchanged
 values are not listed as drafts; uncertain writes can still have reached the
 server. Browser coverage uses fictional intercepted responses.
+Each recovered interest draft can be discarded from the page after explicit
+confirmation. The action clears only that round's current local form values;
+it does not cancel, delete or alter an already dispatched server request, its
+uncertain-outcome warning, or any other round. It is blocked while a shared
+write/action is pending, including before the busy state is rendered, and is
+fenced against an account change during confirmation. It is not undoable.
