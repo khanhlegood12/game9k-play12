@@ -284,3 +284,9 @@ the same event turn as an interest write before React's busy state renders.
 A same-round check already in progress blocks a subsequent write locally. The
 browser regression uses intercepted fictional requests and does not cancel or
 serialize operations on other tabs, devices, or the server.
+The Funding interest submit handler also checks the active list-load scope
+synchronously, so a refresh started in the same event turn cannot submit using
+the previously displayed round status before the loading state renders. A
+failed refresh still blocks registration; drafts remain in component memory.
+This local check does not guarantee the round stays open after a successful
+refresh; server-side round-close enforcement remains necessary.
