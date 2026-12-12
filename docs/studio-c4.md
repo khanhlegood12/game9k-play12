@@ -394,3 +394,141 @@ change, then verified draft reset, same-account refresh preservation, and a late
 fictional write response against a later draft. A dispatched write may still
 commit remotely; session-local uncertainty does not persist across accounts or
 reloads, and server-side ownership and uniqueness remain authoritative.
+
+Parent Studio action handlers also retain the identity revision from the render
+that created them. Capturing a fresh guard only when the handler runs would
+mistake an old A handler for the new A after a batched A → B → A transition.
+A fictional browser regression reproduces that ordering using a game form and
+checks that no old-draft insert is dispatched; a newly rendered form still
+submits after a same-account token refresh. This only fences handlers that use
+this guard, and cannot retract requests already dispatched to the server.
+
+The profile component also consults the parent's current session and, for admin
+review, the latest parent admin-check context before starting a write and again
+at actual dispatch. A fictional browser test starts a parent access refresh
+inside the review confirmation and confirms no review is sent when admin access
+is subsequently denied. Its already-dispatched requests remain uncertain when
+responses are lost; this local gate is not authorization.
+
+PR creation now captures the parent load generation before retrieving the
+session, rechecks it and the active load before dispatch, and avoids replacing
+a newer refresh with its own cleanup refresh. If a refresh starts after a
+request is dispatched, even a successful-looking late response is presented as
+uncertain until checked; the request cannot be recalled. Mocked browser tests
+cover both orderings, not actual GitHub or production Supabase writes.
+A parent refresh already underway when PR creation becomes uncertain cannot
+unlock the acknowledgement, even if its submission read finishes afterward;
+a subsequent successful refresh is required. As elsewhere, that read is only
+a point-in-time observation and cannot guarantee an in-flight write will not
+commit later.
+
+The same generation-based acknowledgement rule now covers uncertain rejection
+and PR creation, with a synchronous per-item fence independent of React's
+render timing. Starting a refresh or receiving an auth event invalidates an old
+acknowledgement immediately; only a later successful, matching list read can
+enable the explicit unlock. A mocked regression starts a list read before a
+rejection becomes uncertain and checks that it cannot unlock, then exercises a
+same-turn auth event and click on the formerly enabled button. The read and
+unlock do not prevent a delayed server write from committing.
+
+Admin review actions also compare their displayed submission status and PR URL
+with a local snapshot installed from the most recent validated admin list. A
+refresh or auth event invalidates that snapshot synchronously. State-machine
+and source-wiring tests cover the narrow response-to-render ordering; the
+snapshot is not a transaction, remote authorization, or a cross-device lock.
+
+Uncertain PR sync, merge, or close actions now have a synchronous per-item
+fence as well. Only a confirmed sync followed by a successful matching admin
+list refresh enables acknowledgement, and any later refresh or auth event
+immediately invalidates that acknowledgement. A mocked browser regression
+reproduced an old enabled button being clicked in the same turn as an auth
+event and confirms the warning remains until another sync and read. The sync
+read is point-in-time and cannot roll back a request already dispatched.
+
+The reviewed PR head also has a synchronous copy, cleared or retained whenever
+the rendered copy changes. Merge checks that the displayed SHA still matches
+it after confirmation, after credential lookup, and immediately before fetch.
+Source-wiring tests cover these narrow pre-render checks; GitHub's expected-SHA
+check remains authoritative, and no GitHub operation was made in these tests.
+A separate mocked confirmation path starts an auth refresh inside the merge
+confirmation and verifies that no merge request is sent. It does not exercise
+real GitHub, or prove the server cannot change the PR after the local read.
+
+An uncertain PR management action is now bound to the canonical PR URL that
+was acted on, rather than only to the submission ID. If the same submission
+later displays a different PR, syncing that replacement cannot acknowledge the
+older action. The warning identifies the original PR and explains the mismatch
+in all supported languages, including when the submission's PR is missing.
+If the original PR never returns to this session's list, this conservative UI
+does not provide an unlock path; inspect the original directly. Warnings and
+fences remain session-local and do not survive reload or account change.
+A mocked browser test exercises original → replacement → original and verifies
+that only the original can be synced for acknowledgement; it makes no actual
+GitHub requests.
+
+Studio game submission now has a synchronous mounted-session outcome fence.
+Uncertain writes block another submission immediately; a confirmed write also
+blocks the old rendered form until the reset is committed. An auth event or
+new load invalidates the previous check synchronously, and acknowledgement
+requires the latest successful submission-list check, the same session, and an
+available action gate. A fictional browser test reproduced a stale enabled
+acknowledgement clicked in the same turn as a token refresh, then verified the
+draft remains and a later explicit check unlocks it. The narrow confirmed
+response-to-render ordering is covered by the local state-machine test. This is
+not server idempotency; an already-sent write may still commit, and the fence
+is lost on reload or account change.
+
+Studio profile writes now retain a synchronous confirmed-result fence until a
+successful profile read, so a direct form submit cannot repeat a confirmed save
+before the disabled UI catches up, and a failed refresh cannot clear it. A
+refresh cannot start through a stale handler while a profile write holds the
+local lock. Profile uncertainty acknowledgements also record the auth-event
+revision of the validated read; a later auth event or a newer failed read cannot
+use an old enabled button to unlock it. Mocked browser tests cover repeated
+submit, a same-turn refresh during a pending write, failed refresh, and a
+same-account auth event during acknowledgement. These are local safeguards, not
+server idempotency; already-dispatched requests can still complete.
+
+On a same-account admin auth refresh, the profile component is retained but
+hidden while access is checked. Its warnings survive; after access is confirmed,
+a fresh profile read is required before review actions. A definitive admin
+denial or an actual identity transition drops the retained component. Mocked
+browser coverage checks the hidden state, delayed profile read, A → B → A reset,
+and denied access. Retention is only for this profile component: other admin
+children may still remount, and session-local state is not durable across reloads.
+
+Profile save/submit/review handlers additionally compare the displayed profile
+with a synchronous copy of the latest validated profile read, including identity,
+revision, status and displayed fields. An empty create form is accepted only
+when the latest validated owner read was also empty. Refresh invalidates the
+copy before awaiting data, and review checks again after confirmation and before
+RPC dispatch. State-machine and source-wiring tests cover the narrow stale-card
+ordering; server-side revision checks and authorization remain authoritative.
+
+### Admin proposal review during session refresh
+
+For the same account, the admin proposal panel remains mounted but hidden while access is being checked. Its per-proposal uncertain and confirmed-review fences and rejection-reason drafts survive the check; a denied access result or account/epoch change discards the panel. The next authorized proposal read is tied to the current auth-event revision, and an uncertainty acknowledgement must match that revision. A read can only clear or check fences that existed when it started, so an older read cannot resolve a later review result. These safeguards are session-local: they do not cancel a dispatched RPC, survive reload or identity changes, or make a point-in-time read an idempotency guarantee.
+
+### Owner proposal reads across auth refresh
+
+The Studio proposal panel also associates its validated list and uncertainty acknowledgement with the auth-event revision. A same-account refresh preserves the draft and warning, but the prior observation cannot unlock the form or authorize copying/sending; after the parent game context is ready, the panel re-reads the owner's proposals. Reads that finish for an older revision or while the parent context is unavailable are discarded. A read only clears confirmed-submission fences present when that read began. A failed read still requires an explicit retry; observations remain point-in-time checks, not a guarantee that a previously dispatched RPC cannot complete later.
+
+While a revision-mismatched proposal list is awaiting refresh, previously rendered rows are labeled potentially stale, the empty-list message is suppressed, and old uncertainty observations are hidden until a current read completes. These labels and local button guards complement, rather than replace, the dispatch-time checks.
+
+### Interest checks across refresh
+
+An auth event or a funding-round refresh synchronously cancels outstanding self-checks and invalidates prior absence acknowledgements. While the round snapshot is unavailable, self-check is disabled; once a validated round list is available, a new self-check is required before acknowledging an uncertain registration. A previously observed registration remains a conservative local block even across refresh or a later check failure, and is labeled as a previous observation rather than a current guarantee; only a later successful absence check clears that observation. Drafts and uncertain-write warnings remain in the same-account session. Self-checks are point-in-time observations and do not cancel or prove the outcome of an earlier write.
+
+An interest registration also rechecks the synchronous round snapshot immediately before transport dispatch. If a refresh or session change invalidates the round between the click and the deferred dispatch, no insert is sent and the draft is retained without claiming an uncertain write. Once dispatch has begun, an error or timeout remains uncertain; the client does not assume an abort rolled back the server.
+
+### Deferred Funding write dispatch
+
+Proposal submit/review and funding-round create/close recheck their synchronous account, permission and validated snapshot gates inside the deferred transport callback, not only at the click or confirmation. A same-turn refresh can otherwise invalidate the context before the request is sent. If this recheck fails before dispatch, the draft remains intact and the UI does not report an uncertain write. If dispatch has started, a timeout or unconfirmed response remains uncertain; these local gates cannot retract an already-sent request or replace database authorization and constraints.
+
+### Confirmed round closure and stale lists
+
+A confirmed close installs a per-round local fence before the follow-up read. The same session cannot repeat the close or register interest against that round while the read is missing, fails, or still reports it open. A localized notice remains until a later validated admin list read (started after the fence existed) observes that round as closed; unlike an uncertain write, this confirmed fence has no acknowledgement override. A different account, reload, or another client is outside this local fence, and server-side closure/interest serialization remains authoritative.
+
+### Confirmed creation without a returned round ID
+
+A confirmed minimal round insert now records a session-local fence for the exact submitted fields and the IDs in the validated round snapshot immediately before dispatch. It blocks re-submitting that exact form until a later validated admin read, started after the fence, sees a matching round with a previously unseen ID; other draft values remain editable and can be submitted. Failed, missing, stale, or pre-write reads do not clear the fence, and the warning is hidden during access re-checks. A matching new ID is merely a point-in-time observation: another actor could have created a similar row, and status or content can change. The API does not return the created ID, so this is not proof of attribution or server idempotency. A future server change returning an authenticated ID or supporting idempotency would be needed for stronger guarantees. Fences are session-local and may remain conservative until reload or a matching observation.

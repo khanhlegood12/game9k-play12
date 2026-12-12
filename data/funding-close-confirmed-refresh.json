@@ -1,0 +1,14 @@
+{
+ "vi":"Đã xác nhận lệnh đóng nhưng danh sách chưa hiển thị đợt đã đóng. Tải lại danh sách để kiểm tra.",
+ "en":"The close request was confirmed, but the list has not shown the round as closed. Refresh the list to check.",
+ "zh":"关闭请求已确认，但列表尚未显示该轮已关闭。请刷新列表以检查。",
+ "es":"Se confirmó el cierre, pero la lista aún no muestra la ronda cerrada. Actualiza la lista para comprobarlo.",
+ "hi":"बंद करने की पुष्टि हुई है, लेकिन सूची में राउंड बंद नहीं दिखा है। जाँचने के लिए सूची ताज़ा करें।",
+ "ar":"تم تأكيد طلب الإغلاق، لكن القائمة لم تُظهر الجولة مغلقة بعد. حدّث القائمة للتحقق.",
+ "fr":"La fermeture a été confirmée, mais la liste n’affiche pas encore la ronde comme fermée. Actualisez la liste pour vérifier.",
+ "pt":"O fechamento foi confirmado, mas a lista ainda não mostra a rodada como encerrada. Atualize a lista para verificar.",
+ "ru":"Закрытие подтверждено, но список ещё не показывает раунд закрытым. Обновите список для проверки.",
+ "ja":"締め切りは確認されましたが、一覧にはまだ締め切り済みと表示されていません。一覧を更新して確認してください。",
+ "ko":"마감 요청은 확인됐지만 목록에 아직 마감으로 표시되지 않습니다. 목록을 새로고침해 확인하세요.",
+ "it":"La chiusura è stata confermata, ma l’elenco non mostra ancora il round come chiuso. Aggiorna l’elenco per verificare."
+}

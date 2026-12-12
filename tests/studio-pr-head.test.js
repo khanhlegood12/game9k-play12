@@ -8,3 +8,4 @@ test('refresh discards disappeared, changed, duplicated or closed identities wit
  assert.deepEqual(retainReviewedHeads(heads,[item]),heads);for(const rows of [null,[],[{...item,pr_url:url+'0'}],[{...item,status:'pr_closed'}],[item,item]])assert.deepEqual(retainReviewedHeads(heads,rows),{});
  const changed=retainReviewedHeads(heads,[{...item,pr_url:url+'0'}]);assert.deepEqual(retainReviewedHeads(changed,[item]),{});
 });
+test('merge rechecks the synchronous reviewed head after confirmation and before dispatch',()=>{const s=require('node:fs').readFileSync('app/components/studio-client.js','utf8'),body=s.split('async function managePR(item, action)')[1].split('async function reconcileSubmission')[0];assert.match(s,/prHeadsRef\.current=next; setPrHeads\(next\)/);assert.equal((body.match(/reviewedHead\(prHeadsRef\.current,item\)!==sha/g)||[]).length,3);assert.match(s,/updatePrHeads\(\{\}\); setReconciliations/)});
