@@ -26,6 +26,7 @@ import { createStudioActionFence } from '../../lib/studio-action-fence';
 import { createStudioLoadScope } from '../../lib/studio-load-scope';
 import { isExpectedVoidWrite } from '../../lib/studio-void-write-result';
 import { isExpectedMinimalInsert } from '../../lib/studio-insert-result';
+import { classifyInterestCheck } from '../../lib/funding-interest-check-result';
 import { validateFundingRounds, validateFundingRegistrations } from '../../lib/funding-list-integrity';
 import {validateSubmissions,validateAdminSubmissions,validateSubmissionEvents,validatePublicationObservations} from '../../lib/submission-list-integrity';
 import { createStudioActionGate } from '../../lib/studio-action-gate';
@@ -588,9 +589,10 @@ export default function StudioClient({ mode }) {
     try {
       const result = await scope.wait(() => client.from('game9k_funding_interest').select('id').eq('user_id', user.id).eq('round_id', id).limit(1).abortSignal(scope.signal));
       if (!current() || interestCheckScopes.current.get(id) !== scope) return;
-      if (result.error || !Array.isArray(result.data) || result.data.length>1 || result.data.some(row=>!row || typeof row.id!=='string' || !row.id)) throw Error('Unavailable');
-      if(result.data.length)observedInterestIds.current.add(id);else observedInterestIds.current.delete(id);
-      setInterestChecks(prev => ({...prev, [id]:result.data.length ? 'found' : 'absent'}));
+      const outcome = classifyInterestCheck(result);
+      if (outcome === 'error') throw Error('Unavailable');
+      if(outcome==='found')observedInterestIds.current.add(id);else observedInterestIds.current.delete(id);
+      setInterestChecks(prev => ({...prev, [id]:outcome}));
     } catch {
       if (current() && interestCheckScopes.current.get(id) === scope) setInterestChecks(prev => ({...prev, [id]:'error'}));
     } finally {

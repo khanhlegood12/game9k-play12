@@ -273,3 +273,9 @@ rounds remain independent. The displayed result is point-in-time, may not match
 currently typed content and is not a guarantee against a concurrent registration;
 the database constraint remains authoritative. This is not an automatic
 preflight, an update function, or an authenticated production end-to-end test.
+The check accepts only a successful SDK response with at most one UUID-shaped
+ID; malformed envelopes or IDs are shown as check errors and cannot unlock an
+uncertain write or clear an observed-registration fence. Browser tests also
+simulate an account switch while a fictional check is in flight; its late
+response cannot apply to the new account. These validations do not establish
+server-side identity, authorization, freshness or record contents.
