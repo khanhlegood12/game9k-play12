@@ -11,3 +11,5 @@ test('interest draft prompts and pending feedback cover all supported languages'
 
 test('draft recovery enumerates only current values that differ from confirmed snapshots',()=>{assert.deepEqual(interestDraftIds({a:'saved',b:'changed',c:''},{a:'ok',b:'',c:'draft'},{a:{contact:'saved',message:'ok'},b:{contact:'old',message:''}}),['b','c']);assert.deepEqual(interestDraftIds({a:''},{a:''},{a:{contact:'old',message:'old'}}),[])});
 test('draft recovery explains session-only, uncertain status in every supported language',()=>{const t=require('../data/funding-interest-recovery.json'),f=require('../data/funding-translations.json');assert.deepEqual(Object.keys(t).sort(),Object.keys(f).sort());for(const values of Object.values(t))assert.ok(values.length===2&&values.every(x=>typeof x==='string'&&x.trim()))});
+
+test('discard copy is present for each supported language',()=>{const t=require('../data/funding-interest-discard.json'),f=require('../data/funding-translations.json');assert.deepEqual(Object.keys(t).sort(),Object.keys(f).sort());for(const values of Object.values(t))assert.ok(values.length===2&&values.every(x=>typeof x==='string'&&x.trim()))});
