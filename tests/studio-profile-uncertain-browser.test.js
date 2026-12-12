@@ -24,14 +24,14 @@ for(const admin of [false,true])test(`unknown Studio profile ${admin?'review':'s
 
 test('profile fields are locked while saving and restored on a confirmed response',{skip:!endpoint||!executable,timeout:30000},async()=>{
  const origin=new URL(endpoint);assert.equal(origin.protocol,'http:');assert.equal(origin.hostname,'127.0.0.1');assert.equal(origin.pathname,'/');assert.equal(origin.search,'');assert.equal(origin.hash,'');assert.ok(origin.port);
- const {chromium}=require('playwright-core'),browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});let context,held,started,writes=0;const sent=new Promise(r=>{started=r});
+ const {chromium}=require('playwright-core'),browser=await chromium.launch({executablePath:executable,headless:true,args:['--no-sandbox']});let context,held,started,writes=0,profile={id,user_id:uid,name:'Studio A',description:'Original',website:null,status:'draft',revision:rev,reason:null,updated_at:'2026-01-01T00:00:00Z'};const sent=new Promise(r=>{started=r});
  try{
   context=await browser.newContext();await context.route('**/*',route=>new URL(route.request().url()).origin===origin.origin?route.continue():route.abort());
   await context.route('https://project.invalid/**',route=>{const req=route.request(),u=new URL(req.url()),headers={'content-type':'application/json','access-control-allow-origin':'*'},json=value=>route.fulfill({status:200,headers,json:value});
    if(u.pathname==='/auth/v1/token')return json({access_token:jwt,token_type:'bearer',expires_in:3600,refresh_token:'fictional',user:{id:uid,aud:'authenticated',role:'authenticated',email:'a@example.invalid',app_metadata:{provider:'email'},user_metadata:{},created_at:'2026-01-01T00:00:00Z'}});
    if(u.pathname==='/rest/v1/rpc/game9k_is_admin')return json(false);
-   if(u.pathname==='/rest/v1/game9k_studio_profiles')return json({id,user_id:uid,name:'Studio A',description:'Original',website:null,status:'draft',revision:rev,reason:null,updated_at:'2026-01-01T00:00:00Z'});
-   if(u.pathname==='/rest/v1/rpc/game9k_save_studio_profile'){writes++;held=route;started(req.postDataJSON());return}
+   if(u.pathname==='/rest/v1/game9k_studio_profiles')return json(profile);
+   if(u.pathname==='/rest/v1/rpc/game9k_save_studio_profile'){writes++;const body=req.postDataJSON();profile={...profile,description:body.p_description,revision:'44444444-4444-4444-8444-444444444444'};held=route;started(body);return}
    if(u.pathname.startsWith('/rest/v1/'))return json([]);return route.fulfill({status:404,headers,json:{}});
   });
   const page=await context.newPage();page.setDefaultTimeout(7000);await page.addInitScript(()=>localStorage.setItem('playcombo-language','vi'));await page.goto(origin.origin+'/studio/');await page.locator('details.auth-email summary').click();await page.getByLabel('Email',{exact:true}).fill('a@example.invalid');await page.getByLabel('Mật khẩu',{exact:true}).fill('fictional');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
