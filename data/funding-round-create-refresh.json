@@ -1,0 +1,14 @@
+{
+ "vi":"Đã xác nhận tạo đợt nhưng chưa thấy mục mới phù hợp trong danh sách. Lần đọc chỉ là quan sát, không xác định chắc mục nào thuộc yêu cầu này.",
+ "en":"The round was confirmed created, but no new matching item has appeared in the list. A read is only an observation and cannot identify this request's row with certainty.",
+ "zh":"创建已确认，但列表尚未出现新的匹配项目。读取结果只是观察，无法确定哪条记录属于此请求。",
+ "es":"Se confirmó la creación, pero aún no aparece un elemento nuevo coincidente. La lectura es solo una observación y no identifica con certeza la fila de esta solicitud.",
+ "hi":"राउंड बनना पुष्ट हुआ है, पर सूची में नया मिलान नहीं दिखा। पढ़ना केवल एक निरीक्षण है और इस अनुरोध की पंक्ति निश्चित नहीं करता।",
+ "ar":"تم تأكيد إنشاء الجولة، لكن لم يظهر عنصر جديد مطابق في القائمة. القراءة مجرد ملاحظة ولا تحدد صف هذا الطلب يقيناً.",
+ "fr":"La création a été confirmée, mais aucun nouvel élément correspondant n’apparaît dans la liste. Une lecture est une observation et n’identifie pas avec certitude la ligne de cette demande.",
+ "pt":"A criação foi confirmada, mas nenhum item novo correspondente apareceu na lista. A leitura é apenas uma observação e não identifica com certeza a linha desta solicitação.",
+ "ru":"Создание подтверждено, но новый подходящий элемент ещё не появился в списке. Чтение лишь отражает состояние и не позволяет точно определить запись этого запроса.",
+ "ja":"作成は確認されましたが、一覧に一致する新しい項目がまだありません。読み取りは一時点の観察であり、このリクエストの行を確実に特定できません。",
+ "ko":"생성은 확인됐지만 목록에 일치하는 새 항목이 아직 없습니다. 조회는 한 시점의 관찰이며 이 요청의 행을 확정할 수 없습니다.",
+ "it":"La creazione è stata confermata, ma nell’elenco non è ancora apparso un nuovo elemento corrispondente. La lettura è solo un’osservazione e non identifica con certezza la riga di questa richiesta."
+}

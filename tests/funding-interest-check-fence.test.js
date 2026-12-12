@@ -18,3 +18,8 @@ test('uncertain unlock consults the synchronous check and action fences',()=>{
  assert.match(s,/actionGate\.current\?\.isAvailable\(\).*interestCheckFence\.current\.permitsUnlock\(id\).*uncertainInterestIds\.current\.has\(id\)/);
  assert.match(s,/interestCheckScopes\.current\.clear\(\); interestCheckFence\.current\.reset\(\)/);
 });
+test('previously found notice is available for every supported language',()=>{
+ const found=require('../data/funding-interest-previously-found.json'),supported=require('../data/funding-self-check-translations.json');
+ assert.deepEqual(Object.keys(found).sort(),Object.keys(supported).sort());
+ for(const [lang,text] of Object.entries(found))assert.ok(typeof text==='string'&&text.trim(),lang);
+});

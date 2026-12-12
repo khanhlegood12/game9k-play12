@@ -10,9 +10,9 @@ test('snapshot invalidates old rows and compares the contents before acting',()=
 });
 test('proposal handlers recheck synchronous state after confirmation and before unlock',()=>{
  const s=fs.readFileSync('app/components/funding-proposals.js','utf8');
- assert.match(s,/snapshot\.current\.invalidate\(\);checkedRef\.current=false;setJump/);
- assert.match(s,/snapshot\.current\.install\(data\);setRows/);
+ assert.match(s,/snapshot\.current\.invalidate\(\);dataRevision\.current=null;checkedRef\.current=false;.*setJump/);
+ assert.match(s,/snapshot\.current\.install\(data\);dataRevision\.current=readRevision;setRows/);
  assert.match(s,/snapshot\.current\.hasActiveVersion\(user\.id,game,version\)/);
- assert.match(s,/if\(!window\.confirm\(question\)\)return;\s*if\(!live\.current\|\|!canAct\?\.\(\)\|\|locked\.current\|\|scope\.current\|\|!snapshot\.current\.matches\(row,'pending'\)/);
- assert.match(s,/if\(checked&&checkedRef\.current&&uncertainRef\.current&&live\.current&&canAct\?\.\(\)&&!locked\.current&&snapshot\.current\.ready\(\)/);
+ assert.match(s,/if\(!window\.confirm\(question\)\)return;\s*if\(!live\.current\|\|!canAct\?\.\(\)\|\|dataRevision\.current!==getSessionRevision\?\.\(\)\|\|locked\.current\|\|scope\.current\|\|!snapshot\.current\.matches\(row,'pending'\)/);
+ assert.match(s,/if\(checked&&checkedRef\.current&&checkedRevisionRef\.current===getSessionRevision\?\.\(\)&&uncertainRef\.current&&live\.current&&canAct\?\.\(\)&&!locked\.current&&snapshot\.current\.ready\(\)/);
 });

@@ -1,0 +1,14 @@
+{
+  "vi": ["PR liên quan đến thao tác chưa rõ kết quả:", "PR đang hiển thị đã khác. Không thể dùng PR mới để xác nhận thao tác cũ; hãy kiểm tra PR liên quan. Cảnh báo chỉ được giữ trong phiên này."],
+  "en": ["PR involved in the uncertain action:", "The displayed PR has changed. The new PR cannot verify the previous action; inspect the PR involved. This warning lasts only for this session."],
+  "zh": ["结果未知的操作所涉及的 PR：", "当前显示的 PR 已变更。不能用新 PR 确认之前的操作；请检查所涉及的 PR。此警告仅在本次会话中保留。"],
+  "es": ["PR relacionado con la acción de resultado incierto:", "El PR mostrado ha cambiado. El nuevo PR no puede verificar la acción anterior; revisa el PR relacionado. Este aviso solo dura esta sesión."],
+  "hi": ["अनिश्चित कार्रवाई से संबंधित PR:", "दिखाया गया PR बदल गया है। नया PR पिछली कार्रवाई की पुष्टि नहीं कर सकता; संबंधित PR जाँचें। यह चेतावनी केवल इस सत्र तक रहेगी।"],
+  "ar": ["طلب السحب المرتبط بالإجراء غير المؤكد:", "تغيّر طلب السحب المعروض. لا يمكن استخدام الطلب الجديد للتحقق من الإجراء السابق؛ افحص الطلب المرتبط. يستمر هذا التحذير خلال هذه الجلسة فقط."],
+  "fr": ["PR liée à l’action au résultat incertain :", "La PR affichée a changé. La nouvelle PR ne peut pas confirmer l’action précédente ; vérifiez la PR concernée. Cet avertissement ne dure que cette session."],
+  "pt": ["PR relacionado à ação de resultado incerto:", "O PR exibido mudou. O novo PR não pode confirmar a ação anterior; verifique o PR relacionado. Este aviso dura apenas nesta sessão."],
+  "ru": ["PR, связанный с действием с неизвестным результатом:", "Отображаемый PR изменился. Новый PR не подтверждает предыдущее действие; проверьте связанный PR. Предупреждение сохраняется только в этом сеансе."],
+  "ja": ["結果が不明な操作に関連する PR：", "表示中の PR が変わりました。新しい PR では以前の操作を確認できません。関連する PR を確認してください。この警告は現在のセッション中のみ保持されます。"],
+  "ko": ["결과가 불확실한 작업과 관련된 PR:", "표시된 PR이 변경되었습니다. 새 PR로 이전 작업을 확인할 수 없습니다. 관련 PR을 확인하세요. 이 경고는 현재 세션에만 유지됩니다."],
+  "it": ["PR relativa all’azione dall’esito incerto:", "La PR visualizzata è cambiata. La nuova PR non può confermare l’azione precedente; controlla la PR interessata. Questo avviso dura solo per la sessione corrente."]
+}
