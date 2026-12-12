@@ -10,6 +10,7 @@ test('parent synchronously fences child actions using identity, read scope and c
  const root=fs.readFileSync('app/components/studio-client.js','utf8'),child=fs.readFileSync('app/components/funding-proposals.js','utf8');
  assert.match(root,/sessionUserId\.current!==expected \|\| !actionFence\.current\?\.capture\(expected\) \|\| loadScope\.current/);
  assert.match(root,/proposalContext\.current\.installGames\(data\)/);assert.match(root,/proposalContext\.current\.setAdmin\(admin\)/);
- assert.match(root,/canAct=\{game=>proposalContextReady\(user\.id,false,game\)\}/);assert.match(root,/canAct=\{\(\)=>proposalContextReady\(user\.id,true\)\}/);
+ assert.match(root,/canAct=\{game=>proposalContextReady\(user\.id,false,game,proposalSessionGuard\)\}/);assert.match(root,/canAct=\{\(\)=>proposalContextReady\(user\.id,true,null,proposalSessionGuard\)\}/);
+ assert.match(root,/setSessionEpoch\(epoch=>epoch\+1\)/);assert.match(root,/key=\{'studio:'\+user\.id\+':'\+sessionEpoch\}/);assert.match(root,/!guard\?\.\(\)/);
  assert.match(child,/!selectedGame\|\|!canAct\?\.\(selectedGame\)/);assert.match(child,/if\(!canAct\?\.\(selectedGame\)\|\|!live\.current/);assert.match(child,/!admin\|\|!canAct\?\.\(\)/);
 });

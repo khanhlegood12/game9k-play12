@@ -9,7 +9,7 @@ test('studio profile surfaces are translated and game publication remains separa
  const feedback=require('../data/studio-profile-history-feedback.json');assert.deepEqual(Object.keys(feedback).sort(),langs);for(const item of Object.values(feedback))assert.ok(item.error&&item.emptyPage);
  const directory=fs.readFileSync('app/components/studio-directory.js','utf8');assert.match(directory,/page===0\?t\[2\]:emptyPage\[lang\]/);
  const sql=fs.readFileSync('supabase/migrations/20261212000000_studio_profiles.sql','utf8');assert.doesNotMatch(sql,/alter table public\.game9k_submissions/i);assert.doesNotMatch(sql,/update public\.game9k_submissions/i);
- const client=fs.readFileSync('app/components/studio-client.js','utf8');assert.match(client,/StudioProfiles key=\{'profile:'\+user\.id\}/);assert.match(client,/StudioProfiles key=\{'admin-profile:'\+user\.id\}/);
+ const client=fs.readFileSync('app/components/studio-client.js','utf8');assert.match(client,/StudioProfiles key=\{'profile:'\+user\.id\+':'\+sessionEpoch\}/);assert.match(client,/StudioProfiles key=\{'admin-profile:'\+user\.id\+':'\+sessionEpoch\}/);
 });
 
 
