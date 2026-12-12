@@ -336,3 +336,16 @@ unlock requires both the rendered absence and this fence, plus an available
 shared action gate. A failed or found newer check cannot be bypassed using an
 older rendered handler. The fence resets on account change and is local to the
 mounted page; an absent read still cannot prove a delayed write will not commit.
+
+Funding actions now consult a synchronous, session-local copy of the most
+recently validated round statuses and admin-check result as well as rendered
+state. Refresh or an auth-session event invalidates it immediately; failed or
+malformed round reads do not restore it. Register/close require the latest
+snapshot to show the round open, admin writes require its admin result, and a
+close confirmation rechecks both after the dialog. The uncertain round-create
+unlock also synchronously invalidates its prior refresh acknowledgement when a
+new refresh starts. Unit tests cover state transitions and a fictional browser
+exercise starts a refresh during the close confirmation. These safeguards do
+not establish current server state, guarantee admin authorization, prevent
+cross-device races, cancel dispatched requests, or make offset pagination a
+transactional snapshot; database policies and close enforcement remain vital.

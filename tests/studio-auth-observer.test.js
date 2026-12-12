@@ -32,7 +32,7 @@ test('a valid later auth event can recover from bootstrap failure',async()=>{
 test('session errors are distinct from signed-out UI and have localized recovery',()=>{
  const fs=require('node:fs'),s=fs.readFileSync('app/components/studio-client.js','utf8'),copy=require('../data/session-error-translations.json'),languages=require('../data/account-translations.json');
  assert.deepEqual(Object.keys(copy).sort(),Object.keys(languages).sort());for(const entry of Object.values(copy)){assert.equal(entry.length,2);for(const value of entry)assert.ok(typeof value==='string'&&value.trim())}
- assert.match(s,/onSession: next => \{\s*setSessionError\(false\)/);assert.match(s,/onError: \(\) => \{[^}]*setSessionError\(true\)/);
+ assert.match(s,/onSession: next => \{\s*setSessionError\(false\)/);assert.match(s.split('onError: () => {')[1].split('load: next')[0],/setSessionError\(true\)/);
  const errorGuard=s.indexOf('if (sessionError) return'),panel=s.indexOf('<section className={`studio-panel account-panel');assert.ok(errorGuard>0&&errorGuard<panel);assert.match(s,/window\.location\.reload\(\)/);
 });
 test('ambiguous null initial event waits for bootstrap, including errors',async()=>{
