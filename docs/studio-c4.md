@@ -305,3 +305,10 @@ it does not cancel, delete or alter an already dispatched server request, its
 uncertain-outcome warning, or any other round. It is blocked while a shared
 write/action is pending, including before the busy state is rendered, and is
 fenced against an account change during confirmation. It is not undoable.
+After a confirmed discard, a localized polite status identifies the round and
+clarifies that submitted requests are unchanged. If the removed discard
+button held focus, focus moves to the Funding rounds heading; cancellation or
+an obsolete account action does not intentionally move it. The notice clears
+on later interest edits or identity change. Keyboard focus and text are tested
+in a mocked browser; actual assistive-technology announcement varies by
+browser and screen reader.

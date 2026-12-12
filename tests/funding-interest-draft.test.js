@@ -13,3 +13,5 @@ test('draft recovery enumerates only current values that differ from confirmed s
 test('draft recovery explains session-only, uncertain status in every supported language',()=>{const t=require('../data/funding-interest-recovery.json'),f=require('../data/funding-translations.json');assert.deepEqual(Object.keys(t).sort(),Object.keys(f).sort());for(const values of Object.values(t))assert.ok(values.length===2&&values.every(x=>typeof x==='string'&&x.trim()))});
 
 test('discard copy is present for each supported language',()=>{const t=require('../data/funding-interest-discard.json'),f=require('../data/funding-translations.json');assert.deepEqual(Object.keys(t).sort(),Object.keys(f).sort());for(const values of Object.values(t))assert.ok(values.length===2&&values.every(x=>typeof x==='string'&&x.trim()))});
+
+test('discard completion feedback covers supported languages',()=>{const t=require('../data/funding-interest-discarded.json'),f=require('../data/funding-translations.json');assert.deepEqual(Object.keys(t).sort(),Object.keys(f).sort());for(const value of Object.values(t))assert.ok(typeof value==='string'&&value.trim())});
