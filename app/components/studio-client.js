@@ -568,7 +568,7 @@ export default function StudioClient({ mode }) {
     setFundingInterestMessages(prev=>{if(prev[id]?.key!==31)return prev;const next={...prev};delete next[id];return next});
   }
   async function register(id) {
-    const current=actionIsCurrent(); if (!current || !user || dataLoading || fundingRoundError || uncertainInterestIds.current.has(id) || confirmedInterestIds.current.has(id) || observedInterestIds.current.has(id) || !items.some(item=>item.id===id && item.status==='open') || interestCheckScopes.current.has(id)) return;
+    const current=actionIsCurrent(); if (!current || !user || dataLoading || loadScope.current || fundingRoundError || uncertainInterestIds.current.has(id) || confirmedInterestIds.current.has(id) || observedInterestIds.current.has(id) || !items.some(item=>item.id===id && item.status==='open') || interestCheckScopes.current.has(id)) return;
     const release = actionGate.current?.acquire(); if (!release) return;
     const target=items.find(item=>item.id===id);
     const submitted={contact:contacts[id] || '',message:interest[id] || ''};
