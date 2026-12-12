@@ -367,3 +367,17 @@ local PostgreSQL instance with fictional identities and repository migrations.
 It exercises concurrent case-insensitive active-version inserts, competing
 approve/reject decisions, and rollback of both insert and approval. It does
 not exercise production Supabase, PostgREST or real authentication.
+
+The proposal component additionally consults its parent synchronously before
+starting a write, copying a rejected proposal, or acknowledging an uncertain
+result. Parent session changes and parent refreshes invalidate a local context;
+Studio actions require a successfully validated game list and matching displayed
+game identity/title/Studio, while admin actions require the latest admin check.
+The parent's active load also blocks these actions. A mocked browser test
+starts a parent refresh during copy confirmation and in the same event turn as
+proposal submission, verifies no request or draft overwrite, then verifies
+normal submission after refresh. Another mocked test starts an admin refresh
+during review confirmation and returns a denied admin check; no review is sent.
+This local check is not remote authorization,
+a transactional read or a guarantee against actions on other devices; it does
+not cancel a request that has already been sent.

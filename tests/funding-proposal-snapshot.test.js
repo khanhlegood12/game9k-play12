@@ -13,6 +13,6 @@ test('proposal handlers recheck synchronous state after confirmation and before 
  assert.match(s,/snapshot\.current\.invalidate\(\);checkedRef\.current=false;setJump/);
  assert.match(s,/snapshot\.current\.install\(data\);setRows/);
  assert.match(s,/snapshot\.current\.hasActiveVersion\(user\.id,game,version\)/);
- assert.match(s,/if\(!window\.confirm\(question\)\)return;\s*if\(!live\.current\|\|locked\.current\|\|scope\.current\|\|!snapshot\.current\.matches\(row,'pending'\)/);
- assert.match(s,/if\(checked&&checkedRef\.current&&uncertainRef\.current&&live\.current&&!locked\.current&&snapshot\.current\.ready\(\)/);
+ assert.match(s,/if\(!window\.confirm\(question\)\)return;\s*if\(!live\.current\|\|!canAct\?\.\(\)\|\|locked\.current\|\|scope\.current\|\|!snapshot\.current\.matches\(row,'pending'\)/);
+ assert.match(s,/if\(checked&&checkedRef\.current&&uncertainRef\.current&&live\.current&&canAct\?\.\(\)&&!locked\.current&&snapshot\.current\.ready\(\)/);
 });
