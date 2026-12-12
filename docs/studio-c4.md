@@ -312,3 +312,19 @@ an obsolete account action does not intentionally move it. The notice clears
 on later interest edits or identity change. Keyboard focus and text are tested
 in a mocked browser; actual assistive-technology announcement varies by
 browser and screen reader.
+
+The local Funding interest database regression loads repository migrations in
+isolated PGlite with fictional identities. It checks owner-only reads (including
+forged filters), admin visibility, missing identity, anonymous denial, per-round
+uniqueness, insert column restrictions, size constraints, no client update or
+delete/upsert, and retention of an owner's registration after round closure.
+A read-only inspection of production catalog metadata also found RLS enabled,
+matching owner/admin read and owner/open-round insert policies, the unique
+round/user constraint, expected grants, and the enabled close-fence trigger.
+These metadata checks do not read registration contents and are not a real
+JWT/PostgREST or production write test. PGlite does not establish concurrent
+PostgreSQL lock behavior. The optional `funding-interest-close-concurrency.test.js`
+was also run successfully against an isolated local PostgreSQL instance: it
+exercises close/insert ordering, same-user duplicate inserts, rollback, and
+independent rounds. It requires local server binaries and does not test Supabase
+networking or authentication.
