@@ -74,3 +74,26 @@ test('offline preview rejects ambiguous slug and alias identities regardless of 
  // A category's own canonical key may legitimately equal its slug.
  assert.doesNotThrow(()=>prepareStudioPublicationDraft({...base(),decision:{kind:'existing',key:'puzzle'}}));
 });
+
+test('offline publication blocks ambiguous or malformed category labels in every language',()=>{
+ const {LANGUAGES}=require('../lib/studio-submission-content');
+ for(const lang of LANGUAGES){
+  const altered=structuredClone(translations),one=categories[0].index,two=categories[1].index;
+  // Same language, different categories; test exact and normalized collisions.
+  for(const value of [altered[lang][13][one],`  ${altered[lang][13][one]}  `]){
+   altered[lang][13][two]=value;for(const decision of [{kind:'new',key,name},{kind:'existing',key:categories[0].keys[0]},{kind:'existing',key:categories[2].keys[0]}])assert.throws(()=>prepareStudioPublicationDraft({...base(),translations:altered,decision}),/Ambiguous category labels/,lang);
+  }
+  for(const invalid of ['', '  ', 'x\u0000y','x\ny','x\ud800y','x'.repeat(1001),null]){
+   const bad=structuredClone(translations);bad[lang][13][one]=invalid;assert.throws(()=>prepareStudioPublicationDraft({...base(),translations:bad}),/Invalid category translations/,`${lang}:${JSON.stringify(invalid)}`);
+  }
+  const missing=structuredClone(translations);delete missing[lang][13][one];assert.throws(()=>prepareStudioPublicationDraft({...base(),translations:missing}),/Invalid category translations/,lang);
+ }
+});
+test('normalization catches same-language lookalikes without conflating distinct languages',()=>{
+ const ambiguous=structuredClone(translations),one=categories[0].index,two=categories[1].index;ambiguous.en[13][one]='Puzzle';ambiguous.en[13][two]='ＰＵＺＺＬＥ';assert.throws(()=>prepareStudioPublicationDraft({...base(),translations:ambiguous,decision:{kind:'existing',key:'sports'}}),/Ambiguous category labels/);
+ const distinct=structuredClone(translations);distinct.en[13][one]='Unique shared phrase';distinct.fr[13][two]='Unique shared phrase';assert.doesNotThrow(()=>prepareStudioPublicationDraft({...base(),translations:distinct,decision:{kind:'existing',key:'sports'}}));
+});
+test('offline publication rejects malformed and raw-overlength category proposals',()=>{
+ for(const invalid of ['x\u0000y','x\ud800y','\nWords','Words\t',' '.repeat(100)+'X','😀'.repeat(101)])assert.throws(()=>prepareStudioPublicationDraft({...base(),decision:{kind:'new',key,name:invalid}}),/Category name unavailable/);
+ const files=prepareStudioPublicationDraft({...base(),decision:{kind:'new',key,name:'  New words 😀  '}});for(const lang of Object.keys(translations))assert.equal(JSON.parse(files['data/translations.json'])[lang][13].at(-1),'New words 😀');
+});
