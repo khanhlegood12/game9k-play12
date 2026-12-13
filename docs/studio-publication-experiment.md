@@ -1,0 +1,11 @@
+# Studio catalog publication experiments
+
+These are **offline experiments, not a release procedure**. Neither the real Studio form nor its admin PR route uses them. They do not authorize users, write GitHub, alter Supabase, or prove that a proposed category is safe to publish.
+
+`lib/studio-catalog-publication-draft.js` accepts a reviewed decision, a catalog snapshot and reserved-route inputs and produces proposed file contents. It models adding a game and its English description plus, when appropriate, one explicitly tagged local-language description. For a new category it appends a category and uses the reviewed name as a fallback label in all interfaces; it does not claim to translate that name. For an existing category it does not modify its name or registry. The default catalog validator used by the production GitHub path continues to accept only its existing built-in category set. The optional explicit category set is for trusted internal experiments only and is not an authorization check; never derive it directly from Studio input.
+
+`lib/studio-reserved-routes-draft.js` experiments with a conservative, pinned-config inventory of route roots from a complete immutable Git tree. It cannot see Vercel dashboard configuration, custom domains, external proxies, or later changes. Matching the inventory does not authorize publication. The caller must independently authenticate the tree and bind every input to the same commit; no such production caller is provided.
+
+The tests include synthetic input and a read-only checked-in catalog fixture, with no actual publication. They test that original games, translations, and category labels remain unchanged, that all 12 description languages are correctly tagged, and that generated HTML escapes game text. They do not establish production correctness.
+
+Before production, separately resolve dynamic category validation, review and reservation lifecycle, authenticated immutable Git snapshots, concurrent base changes, exact PR recovery, production PostgREST compatibility, route collisions beyond the repository, migrations and rollback. In particular, a database check cannot lock GitHub while a PR is written or merged; another actor can change the base between observations. Do not connect the experiments to live flows until those invariants have a reviewed design and isolated end-to-end tests.
