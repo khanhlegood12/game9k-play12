@@ -21,4 +21,6 @@ node scripts/studio-release-preflight.js < inventory.json
 
 Local PGlite tests exercise both the old schema and repository migrations, including disabled triggers and missing metadata. Before any live change, independently compare schema definitions, grants, RLS, trigger function and migration history with backups; test both old and new clients in an authorized isolated environment; review rollback and release order. The earlier attempt to create a Supabase staging branch returned `entitlement_required`. The user explicitly ruled out upgrading or bypassing that restriction, so do not retry by changing plan or creating an alternate project.
 
+The repository also contains a preparatory category registry migration; its original CHECK stays in force and no new category is enabled. It has not been applied to live and is outside the preflight checks. See `docs/studio-category-registry-stage.md` for lock and synchronization limits.
+
 The new category/description functionality is still an isolated prototype. Its real form/API integration, idempotent request lifecycle, category synchronization, PR recovery, full authorization and safe promotion/release of category reservations remain unimplemented. A metadata match here is not a substitute for those requirements.
