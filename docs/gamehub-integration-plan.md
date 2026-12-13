@@ -23,3 +23,5 @@ The disposable public-games pagination experiment and its privacy/snapshot limit
 A separate disposable per-game review pagination experiment is documented in [the storage experiment](gamehub-storage-experiment.md), including its cursor linkability and snapshot/privacy limitations. It is not a release-ready public review API.
 
 A disposable report/hide experiment and a demonstrated delete-and-recreate bypass are documented in [the storage experiment](gamehub-storage-experiment.md). It is not effective moderation and must not be deployed.
+
+A follow-up disposable hold experiment closes the tested delete/recreate path only after a successful hide; PostgreSQL also demonstrates a deadlock and a delete-before-hide race. See [storage experiment](gamehub-storage-experiment.md); it is not production moderation.
