@@ -11,11 +11,14 @@ const categoryLabels=JSON.stringify(require('../data/translations.json'));
 const original = '<script>var listaGiochi = [{"titolo":"Old","url":"https://example.com/old","img":"https://example.com/old.png","desc":"Old","categoria":"arcade","id":"old"}];</script>';
 const answer = (obj,status=200) => new Response(JSON.stringify(obj),{status,headers:{'content-type':'application/json'}});
 // Fictional merge guard reads for tests unrelated to category validation.
-function mergeGuardResponse(path){
+function mergeGuardResponse(path,u){
  const parent='e'.repeat(40),match=/\/git\/commits\/([0-9a-f]{40})$/.exec(path);
  if(match)return answer({sha:match[1],parents:[{sha:parent}]});
  if(path.endsWith('/git/ref/heads/main'))return answer({object:{sha:parent}});
  if(path.endsWith(`/compare/${parent}...${parent}`))return answer({status:'identical'});
+ if(new RegExp(`/compare/${parent}\.\.\.[0-9a-f]{40}$`).test(path))return answer({status:'ahead',total_commits:1,files:[{filename:'index.html',status:'modified'},{filename:'data/descriptions-vi.json',status:'modified'}]});
+ if(path.endsWith('/contents/index.html')){const html=u.searchParams.get('ref')===parent?original:require('../lib/submission-catalog').addSubmissionToCatalog(original,submission);return answer({encoding:'base64',content:Buffer.from(html).toString('base64')})}
+ if(path.endsWith('/contents/data/descriptions-vi.json')){const text=u.searchParams.get('ref')===parent?'{}':JSON.stringify({[submission.url]:{source:submission.desc,vi:submission.desc}},null,2)+'\n';return answer({encoding:'base64',content:Buffer.from(text).toString('base64')})}
  if(path.endsWith('/contents/data/categories.json'))return answer({encoding:'base64',content:Buffer.from(categorySnapshot).toString('base64')});
  if(path.endsWith('/contents/data/translations.json'))return answer({encoding:'base64',content:Buffer.from(categoryLabels).toString('base64')});
  return null;
@@ -76,7 +79,7 @@ test('PR management syncs, requires matching reviewed SHA for merge, and closes 
   global.fetch = async (url, options) => {
     const path=new URL(url).pathname;
     if (path === '/app/installations/456/access_tokens') return answer({token:'installation-token'});
-    if(options.method==='GET'){const guard=mergeGuardResponse(path);if(guard)return guard;}
+    if(options.method==='GET'){const guard=mergeGuardResponse(path,new URL(url));if(guard)return guard;}
     if (path.endsWith('/issues/24/comments') && options.method === 'GET') return answer(comments);
     if (path.endsWith('/issues/24/comments') && options.method === 'POST') { comments.push({user:{login:'game9k-pr[bot]'},body:JSON.parse(options.body).body}); return answer({},201); }
     if (path.endsWith('/pulls/24') && options.method === 'GET') return answer(pr());
@@ -139,7 +142,7 @@ test('a failed GitHub comment does not hide a completed merge from database sync
   global.fetch = async (url, options) => {
     const path = new URL(url).pathname;
     if (path.startsWith('/app/')) return answer({token:'installation-token'});
-    if(options.method==='GET'){const guard=mergeGuardResponse(path);if(guard)return guard;}
+    if(options.method==='GET'){const guard=mergeGuardResponse(path,new URL(url));if(guard)return guard;}
     if (path.endsWith('/pulls/24/merge')) { merged=true; return answer({merged:true}); }
     if (path.endsWith('/pulls/24')) return answer({html_url:s.pr_url,state:merged?'closed':'open',merged_at:merged?'2026-12-06T00:00:00Z':null,head:{sha,ref:`studio/submission-${s.id}`,repo:{full_name:'khanhlegood2/giochi-playcombo'}},base:{ref:'main',repo:{full_name:'khanhlegood2/giochi-playcombo'}}});
     if (path.endsWith('/issues/24/comments')) return answer({message:'unavailable'},503);
@@ -228,7 +231,7 @@ test('PR management rejects malformed and contradictory state before mutating or
   global.fetch=async(url,options)=>{
     const path=new URL(url).pathname;
     if(path.startsWith('/app/'))return answer({token:'fictional'});
-    if(options.method==='GET'){const guard=mergeGuardResponse(path);if(guard)return guard;}
+    if(options.method==='GET'){const guard=mergeGuardResponse(path,new URL(url));if(guard)return guard;}
     if(path.endsWith('/pulls/24')&&options.method==='GET'){
       reads++;return answer({html_url:s.pr_url,head:{sha,ref:`studio/submission-${s.id}`,repo:{full_name:'khanhlegood2/giochi-playcombo'}},base:{ref:'main',repo:{full_name:'khanhlegood2/giochi-playcombo'}},...(afterMutation&&writes===0?{state:'open',merged_at:null}:value)});
     }
@@ -341,6 +344,9 @@ test('merge rechecks selected category and 12 labels against observed main befor
   if(p.endsWith('/git/commits/'+head))return answer({sha:head,parents});
   if(p.endsWith('/git/ref/heads/main'))return answer({object:{sha:++mainReads===1?main:mainAfter}});
   if(p.endsWith(`/compare/${parent}...${main}`))return answer({status:ancestor});
+  if(p.endsWith(`/compare/${parent}...${head}`))return answer({status:'ahead',total_commits:1,files:[{filename:'index.html',status:'modified'},{filename:'data/descriptions-vi.json',status:'modified'}]});
+  if(p.endsWith('/contents/index.html'))return answer(encode(u.searchParams.get('ref')===parent?original:require('../lib/submission-catalog').addSubmissionToCatalog(original,submission)));
+  if(p.endsWith('/contents/data/descriptions-vi.json'))return answer(encode(u.searchParams.get('ref')===parent?'{}':JSON.stringify({[submission.url]:{source:submission.desc,vi:submission.desc}},null,2)+'\n'));
   if(p.endsWith('/contents/data/categories.json')){const ref=u.searchParams.get('ref');refs.push(['categories',ref]);return answer(encode(ref===parent?baseCat:mainCat))}
   if(p.endsWith('/contents/data/translations.json')){const ref=u.searchParams.get('ref');refs.push(['labels',ref]);return answer(encode(ref===parent?baseLabels:mainLabels))}
   if(p.endsWith('/pulls/24/merge')){put++;merged=true;assert.equal(JSON.parse(options.body).sha,head);return answer({merged:true})}
@@ -360,5 +366,35 @@ test('merge rechecks selected category and 12 labels against observed main befor
   stateAfter='closed';reset();await assert.rejects(manageSubmissionPR(s,config,'merge',head,adminId,'note'),/PR changed/);assert.equal(put,0);stateAfter='open';
   reset();await assert.rejects(manageSubmissionPR({...s,categoria:null},config,'merge',head,adminId,'note'),/Invalid category registry/);assert.equal(put,0);
   const unrelated=JSON.parse(categoryLabels);unrelated.en[13][base[0].index]+=' unrelated';mainLabels=JSON.stringify(unrelated);reset();assert.equal((await manageSubmissionPR(s,config,'merge',head,adminId,'note')).status,'pr_merged');assert.equal(put,1);assert.deepEqual(refs,[['categories',parent],['categories',main],['labels',parent],['labels',main]]);
+ }finally{global.fetch=previous}
+});
+
+test('merge rejects modified PR content or mismatched server submission before a GitHub write',async()=>{
+ const {manageSubmissionPR}=require('../lib/github-app-pr'),{addSubmissionToCatalog}=require('../lib/submission-catalog'),previous=global.fetch,head='a'.repeat(40),parent='e'.repeat(40),s={...submission,pr_url:'https://github.com/khanhlegood2/giochi-playcombo/pull/24'};
+ const encode=x=>({encoding:'base64',content:Buffer.from(x).toString('base64')}),goodChanges={status:'ahead',total_commits:1,files:[{filename:'index.html',status:'modified'},{filename:'data/descriptions-vi.json',status:'modified'}]};
+ let changes=structuredClone(goodChanges),baseHtml=original,branchHtml=addSubmissionToCatalog(original,s),baseDescriptions='{}',branchDescriptions=JSON.stringify({[s.url]:{source:s.desc,vi:s.desc}},null,2)+'\n',writes=0,merged=false,paths=[];
+ global.fetch=async(url,options)=>{const u=new URL(url),p=u.pathname;
+  if(p==='/app/installations/456/access_tokens')return answer({token:'fictional'});
+  if(p.endsWith('/pulls/24')&&options.method==='GET')return answer({html_url:s.pr_url,state:merged?'closed':'open',merged_at:merged?'2026-12-06T00:00:00Z':null,head:{sha:head,ref:`studio/submission-${s.id}`,repo:{full_name:'khanhlegood2/giochi-playcombo'}},base:{ref:'main',repo:{full_name:'khanhlegood2/giochi-playcombo'}}});
+  if(p.endsWith('/git/commits/'+head))return answer({sha:head,parents:[{sha:parent}]});
+  if(p.endsWith('/git/ref/heads/main'))return answer({object:{sha:parent}});
+  if(p.endsWith(`/compare/${parent}...${parent}`))return answer({status:'identical'});
+  if(p.endsWith(`/compare/${parent}...${head}`))return answer(changes);
+  if(p.endsWith('/contents/data/categories.json'))return answer(encode(categorySnapshot));
+  if(p.endsWith('/contents/data/translations.json'))return answer(encode(categoryLabels));
+  if(p.endsWith('/contents/index.html')){paths.push(['index',u.searchParams.get('ref')]);return answer(encode(u.searchParams.get('ref')===parent?baseHtml:branchHtml))}
+  if(p.endsWith('/contents/data/descriptions-vi.json')){paths.push(['desc',u.searchParams.get('ref')]);return answer(encode(u.searchParams.get('ref')===parent?baseDescriptions:branchDescriptions))}
+  if(p.endsWith('/pulls/24/merge')){writes++;merged=true;return answer({merged:true})}
+  if(p.endsWith('/issues/24/comments')&&options.method==='GET')return answer([]);
+  if(p.endsWith('/issues/24/comments')&&options.method==='POST')return answer({},201);
+  throw Error('Unexpected simulated request '+p);
+ };
+ try{
+  for(const mutate of [c=>c.files.push({filename:'evil.js',status:'added'}),c=>c.files[0].status='renamed',c=>c.files[0].previous_filename='old',c=>c.total_commits=2,c=>c.files[1]=c.files[0],c=>delete c.files]){changes=structuredClone(goodChanges);mutate(changes);await assert.rejects(manageSubmissionPR(s,config,'merge',head,adminId,'note'),/Unexpected submission branch changes/);assert.equal(writes,0)}changes=structuredClone(goodChanges);
+  branchHtml+='<!-- unexpected -->';await assert.rejects(manageSubmissionPR(s,config,'merge',head,adminId,'note'),/branch content changed/);branchHtml=addSubmissionToCatalog(original,s);
+  branchDescriptions=JSON.stringify({[s.url]:{source:s.desc,vi:'altered'}});await assert.rejects(manageSubmissionPR(s,config,'merge',head,adminId,'note'),/branch content changed/);branchDescriptions=JSON.stringify({[s.url]:{source:s.desc,vi:s.desc}},null,2)+'\n';
+  baseDescriptions=JSON.stringify({[s.url]:{source:s.desc,vi:s.desc}});await assert.rejects(manageSubmissionPR(s,config,'merge',head,adminId,'note'),/duplicate base translation/);baseDescriptions='{}';
+  for(const patch of [{titolo:'Changed title'},{url:'https://example.invalid/changed'},{img:'https://example.invalid/image'},{desc:'Changed description'},{categoria:'puzzle'}]){await assert.rejects(manageSubmissionPR({...s,...patch},config,'merge',head,adminId,'note'),/branch content changed/);assert.equal(writes,0)}
+  paths=[];assert.equal((await manageSubmissionPR(s,config,'merge',head,adminId,'note')).status,'pr_merged');assert.equal(writes,1);assert.deepEqual(paths,[['index',parent],['desc',parent],['index',head],['desc',head]]);
  }finally{global.fetch=previous}
 });

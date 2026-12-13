@@ -19,4 +19,4 @@ for(const action of ['sync','close','merge'])test(`${action} rejects missing, ma
  const route=routeFor(url(42)),res=await route.post({id,action,sha,reason:'reason',expectedUrl:url(42)});assert.equal(res.status,200);assert.deepEqual(route.counts(),{preflights:2,mutations:1});
 });
 
-test('merge supplies the server-read category to the GitHub check',async()=>{const route=routeFor(url(42)),res=await route.post({id,action:'merge',sha,expectedUrl:url(42)});assert.equal(res.status,200);assert.equal(route.captured().selected,'id,status,pr_url,categoria');assert.equal(route.captured().managed.categoria,'puzzle')});
+test('merge supplies the server-read category to the GitHub check',async()=>{const route=routeFor(url(42)),res=await route.post({id,action:'merge',sha,expectedUrl:url(42)});assert.equal(res.status,200);assert.equal(route.captured().selected,'id,status,pr_url,categoria,titolo,url,img,desc');assert.equal(route.captured().managed.categoria,'puzzle')});
