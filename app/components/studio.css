@@ -362,3 +362,8 @@
 .studio-game-checklist p { margin: 10px 0; }
 .studio-game-checklist ul { padding-inline-start: 22px; margin: 10px 0 0; line-height: 1.6; }
 .studio-game-checklist li + li { margin-top: 6px; }
+
+/* Fictional review preview: preserve submitted line breaks and long text. */
+.studio-description-review { display: grid; gap: .75rem; }
+.studio-description-review dt { font-weight: 700; }
+.studio-description-review dd { margin: .25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
