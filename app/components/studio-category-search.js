@@ -4,12 +4,13 @@ import groups from '../../data/categories.json';
 import translations from '../../data/translations.json';
 import messages from '../../data/studio-category-search.json';
 import {findStudioCategories} from '../../lib/studio-category-search';
+const allLabels=Object.values(translations).map(value=>value[13]);
 
 // This searches existing categories only. The filter never creates a category
 // and does not change the selected canonical key until the user chooses one.
 export default function StudioCategorySearch({lang,label,value,onChange,proposalLabel,proposalValue="__proposal__",selectName,required=false}){
  const [query,setQuery]=useState(''),statusId=useId(),selectRef=useRef(null),locale=Object.hasOwn(messages,lang)?lang:'en',copy=messages[locale];
- const labels=translations[locale][13],matches=findStudioCategories(groups,labels,query),selected=groups.find(group=>group.keys[0]===value);
+ const labels=translations[locale][13],matches=findStudioCategories(groups,labels,query,allLabels),selected=groups.find(group=>group.keys[0]===value);
  const retained=!!selected&&!matches.some(group=>group.keys[0]===selected.keys[0]);
  const shown=retained?groups.filter(group=>group===selected||matches.includes(group)):matches;
  return <>
