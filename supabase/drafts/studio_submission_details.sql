@@ -53,6 +53,48 @@ create unique index game9k_category_reservations_name_draft on public.game9k_cat
 alter table public.game9k_category_reservations_draft enable row level security;
 revoke all on public.game9k_category_reservations_draft from public,anon,authenticated;
 
+-- Freeze the environment used to build the expression index. A plain
+-- ALTER COLLATION REFRESH VERSION must not silently bless the old index. A
+-- reviewed future rebuild would need to resolve collisions before advancing
+-- this snapshot; no automated production repair is provided here.
+create table public.game9k_category_collation_snapshot_draft (
+ id boolean primary key check(id),
+ icu_version text not null,
+ server_version text not null
+);
+insert into public.game9k_category_collation_snapshot_draft(id,icu_version,server_version)
+ select true,c.collversion,pg_catalog.current_setting('server_version_num')
+ from pg_catalog.pg_collation c
+ where c.oid='pg_catalog."und-x-icu"'::pg_catalog.regcollation
+   and c.collprovider='i' and c.collisdeterministic and c.collversion is not null
+   and c.collversion=pg_catalog.pg_collation_actual_version(c.oid);
+do $$ begin
+ if not exists(select 1 from public.game9k_category_collation_snapshot_draft where id=true) then
+  raise exception 'Category collation unavailable';
+ end if;
+end $$;
+alter table public.game9k_category_collation_snapshot_draft enable row level security;
+revoke all on public.game9k_category_collation_snapshot_draft from public,anon,authenticated;
+
+create function public.game9k_guard_category_collation_draft() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+ if not exists(
+  select 1 from public.game9k_category_collation_snapshot_draft s
+  join pg_catalog.pg_collation c on c.oid='pg_catalog."und-x-icu"'::pg_catalog.regcollation
+  where s.id=true and c.collprovider='i' and c.collisdeterministic
+    and s.icu_version=c.collversion
+    and s.icu_version=pg_catalog.pg_collation_actual_version(c.oid)
+    and s.server_version=pg_catalog.current_setting('server_version_num')
+ ) then raise exception 'Category collation unavailable'; end if;
+ return new;
+end $$;
+revoke all on function public.game9k_guard_category_collation_draft() from public,anon,authenticated;
+-- Deletes remain possible for rejection and account/data removal. Any review
+-- that needs a new reservation fails atomically, retaining the previous one.
+create trigger game9k_guard_category_collation_draft before insert or update on public.game9k_category_reservations_draft
+for each row execute function public.game9k_guard_category_collation_draft();
+
 -- Append-only audit for review decisions. This stores no catalog publication
 -- assertion: a review is not the same as a merged or deployed category.
 create table public.game9k_category_review_history_draft (
