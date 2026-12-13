@@ -15,3 +15,6 @@ test('missing, malformed or cross-submission observations do not unlock anything
  const mutations=[x=>{x.receipt=null},x=>{x.receipt=oldRevision},x=>{x.details=null},x=>{x.submission.id=newer},x=>{x.details.submission_id=newer},x=>{x.submission.status='future-status'},x=>{x.details.review_revision='bad'},x=>{delete x.details.reviewed_category_name},x=>{x.decision.requestId='bad'},x=>{x.decision.newName='  '},x=>{x.decision.key='../other'},x=>{x.submission.categoria='invalid!'}];
  assert.equal(classify(),'unavailable');for(const mutate of mutations){const input=fixture();mutate(input);assert.equal(classify(input),'unavailable',mutate.toString())}
 });
+test('a matching observation cannot legitimize control characters or malformed Unicode in a new category name',()=>{
+ for(const name of ['Word\u0080games','Word\u009fgames','\u0085Word','Word\ud800games']){const input=fixture();input.decision.newName=name;input.details.reviewed_category_name=name;assert.equal(classify(input),'unavailable',JSON.stringify(name))}
+});
