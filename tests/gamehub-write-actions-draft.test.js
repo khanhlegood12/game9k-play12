@@ -1,0 +1,31 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),actions=require('../lib/gamehub-write-actions-draft');
+const user='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',game='33333333-3333-4333-8333-333333333333',rev='44444444-4444-4444-8444-444444444444';
+function harness(){let current={verified:true,userId:user,revision:1},answer=()=>Promise.resolve({data:rev}),stops=0;const listeners=new Set(),calls=[],controller=new AbortController();const context={getContext:()=>current,subscribe:fn=>{listeners.add(fn);return ()=>{listeners.delete(fn);stops++}}};const client={rpc:(name,args)=>({abortSignal:signal=>{calls.push({name,args,signal});return answer()}})};return {deps:{client,context,signal:controller.signal},calls,controller,change:c=>{current=c;for(const f of [...listeners])f()},reply:fn=>answer=fn,stops:()=>stops}}
+const profile={expectedRevision:null,username:'sample-user',name:'Sample',bio:'Bio',role:'parent',isPublic:false,declared13:true,acceptPublicReviews:true};
+const review={gameId:game,profileRevision:rev,intent:rev,expectedRevision:null,rating:5,content:'Great',confirmPublic:true};
+test('profile and review require explicit confirmations, capture verified identity, and send minimal RPC arguments',async()=>{
+ const h=harness();assert.deepEqual(await actions.prepareReviewDraft(h.deps,{gameId:game,confirmPreparation:false}),{status:'invalid'});assert.deepEqual(await actions.prepareReviewDraft(h.deps,{gameId:game,confirmPreparation:true}),{status:'prepared',intent:rev});h.calls.length=0;assert.deepEqual(await actions.saveProfileDraft(h.deps,profile),{status:'saved',revision:rev});assert.deepEqual(h.calls[0].args,{p_expected_user:user,p_expected_revision:null,p_username:'sample-user',p_name:'Sample',p_bio:'Bio',p_role:'parent',p_public:false,p_declared_13:true,p_reviews_public:true});
+ assert.deepEqual(await actions.saveReviewDraft(h.deps,review),{status:'saved',revision:rev});assert.equal(h.calls[1].name,'game9k_hub_fenced_save_review_draft');assert.deepEqual(h.calls[1].args,{p_expected_user:user,p_game:game,p_profile_revision:rev,p_intent:rev,p_expected_revision:null,p_rating:5,p_content:'Great',p_confirm_public:true});assert.equal(h.stops(),3);
+});
+test('invalid or unconfirmed inputs fail before any request',async()=>{
+ const h=harness();for(const input of [{...profile,acceptPublicReviews:false},{...profile,declared13:false},{...profile,username:'settings'},{...profile,username:'Bad'},{...profile,name:'\u00a0'},{...profile,name:'\ud800'},{...profile,name:'😀'.repeat(81)},{...profile,bio:'x\0'}])assert.deepEqual(await actions.saveProfileDraft(h.deps,input),{status:'invalid'});
+ for(const input of [{...review,confirmPublic:false},{...review,gameId:'not-id'},{...review,rating:0},{...review,rating:5.5},{...review,content:'😀'.repeat(2001)},{...review,content:'\ud800'}])assert.deepEqual(await actions.saveReviewDraft(h.deps,input),{status:'invalid'});assert.equal(h.calls.length,0);
+ const p=await actions.saveReviewDraft(h.deps,{...review,content:'😀'.repeat(2000)});assert.equal(p.status,'saved');assert.equal(h.calls.length,1);
+});
+test('in-flight auth changes, aborts, malformed responses and errors are unknown, never retried',async()=>{
+ for(const mode of ['auth','abort']){const h=harness();let resolve;h.reply(()=>new Promise(r=>resolve=r));const pending=actions.saveReviewDraft(h.deps,review);await new Promise(r=>setImmediate(r));if(mode==='auth')h.change({verified:true,userId:other,revision:2});else h.controller.abort();assert.deepEqual(await pending,{status:'unknown'});assert.equal(h.calls.length,1);assert.equal(h.calls[0].signal.aborted,true);resolve({data:rev});assert.equal(h.stops(),1)}
+ for(const result of [{data:null},{data:'not-uuid'},{data:rev,error:{message:'secret'}}]){const h=harness();h.reply(()=>Promise.resolve(result));assert.deepEqual(await actions.saveReviewDraft(h.deps,review),{status:'unknown'});assert.equal(h.calls.length,1)}
+});
+test('pre-dispatch invalidation sends nothing; revisions and delete acknowledgements are strict',async()=>{
+ const h=harness();h.deps.context.subscribe=fn=>{fn();return ()=>{}};assert.deepEqual(await actions.saveReviewDraft(h.deps,review),{status:'cancelled'});assert.equal(h.calls.length,0);
+ const x=harness();assert.deepEqual(await actions.deleteReviewDraft(x.deps,{gameId:game,expectedRevision:null}),{status:'invalid'});x.reply(()=>Promise.resolve({data:true}));assert.deepEqual(await actions.deleteReviewDraft(x.deps,{gameId:game,profileRevision:rev,intent:rev,expectedRevision:rev}),{status:'deleted'});assert.deepEqual(await actions.deleteStatusDraft(x.deps,{gameId:game,expectedRevision:rev}),{status:'deleted'});
+ assert.deepEqual(await actions.saveStatusDraft(x.deps,{gameId:game,profileRevision:rev,expectedRevision:rev,status:'bogus'}),{status:'invalid'});x.reply(()=>Promise.resolve({data:rev}));assert.deepEqual(await actions.saveStatusDraft(x.deps,{gameId:game,profileRevision:rev,expectedRevision:rev,status:'playing'}),{status:'saved',revision:rev});
+});
+test('the actual Supabase builder sends profile fields in an RPC body only',async()=>{
+ const {createClient}=require('@supabase/supabase-js');const h=harness(),seen=[];h.deps.client=createClient('https://project.invalid','mock-key',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},accessToken:async()=> 'fake-user-token',global:{fetch:async(url,opts)=>{seen.push({url:String(url),method:opts.method,body:JSON.parse(opts.body)});return Response.json(rev)}}});const result=await actions.saveProfileDraft(h.deps,profile);assert.equal(result.status,'saved');assert.equal(seen[0].url,'https://project.invalid/rest/v1/rpc/game9k_hub_save_profile_draft');assert.equal(seen[0].method,'POST');assert.equal(seen[0].body.p_expected_user,user);assert.equal(seen[0].body.p_reviews_public,true);
+});
+
+test('preparation is itself a write: interruption is unknown and never retried',async()=>{
+ const h=harness();let resolve;h.reply(()=>new Promise(r=>resolve=r));const pending=actions.prepareReviewDraft(h.deps,{gameId:game,confirmPreparation:true});await new Promise(r=>setImmediate(r));h.controller.abort();assert.deepEqual(await pending,{status:'unknown'});assert.equal(h.calls.length,1);assert.equal(h.calls[0].name,'game9k_hub_prepare_review_draft');resolve({data:rev});
+});
