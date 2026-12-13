@@ -47,3 +47,9 @@ test('silent hidden state while fencing retains marker even when server response
  const h=setup(),v=createFamilyInvitationPreviewBrowserView(h.options);await show(v);h.read=()=>Promise.resolve({error:{message:'lost'}});assert.deepEqual(await v.confirm(true),{status:'unknown'});assert.equal(v.hasUnknown(),true);
  let resolve;h.read=()=>new Promise(r=>resolve=r);const pending=v.reconcile(true);await new Promise(r=>setImmediate(r));h.doc.visibilityState='hidden';resolve({data:0});assert.deepEqual(await pending,{status:'unknown'});h.doc.visibilityState='visible';assert.equal(v.hasUnknown(),true);v.dispose();
 });
+
+test('manual fence after reload requires consent and foreground, and interruption is unknown',async()=>{
+ const h=setup(),v=createFamilyInvitationPreviewBrowserView(h.options);h.read=()=>Promise.resolve({data:0});assert.deepEqual(await v.fencePrior(false),{status:'unavailable'});assert.equal(h.counts().requests,0);
+ h.doc.visibilityState='hidden';assert.deepEqual(await v.fencePrior(true),{status:'unavailable'});assert.equal(h.counts().requests,0);h.doc.visibilityState='visible';
+ let resolve;h.read=()=>new Promise(r=>resolve=r);const pending=v.fencePrior(true);h.win.emit('pagehide');resolve({data:0});assert.deepEqual(await pending,{status:'unknown'});h.win.emit('pageshow');assert.equal(v.hasUnknown(),true);h.read=()=>Promise.resolve({data:0});assert.deepEqual(await v.fencePrior(true),{status:'fenced'});assert.equal(v.hasUnknown(),false);v.dispose();
+});

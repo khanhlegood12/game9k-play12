@@ -98,3 +98,16 @@ test('invitation view does not read or display for a changing account snapshot',
  const h=harness();let reads=0;h.options.context.getContext=()=>({enabled:true,get userId(){return ++reads===1?user:other},epoch,revision:1});
  const v=createFamilyInvitationPreviewView(h.options);assert.equal(await v.preview(code),false);assert.deepEqual(v.getSnapshot(),{status:'hidden'});assert.equal(h.calls.length,0);assert.deepEqual(await v.confirm(true),{status:'unavailable'});v.dispose();
 });
+
+test('manual recovery fences prior requests after a reload only with explicit consent',async()=>{
+ const h=harness(),v=createFamilyInvitationPreviewView(h.options);assert.equal(v.hasUnknown(),false);assert.deepEqual(await v.fencePrior(false),{status:'unavailable'});assert.equal(h.calls.length,0);
+ h.read=()=>Promise.resolve({data:0});assert.deepEqual(await v.fencePrior(true),{status:'fenced'});assert.equal(v.hasUnknown(),false);assert.deepEqual(h.calls.map(c=>c.name),['game9k_fence_family_invites']);assert.deepEqual(h.calls[0].args,{p_expected_user_id:user,p_progress_epoch:epoch});v.dispose();
+});
+test('interrupted or malformed manual fence blocks previews until a later confirmed fence',async()=>{
+ const h=harness(),v=createFamilyInvitationPreviewView(h.options),d=deferred();h.read=()=>d.promise;const pending=v.fencePrior(true);assert.equal(v.hasUnknown(),true);assert.equal(await v.preview(code),false);assert.deepEqual(await v.fencePrior(true),{status:'unavailable'});v.invalidate();d.resolve({data:0});assert.deepEqual(await pending,{status:'unknown'});assert.equal(v.hasUnknown(),true);
+ h.read=()=>Promise.resolve({data:'0'});assert.deepEqual(await v.fencePrior(true),{status:'unknown'});assert.equal(v.hasUnknown(),true);h.read=()=>Promise.resolve({data:0});assert.deepEqual(await v.fencePrior(true),{status:'fenced'});assert.equal(v.hasUnknown(),false);v.dispose();
+});
+test('reentrant context change during manual fence cannot send the request',async()=>{
+ const h=harness(),v=createFamilyInvitationPreviewView(h.options);let notices=0;v.subscribe(()=>{if(++notices===2){h.setState({enabled:true,userId:other,epoch,revision:2});h.emit()}});
+ assert.deepEqual(await v.fencePrior(true),{status:'unknown'});assert.equal(h.calls.length,0);h.setState({enabled:true,userId:user,epoch,revision:3});h.emit();assert.equal(v.hasUnknown(),true);v.dispose();
+});
