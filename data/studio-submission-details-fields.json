@@ -1,0 +1,14 @@
+{
+  "vi": ["Thể loại", "Đề xuất thể loại mới", "Tên thể loại đề xuất", "Thể loại mới cần được admin xem xét; chưa xuất hiện trong danh mục.", "Mô tả", "Bắt buộc"],
+  "en": ["Category", "Suggest a new category", "Suggested category name", "A new category requires admin review and is not yet in the catalog.", "Description", "Required"],
+  "zh": ["类别", "建议新类别", "建议的类别名称", "新类别需要管理员审核，尚未加入目录。", "描述", "必填"],
+  "es": ["Categoría", "Proponer una categoría nueva", "Nombre de la categoría propuesta", "La categoría nueva requiere revisión y aún no aparece en el catálogo.", "Descripción", "Obligatorio"],
+  "hi": ["श्रेणी", "नई श्रेणी सुझाएँ", "सुझाई गई श्रेणी का नाम", "नई श्रेणी की समीक्षा आवश्यक है; यह अभी सूची में नहीं है।", "विवरण", "आवश्यक"],
+  "ar": ["الفئة", "اقتراح فئة جديدة", "اسم الفئة المقترحة", "تحتاج الفئة الجديدة إلى مراجعة المسؤول ولم تُضف إلى الدليل بعد.", "الوصف", "مطلوب"],
+  "fr": ["Catégorie", "Proposer une nouvelle catégorie", "Nom de la catégorie proposée", "Une nouvelle catégorie doit être examinée et ne figure pas encore au catalogue.", "Description", "Obligatoire"],
+  "pt": ["Categoria", "Sugerir nova categoria", "Nome da categoria sugerida", "A nova categoria precisa de análise e ainda não está no catálogo.", "Descrição", "Obrigatório"],
+  "ru": ["Категория", "Предложить новую категорию", "Название предлагаемой категории", "Новую категорию должен проверить администратор; её ещё нет в каталоге.", "Описание", "Обязательно"],
+  "ja": ["カテゴリー", "新しいカテゴリーを提案", "提案するカテゴリー名", "新しいカテゴリーは管理者の審査が必要で、まだ一覧にはありません。", "説明", "必須"],
+  "ko": ["카테고리", "새 카테고리 제안", "제안할 카테고리 이름", "새 카테고리는 관리자 검토가 필요하며 아직 목록에 없습니다.", "설명", "필수"],
+  "it": ["Categoria", "Proponi una nuova categoria", "Nome della categoria proposta", "La nuova categoria richiede una revisione e non è ancora nel catalogo.", "Descrizione", "Obbligatorio"]
+}
