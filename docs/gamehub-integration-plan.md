@@ -17,3 +17,5 @@ User decisions: public profiles and public reviews by default, with a private pr
 An inert SQL/profile/review/status and fenced-review experiment now exists in `supabase/drafts/gamehub_profiles_reviews.sql` and `supabase/drafts/gamehub_review_fence.sql`, with unwired adapters and local tests. All client grants remain revoked. See [the storage experiment](gamehub-storage-experiment.md) for the privacy contract, the explicit unfenced-writer counterexample, and release blockers. It does not enable real accounts or reviews.
 
 The offline [local catalog identity experiment](gamehub-catalog-registry-draft.md) checks reviewed UUID/URL alias histories and reports unmapped games; there is no approved registry or trusted database synchronization yet. The current review SQL draft cannot represent its aliases and must not be synchronized from it.
+
+The disposable public-games pagination experiment and its privacy/snapshot limitations are described in [the storage experiment](gamehub-storage-experiment.md). It is not a production profile or a trusted game resolver.
