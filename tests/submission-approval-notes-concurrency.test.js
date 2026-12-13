@@ -10,6 +10,7 @@ test('approval note retries serialize on submission row with exact deduplication
   await rootDb.query(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);
   for(const f of fs.readdirSync('supabase/migrations').sort())await rootDb.query(fs.readFileSync('supabase/migrations/'+f,'utf8'));
   await rootDb.query('insert into auth.users values($1),($2),($3)',[owner,admin,admin2]);await rootDb.query('insert into public.game9k_admins values($1),($2)',[admin,admin2]);
+  await rootDb.query("insert into public.game9k_studio_profiles(user_id,name) values($1,'Studio')",[owner]);
   const id=(await rootDb.query(`insert into public.game9k_submissions(studio_user_id,studio_name,titolo,url,img,"desc",categoria,status,pr_url) values ($1,'Studio','Game','https://example.invalid/a','https://example.invalid/b','Desc','puzzle','pr_open',$2) returning id`,[owner,url])).rows[0].id;
   for(const c of [a,b]){await c.query('set role authenticated');await c.query("select set_config('request.jwt.claim.sub',$1,false)",[admin])}
   const sync=(c,n)=>c.query('select public.game9k_sync_submission_pr_with_note($1,$2,$3,$4,$5)',[id,url,'pr_merged',null,n]);
