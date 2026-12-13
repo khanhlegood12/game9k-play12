@@ -1,0 +1,13 @@
+# Studio category and description — local demo
+
+This is a **development-only, fictional preview**, not the live submission form. It does not log in, submit a game, create a category, approve anything or publish a PR. Form values exist only in the browser tab and are discarded on reload; the normal language selector can save the language preference in local storage. Do not enter private or real game information.
+
+To run it locally, supply the project's usual development environment and explicitly opt in:
+
+```sh
+STUDIO_SUBMISSION_DEMO=1 npm run dev
+```
+
+Open `/studio-submission-demo/`. Choose an existing category or the proposal option; enter English and, when the interface language is not English, the current language's description. Switching languages keeps draft text in memory. Previewing the data lets you simulate the admin accepting a proposed category name/key or selecting an existing category. Changing form data, the interface language, or the simulated admin decision invalidates any stale preview.
+
+The route calls `notFound()` outside development, on Vercel production, or without the explicit opt-in. The preview does not prove that real authentication, database rules, idempotent submission, catalog synchronization, review, PR creation or deployment are ready. Those components must be integrated and reviewed separately before this feature is enabled for users.

@@ -1,0 +1,30 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),Module=require('node:module'),React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
+const babel=require('next/dist/compiled/babel/bundle');
+function loadComponent(component='studio-submission-details-fields'){
+ const file=path.resolve('app/components/'+component+'.js'),source=fs.readFileSync(file,'utf8');
+ const output=babel.core().transformSync(source,{filename:file,babelrc:false,configFile:false,presets:[[babel.presetReact().default,{runtime:'classic'}]],plugins:[babel.pluginTransformModulesCommonjs().default]}).code;
+ // JSX classic runtime requires React in scope in this isolated test.
+ const m=new Module(file,module);m.filename=file;m.paths=Module._nodeModulePaths(path.dirname(file));m._compile('var React=require("react");\n'+output,file);return m.exports.default;
+}
+test('prototype renders one English and the selected local description for every supported language',()=>{
+ const Component=loadComponent(),labels=require('../data/studio-submission-details-fields.json'),fn=()=>{};
+ for(const lang of Object.keys(labels)){
+  const html=renderToStaticMarkup(React.createElement(Component,{lang,category:'__proposal__',onCategoryChange:fn,proposal:'Example',onProposalChange:fn,drafts:{en:'English',vi:'Việt',fr:'Français'},onDraftChange:fn}));
+  assert.match(html,/name="description-en"/);assert.match(html,/name="category-proposal"/);assert.match(html,/required=""/);assert.match(html,/name="category"/);
+  if(lang==='en')assert.doesNotMatch(html,/name="description-local"/);else assert.match(html,new RegExp(`name="description-local" lang="${lang}"`));
+ }
+});
+test('demo route remains development-only and requires explicit opt-in',()=>{
+ const source=fs.readFileSync('app/studio-submission-demo/page.js','utf8');assert.match(source,/NODE_ENV!=='development'/);assert.match(source,/VERCEL_ENV==='production'/);assert.match(source,/STUDIO_SUBMISSION_DEMO!=='1'/);assert.match(source,/notFound\(\)/);
+});
+
+test('review prototype presents proposed-name editing for every supported language',()=>{
+ const Component=loadComponent('studio-category-review-draft'),labels=require('../data/studio-category-review-draft.json');
+ assert.deepEqual(Object.keys(labels).sort(),Object.keys(require('../data/studio-submission-details-fields.json')).sort());
+ for(const [lang,copy] of Object.entries(labels)){
+  assert.equal(copy.length,8);assert.ok(copy.every(text=>typeof text==='string'&&text.trim()));
+  const html=renderToStaticMarkup(React.createElement(Component,{lang,proposedName:'Word Games',reservedSlugs:['account'],onDecision:()=>{}}));
+  assert.match(html,/name="review-category"/);assert.match(html,/name="review-category-name"/);assert.match(html,/name="review-category-key"/);
+ }
+});
