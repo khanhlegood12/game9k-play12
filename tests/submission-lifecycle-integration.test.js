@@ -50,6 +50,7 @@ test('isolated studio submission, real SQL review history, simulated PR and prod
       if(path.endsWith('/git/commits/'+head)) return answer({sha:head,parents:[{sha:mainSha}]});
       if(path.endsWith(`/compare/${mainSha}...${mainSha}`)) return answer({status:'identical'});
       if(path.endsWith(`/compare/${mainSha}...${head}`)) return answer({status:'ahead',total_commits:1,files:[{filename:'index.html',status:'modified'},{filename:'data/descriptions-vi.json',status:'modified'}]});
+      if(path.endsWith('/contents/data/categories.json')) return answer({encoding:'base64',content:Buffer.from(JSON.stringify(require('../data/categories.json'))).toString('base64')});
       if(path.endsWith('/contents/index.html')) return answer({encoding:'base64',content:Buffer.from(u.searchParams.get('ref')===mainSha?original:files['index.html']).toString('base64')});
       if(path.endsWith('/contents/data/descriptions-vi.json')) return answer({encoding:'base64',content:Buffer.from(u.searchParams.get('ref')===mainSha?'{}':files['data/descriptions-vi.json']).toString('base64')});
       if(path.endsWith('/git/trees')&&method==='POST'){for(const f of JSON.parse(options.body).tree)files[f.path]=f.content;return answer({sha:'tree'});}
