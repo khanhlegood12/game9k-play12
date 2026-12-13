@@ -11,6 +11,10 @@ insert into public.game9k_category_registry_draft(category_key) values
 alter table public.game9k_category_registry_draft enable row level security;
 revoke all on public.game9k_category_registry_draft from public, anon, authenticated;
 
+-- This isolated experiment has its own toy registry. It deliberately removes
+-- the staged production FK in its disposable schema; it must never be applied
+-- as a production migration or be treated as a registry synchronization path.
+alter table public.game9k_submissions drop constraint if exists game9k_submissions_category_registry_fkey;
 alter table public.game9k_submissions drop constraint game9k_submissions_categoria_check;
 alter table public.game9k_submissions add constraint game9k_submissions_categoria_check
  check (categoria ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(categoria)<=60);
