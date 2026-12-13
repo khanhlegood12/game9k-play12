@@ -46,3 +46,8 @@ test('fictional admin description preview shows exactly the submitted languages 
  }
  for(const descriptions of [{},{vi:'text'},{en:'text',fr:'f',vi:'v'},{en:'text',xx:'x'},{en:' '},{en:'x'.repeat(3001)}])assert.equal(renderToStaticMarkup(React.createElement(Component,{lang:'en',descriptions})), '');
 });
+
+test('fictional admin language selector has copy for every supported language',()=>{
+ const labels=require('../data/studio-review-language-draft.json'),{LANGUAGES}=require('../lib/studio-submission-content');
+ assert.deepEqual(Object.keys(labels).sort(),[...LANGUAGES].sort());for(const label of Object.values(labels))assert.ok(typeof label==='string'&&label.trim());
+});
