@@ -11,3 +11,5 @@ There is no trusted import/synchronization, controlled registry writer, proof of
 Remote Supabase migration versions differ from repository history. Reconcile the exact target and its schema first; do not automatically push, repair or mark migration versions based on names. The authorized staging branch previously returned `entitlement_required`; no plan upgrade, bypass, alternative project or live write was performed.
 
 A separate disposable-only experiment makes the risks of removing the fixed CHECK concrete, including old-client insertion of a newly registered key before it can be published and failure of a simple rollback. It is not a migration or release procedure; see `docs/studio-category-registry-cutover-experiment.md`.
+
+The local comparison experiment distinguishes catalog aliases from registry keys but is not an importer or release check. It identifies the checked-in `jigsaw-puzzles` alias as absent from the 16-key preparatory registry and demonstrates that flat key equality cannot detect alias reassignment. See `docs/studio-category-registry-comparison-experiment.md`.
