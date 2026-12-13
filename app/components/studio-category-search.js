@@ -7,15 +7,16 @@ import {findStudioCategories} from '../../lib/studio-category-search';
 
 // This searches existing categories only. The filter never creates a category
 // and does not change the selected canonical key until the user chooses one.
-export default function StudioCategorySearch({lang,label,value,onChange}){
+export default function StudioCategorySearch({lang,label,value,onChange,proposalLabel,selectName,required=false}){
  const [query,setQuery]=useState(''),statusId=useId(),locale=Object.hasOwn(messages,lang)?lang:'en',copy=messages[locale];
  const labels=translations[locale][13],matches=findStudioCategories(groups,labels,query),selected=groups.find(group=>group.keys[0]===value);
  const retained=!!selected&&!matches.some(group=>group.keys[0]===selected.keys[0]);
  const shown=retained?groups.filter(group=>group===selected||matches.includes(group)):matches;
  return <>
   <label><span>{copy[0]}</span><input type="search" name="category-search" aria-label={copy[0]} autoComplete="off" maxLength={120} value={query} aria-describedby={!matches.length?statusId:undefined} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing)e.preventDefault()}} /><span id={statusId} aria-live="polite">{!matches.length?copy[1]:''}</span></label>
-  <label>{label}<select value={value} onChange={e=>onChange(e.target.value)}>
+  <label>{label}<select name={selectName} required={required} value={value} onChange={e=>onChange(e.target.value)}>
    {shown.map(group=><option key={group.index} value={group.keys[0]}>{labels[group.index]}{retained&&group===selected?` (${copy[2]})`:''}</option>)}
+   {proposalLabel&&<option value="__proposal__">{proposalLabel}</option>}
   </select></label>
  </>;
 }
