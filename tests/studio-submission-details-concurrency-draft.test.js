@@ -24,6 +24,20 @@ test('draft category decisions serialize with competing reviewers and PR claims'
   const secondDetail=(await rootClient.query('select category_reviewed from public.game9k_submission_details_draft where submission_id=$1',[second.id])).rows[0];assert.equal(secondDetail.category_reviewed,false);
   await assert.rejects(reviewBy(b,[second.id,second.revision,'other-key','NUMBER GAMES']),/Category reservation conflict/);
   await reviewBy(b,[second.id,second.revision,'arcade',null]);
+  // The database default is C here: neutral ICU lowercasing must still make
+  // a Cyrillic uppercase/lowercase race conflict on distinct route keys.
+  assert.equal((await rootClient.query(`select lower('МОСКВА' collate pg_catalog."C") result`)).rows[0].result,'МОСКВА');
+  const ru1=await submission(),ru2=await submission();await a.query('begin');await reviewBy(a,[ru1.id,ru1.revision,'moscow-one','МОСКВА']);
+  const ruRace=reviewBy(b,[ru2.id,ru2.revision,'moscow-two','москва']);ruRace.catch(()=>{});await blocked(b);await a.query('commit');await assert.rejects(ruRace,/Category reservation conflict/);
+  assert.equal((await rootClient.query('select category_reviewed from public.game9k_submission_details_draft where submission_id=$1',[ru2.id])).rows[0].category_reviewed,false);
+  const ruRollback=await submission(),ruAfter=await submission();await a.query('begin');await reviewBy(a,[ruRollback.id,ruRollback.revision,'petersburg-one','ПЕТЕРБУРГ']);
+  const ruWait=reviewBy(b,[ruAfter.id,ruAfter.revision,'petersburg-two','петербург']);ruWait.catch(()=>{});await blocked(b);await a.query('rollback');await ruWait;
+  assert.equal((await rootClient.query('select category_reviewed from public.game9k_submission_details_draft where submission_id=$1',[ruRollback.id])).rows[0].category_reviewed,false);
+
+  const corpus=['МОСКВА','İ','ΟΣ','STRAẞE','CAFÉ','ＡＢＣ','\u00a0Ｗｏｒｄｓ\ufeff',...Object.values(require('../data/translations.json')).flatMap(v=>require('../data/categories.json').map(g=>v[13][g.index].toUpperCase()))];
+  const actual=(await rootClient.query(`select value, pg_catalog.lower(pg_catalog.normalize(public.game9k_trim_description_draft(value),'NFKC') collate pg_catalog."und-x-icu") collate pg_catalog."C" result from unnest($1::text[]) value`,[corpus])).rows;
+  for(const row of actual)assert.equal(row.result,row.value.trim().normalize('NFKC').toLowerCase(),row.value);
+
   // Rolling back the winning review must release the tentative reservation.
   const roll=await submission(),after=await submission();await a.query('begin');await reviewBy(a,[roll.id,roll.revision,'logic-games','Logic games']);
   const afterRollback=reviewBy(b,[after.id,after.revision,'logic-games','Logic games']);afterRollback.catch(()=>{});await blocked(b);await a.query('rollback');await afterRollback;

@@ -43,11 +43,12 @@ create table public.game9k_category_reservations_draft (
  category_name text not null,
  submission_id uuid not null unique references public.game9k_submissions(id) on delete cascade
 );
--- Normalize compatibility forms before reserving names; trim the same explicit
--- whitespace set used by JavaScript. PostgreSQL lower still depends on the
--- database collation, so this is not full parity with JavaScript case folding.
+-- Normalize compatibility forms and use locale-neutral ICU lowercasing, then
+-- bytewise C collation for uniqueness. This fails closed if ICU is unavailable.
+-- ICU/Unicode versions may still differ from JavaScript and across upgrades;
+-- published names and all other writer paths are not covered by this index.
 create unique index game9k_category_reservations_name_draft on public.game9k_category_reservations_draft(
- lower(pg_catalog.normalize(pg_catalog.btrim(category_name, U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF'), 'NFKC'))
+ (pg_catalog.lower(pg_catalog.normalize(pg_catalog.btrim(category_name, U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF'), 'NFKC') collate pg_catalog."und-x-icu") collate pg_catalog."C")
 );
 alter table public.game9k_category_reservations_draft enable row level security;
 revoke all on public.game9k_category_reservations_draft from public,anon,authenticated;

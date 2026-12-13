@@ -9,6 +9,13 @@ test('fictional SQL prototype stores descriptions atomically and fences category
   await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);
   for(const file of fs.readdirSync('supabase/migrations').sort())await db.exec(fs.readFileSync('supabase/migrations/'+file,'utf8'));
   await db.exec(fs.readFileSync('supabase/drafts/studio_submission_details.sql','utf8'));
+  // This finite corpus checks the exact trim -> NFKC -> neutral-ICU-lower
+  // pipeline against JavaScript. It does not prove all Unicode or versions.
+  const catalog=require('../data/translations.json'),groups=require('../data/categories.json');
+  const samples=['МОСКВА','москва','İ','ΟΣ','STRAẞE','CAFÉ','ＡＢＣ','\u00a0Ｗｏｒｄｓ\ufeff',...Object.values(catalog).flatMap(v=>groups.map(g=>v[13][g.index].toUpperCase()))];
+  const normalized=(await db.query(`select value, pg_catalog.lower(pg_catalog.normalize(public.game9k_trim_description_draft(value),'NFKC') collate pg_catalog."und-x-icu") collate pg_catalog."C" result from unnest($1::text[]) value`,[samples])).rows;
+  for(const row of normalized)assert.equal(row.result,row.value.trim().normalize('NFKC').toLowerCase(),row.value);
+
   await db.query('insert into auth.users values($1),($2),($3)',[owner,other,admin]);await db.query('insert into public.game9k_admins(user_id) values($1)',[admin]);await db.query("insert into public.game9k_studio_profiles(user_id,name) values($1,'Studio')",[owner]);
   await db.exec('set role authenticated');const as=id=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await as(owner);
   const invalid=[...args];invalid[7]='';await assert.rejects(db.query(submit,invalid),/Invalid descriptions/);
