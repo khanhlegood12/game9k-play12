@@ -19,6 +19,12 @@ test('a review receipt preserves an exact historical outcome, not authority for 
   const invalid=[...first];invalid[4]='puzzle';await assert.rejects(db.query(call,invalid),/Invalid proposed category/);
   await db.exec('reset role');assert.equal((await db.query('select count(*)::int n from public.game9k_category_review_requests_draft')).rows[0].n,0);await db.exec('set role authenticated');await as(admin);
   const result=(await db.query(call,first)).rows[0].revision;assert.notEqual(result,original);assert.equal((await db.query(call,first)).rows[0].revision,result);
+  // Historical receipt replay is a read, but a new reservation cannot be
+  // created under a mismatched collation/normalizer environment.
+  await db.exec('reset role');const frozen=(await db.query('select * from public.game9k_category_collation_snapshot_draft')).rows[0];await db.exec("update public.game9k_category_collation_snapshot_draft set icu_version='fictional-drift'");await db.exec('set role authenticated');await as(admin);
+  assert.equal((await db.query(call,first)).rows[0].revision,result);await assert.rejects(db.query(call,[admin,key(88),id,result,'changed-key','Changed words']),/Category collation unavailable/);
+  await db.exec('reset role');assert.equal((await db.query('select count(*)::int n from public.game9k_category_review_requests_draft')).rows[0].n,1);assert.equal((await db.query('select category_key from public.game9k_category_reservations_draft where submission_id=$1',[id])).rows[0].category_key,'word-games');await db.query('update public.game9k_category_collation_snapshot_draft set icu_version=$1,server_version=$2',[frozen.icu_version,frozen.server_version]);await db.exec('set role authenticated');await as(admin);
+
   const decision={submissionId:id,requestId:key(1),oldRevision:original,key:'word-games',newName:'Word games'};
   const observe=async receipt=>classify({decision,receipt,submission:(await db.query('select id,status,categoria from public.game9k_submissions where id=$1',[id])).rows[0],details:(await db.query('select submission_id,review_revision,category_reviewed,reviewed_category_name from public.game9k_submission_details_draft where submission_id=$1',[id])).rows[0]});
   assert.equal(await observe(result),'current');

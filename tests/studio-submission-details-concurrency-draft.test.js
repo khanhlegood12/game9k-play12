@@ -37,6 +37,17 @@ test('draft category decisions serialize with competing reviewers and PR claims'
   const corpus=['МОСКВА','İ','ΟΣ','STRAẞE','CAFÉ','ＡＢＣ','\u00a0Ｗｏｒｄｓ\ufeff',...Object.values(require('../data/translations.json')).flatMap(v=>require('../data/categories.json').map(g=>v[13][g.index].toUpperCase()))];
   const actual=(await rootClient.query(`select value, pg_catalog.lower(pg_catalog.normalize(public.game9k_trim_description_draft(value),'NFKC') collate pg_catalog."und-x-icu") collate pg_catalog."C" result from unnest($1::text[]) value`,[corpus])).rows;
   for(const row of actual)assert.equal(row.result,row.value.trim().normalize('NFKC').toLowerCase(),row.value);
+  // Simulate an ICU version drift using only the disposable cluster. Refreshing
+  // collation metadata alone must not alter the separately pinned snapshot.
+  const guarded=await submission(),priorRevision=(await reviewBy(a,[guarded.id,guarded.revision,'guarded-key','Guarded name'])).rows[0].game9k_review_category_draft;
+  const pinned=(await rootClient.query('select * from public.game9k_category_collation_snapshot_draft')).rows[0];
+  await rootClient.query("update public.game9k_category_collation_snapshot_draft set icu_version='fictional-old-version'");
+  await rootClient.query('alter collation pg_catalog."und-x-icu" refresh version');
+  await assert.rejects(reviewBy(a,[guarded.id,priorRevision,'different-guard','Different name']),/Category collation unavailable/);
+  assert.deepEqual((await rootClient.query('select category_key,category_name from public.game9k_category_reservations_draft where submission_id=$1',[guarded.id])).rows,[{category_key:'guarded-key',category_name:'Guarded name'}]);
+  await b.query("select public.game9k_reject_submission($1,'Fictional reason')",[guarded.id]);assert.equal((await rootClient.query('select count(*)::int n from public.game9k_category_reservations_draft where submission_id=$1',[guarded.id])).rows[0].n,0);
+  await rootClient.query('update public.game9k_category_collation_snapshot_draft set icu_version=$1,server_version=$2',[pinned.icu_version,pinned.server_version]);
+
 
   // Rolling back the winning review must release the tentative reservation.
   const roll=await submission(),after=await submission();await a.query('begin');await reviewBy(a,[roll.id,roll.revision,'logic-games','Logic games']);
