@@ -8,9 +8,16 @@
 create function public.studio_new_category_metadata_invariant_experiment() returns trigger
 language plpgsql security definer set search_path='' as $$
 declare target uuid; current_category text;
+ legacy_keys constant text[]:=array['puzzle','shooter','arcade','match-3','memory','trivia','girls','sports','soccer','racing','card','solitaire','adventure','platformer','2048','stickman'];
 begin
+ if tg_table_name='game9k_submissions' then
+  target:=new.id;
+  -- An INSERT of an old category cannot require an existing metadata row.
+  -- Any later category UPDATE queues its own independent constraint check.
+  if tg_op='INSERT' and new.categoria=any(legacy_keys) then return null; end if;
+ else target:=old.submission_id;
+ end if;
  if pg_catalog.current_setting('transaction_isolation')<>'read committed' then raise exception 'Unsupported transaction isolation'; end if;
- if tg_table_name='game9k_submissions' then target:=new.id; else target:=old.submission_id; end if;
  -- Serialize with concurrent category changes/deletion. The subsequent SELECT
  -- gets a fresh READ COMMITTED snapshot after any lock wait.
  select categoria into current_category from public.game9k_submissions where id=target for update;
@@ -18,7 +25,7 @@ begin
  if tg_table_name='game9k_submission_multilingual' and not exists(select 1 from public.game9k_submission_multilingual where submission_id=target) then
   raise exception 'Multilingual metadata removal unavailable';
  end if;
- if current_category not in ('puzzle','shooter','arcade','match-3','memory','trivia','girls','sports','soccer','racing','card','solitaire','adventure','platformer','2048','stickman')
+ if not(current_category=any(legacy_keys))
   and not exists(select 1 from public.game9k_submission_multilingual where submission_id=target) then
   raise exception 'New category requires multilingual metadata';
  end if;

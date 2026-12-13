@@ -28,7 +28,19 @@ test('transaction timing, updates and role bypass limits are explicit',async()=>
  assert.equal((await db.query('select count(*)::int n from public.game9k_multilingual_requests where submission_id=$1',[id])).rows[0].n,0);await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[admin]);await assert.rejects(db.query('select public.game9k_claim_submission_pr($1)',[id]),/Multilingual publication unavailable/);await db.exec('reset role');
  await db.query('update public.game9k_submissions set titolo=$2 where id=$1',[id,'Updated title']);await assert.rejects(db.query('delete from public.game9k_submission_multilingual where submission_id=$1',[id]),/metadata removal unavailable/);
  const legacy=(await db.query(insert,args('puzzle'))).rows[0].id;await assert.rejects(db.query("update public.game9k_submissions set categoria='fictional-new' where id=$1",[legacy]),/requires multilingual metadata/);
- await db.exec('begin isolation level repeatable read');await db.query(insert,args('puzzle'));await assert.rejects(db.exec('commit'),/Unsupported transaction isolation/);await db.exec('rollback');
+ for(const isolation of ['repeatable read','serializable']){
+  // Existing old-client inserts succeed in fixed-snapshot transactions.
+  await db.exec(`begin isolation level ${isolation}`);const oldId=(await db.query(insert,args('puzzle'))).rows[0].id;await db.exec('commit');assert.equal((await db.query('select categoria from public.game9k_submissions where id=$1',[oldId])).rows[0].categoria,'puzzle');
+  // New-key insertion and a legacy-to-new update still fail closed at commit.
+  await db.exec(`begin isolation level ${isolation}`);const before=(await db.query(insert,args('puzzle'))).rows[0].id;await db.query(insert,args('fictional-new'));await assert.rejects(db.exec('commit'),/Unsupported transaction isolation/);await db.exec('rollback');assert.equal((await db.query('select count(*)::int n from public.game9k_submissions where id=$1',[before])).rows[0].n,0);
+  await db.exec(`begin isolation level ${isolation}`);await db.query("update public.game9k_submissions set categoria='fictional-new' where id=$1",[oldId]);await assert.rejects(db.exec('commit'),/Unsupported transaction isolation/);await db.exec('rollback');assert.equal((await db.query('select categoria from public.game9k_submissions where id=$1',[oldId])).rows[0].categoria,'puzzle');
+  // A same-transaction old insert followed by an update cannot exploit the
+  // fast path: the update event is separately validated.
+  await db.exec(`begin isolation level ${isolation}`);const changed=(await db.query(insert,args('puzzle'))).rows[0].id;await db.query("update public.game9k_submissions set categoria='fictional-new' where id=$1",[changed]);await assert.rejects(db.exec('commit'),/Unsupported transaction isolation/);await db.exec('rollback');assert.equal((await db.query('select count(*)::int n from public.game9k_submissions where id=$1',[changed])).rows[0].n,0);
+ }
+ // A privileged actor can delete and recreate different metadata in the same
+ // transaction; the experiment checks presence, not immutability or origin.
+ await db.exec('begin');await db.query('delete from public.game9k_submission_multilingual where submission_id=$1',[id]);await db.query("insert into public.game9k_submission_multilingual(submission_id,language,local_description) values($1,'fr','Changed fictitious text')",[id]);await db.exec('commit');assert.equal((await db.query('select local_description from public.game9k_submission_multilingual where submission_id=$1',[id])).rows[0].local_description,'Changed fictitious text');
  // Statement-level TRUNCATE does not fire row-level DELETE triggers. This is
  // a counterexample, not permission to grant TRUNCATE in a real system.
  await db.exec('truncate table public.game9k_submission_multilingual');assert.equal((await db.query('select count(*)::int n from public.game9k_submission_multilingual where submission_id=$1',[id])).rows[0].n,0);assert.equal((await db.query('select categoria from public.game9k_submissions where id=$1',[id])).rows[0].categoria,'fictional-new');
