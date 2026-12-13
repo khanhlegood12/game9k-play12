@@ -1,0 +1,7 @@
+# Source-linked description display integrity
+
+The catalog displays translations only when their stored `source` exactly matches the game's current description. A stale or missing entry falls back to the game description; the interface does not guess the source language. For a game explicitly marked with English source provenance, the `sourceLanguage` marker must be `en` and the stored English value must equal the source text. A conflicting or unsupported marker is treated as unavailable, not as evidence of a valid English translation or source-language tag. Legacy English translation entries with no marker remain supported.
+
+The display helper also rejects malformed games/entries, inherited fields and unsupported interface language keys. This is a fail-closed rendering check, not an authenticity check on the catalog or proof of translation quality. The French or other source-matched translation remains independently usable even if the separate English marker is malformed. Missing translations display the source and the existing fallback notice; `lang` is omitted when source language is unknown. These changes do not create descriptions, enable new-category submission, connect the multilingual workflow, or modify existing stored catalog content.
+
+Unit tests cover all twelve supported languages, source changes, legacy translations and malformed provenance. An optional network-blocked browser test uses a separately generated local fictional catalog containing a deliberately contradictory marker; it is not a real catalog or production deployment.
