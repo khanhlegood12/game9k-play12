@@ -1,0 +1,18 @@
+# Fictional catalog collision guard for multilingual review
+
+This is an **offline experiment**, not a migration or a release. `supabase/drafts/studio_multilingual_catalog_guard_experiment.sql` layers a local fixture guard on `studio_multilingual_reservation_experiment.sql` and the disabled preparation migrations. It grants no roles access and must not be deployed or wired to production. The existing guard against legacy PR claim remains in force.
+
+A fixture has an asserted SHA, expected category count, keys, aliases, slugs and twelve labels per category. The local test fixture can be built from bounded JSON strings by `lib/studio-multilingual-catalog-fixture-experiment.js`, which rejects malformed language/category structures, duplicate aliases, ambiguous cross-category slug/alias identities, and missing labels. These checks do **not** authenticate the inputs: a SHA supplied by a caller is just a string. The SQL tables are not populated or verified by a trusted importer. They deliberately contain only category-group labels, not a complete inventory of all translation entries or site routes.
+
+An experimental new-category reservation checks a complete `ready` fixture for collisions with keys, aliases, slugs or NFKC/ICU-normalized labels. Fixture edits require `building` state and take a snapshot row lock. The reservation holds a share lock while checking; tests exercise both orders of a compliant local rebuild and review under READ COMMITTED, including rollback. A failed collision rolls back the reservation, review revision, history and receipt together. Historical receipt retries are not freshness checks and do not revalidate against a changed fixture.
+
+## Hard blockers
+
+- **No provenance or cross-system freshness guarantee.** Neither caller-provided SHA, count nor local fixture proves what is on GitHub. There is no trusted importer, pinning of all relevant files to one verified commit, atomic GitHub-main fence, route inventory, branch/merge revalidation or protection against privileged tampering. Registry writes and other review paths are not serialized with this experiment.
+- A later fixture rebuild may introduce a collision with a previously accepted reservation. The prototype does not invalidate or recheck old reservations; the concurrency test intentionally demonstrates this. A reservation or retry receipt is never permission to publish.
+- Completeness and uniqueness checks cover only this local schema and supplied fixture; no real catalog or language correctness is proved. Name normalization differs potentially between JS, PostgreSQL, ICU and GitHub environments and does not address confusables. ICU/server drift handling is inherited from the reservation experiment; rebuilding its index requires manual collision resolution.
+- Lock order, arbitrary multi-step transactions, admin revocation, account deletion, lifecycle of closed/reopened PRs, crash recovery, quotas, privacy, retention, staging/PostgREST behavior, deployment and rollback still require independent end-to-end design. Do not grant execution, relax the legacy claim guard, bypass unavailable staging or deploy these drafts.
+
+## Local verification
+
+`tests/studio-multilingual-catalog-guard-experiment.test.js` constructs fictional fixtures from checked-in data, uses isolated PGlite and temporary local grants, checks every supplied language label and category identity, malformed/incomplete fixtures and rollback. With `FAMILY_TEST_PG_BIN`, `tests/studio-multilingual-catalog-guard-experiment-concurrency.test.js` starts disposable socket-only PostgreSQL sessions for serialized fixture rebuilds and concurrent reviews. These are not live Supabase, real GitHub, PostgREST or release tests.
