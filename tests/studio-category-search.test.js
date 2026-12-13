@@ -15,3 +15,10 @@ test('search supports case, Vietnamese accents, aliases and non-Latin labels',()
  const ja=translations.ja[13];assert.ok(find(groups,ja,ja[1]).some(x=>x.keys[0]==='puzzle'));assert.deepEqual(find(groups,vi,'no category has this name'),[]);
  assert.deepEqual(find(groups,vi,null),[]);assert.deepEqual(find(null,vi,''),[]);assert.deepEqual(find(groups,null,''),[]);
 });
+
+test('search preserves meaningful marks in Devanagari and Japanese',()=>{
+ const hi=translations.hi[13],ja=translations.ja[13],ar=translations.ar[13];
+ assert.ok(find(groups,hi,'खेल').some(x=>x.keys[0]==='sports'));assert.ok(!find(groups,hi,'खल').some(x=>x.keys[0]==='sports'));
+ assert.ok(find(groups,ja,'バブル').some(x=>x.keys[0]==='shooter'));assert.ok(!find(groups,ja,'ハブル').some(x=>x.keys[0]==='shooter'));
+ assert.ok(find(groups,ar,'الغاز').some(x=>x.keys[0]==='puzzle'));
+});
