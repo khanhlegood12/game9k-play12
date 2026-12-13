@@ -37,3 +37,12 @@ test('production category limitation is persistent and associated with search an
   const demo=renderToStaticMarkup(React.createElement(Component,{lang,label:'Category',value:'puzzle',onChange:()=>{},proposalLabel:'Propose',showProposalLimitation:true}));assert.equal(demo.includes(copy[4]),false,lang);
  }
 });
+
+test('fictional admin description preview shows exactly the submitted languages as escaped text',()=>{
+ const Component=loadComponent('studio-description-review-draft'),labels=require('../data/studio-submission-details-fields.json'),hostile='<img src=x onerror=alert(1)>\nSecond line';
+ for(const lang of Object.keys(labels)){
+  const descriptions=lang==='en'?{en:hostile}:{en:hostile,[lang]:'Local text'},html=renderToStaticMarkup(React.createElement(Component,{lang,descriptions}));
+  assert.match(html,/lang="en" dir="auto"/);assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));assert.equal(html.includes('<img'),false);assert.equal((html.match(/<dd /g)||[]).length,lang==='en'?1:2);if(lang!=='en')assert.ok(html.includes(`lang="${lang}" dir="auto"`),lang);
+ }
+ for(const descriptions of [{},{vi:'text'},{en:'text',fr:'f',vi:'v'},{en:'text',xx:'x'},{en:' '},{en:'x'.repeat(3001)}])assert.equal(renderToStaticMarkup(React.createElement(Component,{lang:'en',descriptions})), '');
+});

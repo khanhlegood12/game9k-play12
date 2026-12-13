@@ -2,6 +2,7 @@
 import {useLayoutEffect,useRef,useState} from 'react';
 import StudioSubmissionDetailsFields from '../components/studio-submission-details-fields';
 import StudioCategoryReviewDraft from '../components/studio-category-review-draft';
+import StudioDescriptionReviewDraft from '../components/studio-description-review-draft';
 import {useLanguage,LanguageSelector} from '../components/language';
 import {selectDescriptions} from '../../lib/studio-submission-content';
 import '../components/studio.css';
@@ -22,6 +23,6 @@ export default function Demo(){
   <StudioSubmissionDetailsFields lang={lang} category={category} onCategoryChange={value=>{invalidate();setCategory(value)}} proposal={proposal} onProposalChange={value=>{invalidate();setProposal(value)}} drafts={drafts} onDraftChange={(code,value)=>{invalidate();setDrafts(current=>({...current,[code]:value}))}}/>
   <button type="submit">Preview data</button>
  </form>{result&&<pre data-preview-result style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{result}</pre>}
- {reviewInput&&<section><h2>Admin simulation — no approval or publication</h2><StudioCategoryReviewDraft key={result} lang={lang} proposedName={reviewInput.proposal} reservedSlugs={['account','admin','api','about','studio','studios','family','funding','whitepaper']} onDecision={setDecision}/>{decision&&<pre data-review-result style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(decision,null,2)}</pre>}</section>}
+ {reviewInput&&<section><h2>Admin simulation — no approval or publication</h2><StudioDescriptionReviewDraft lang={lang} descriptions={reviewInput.descriptions}/><StudioCategoryReviewDraft key={result} lang={lang} proposedName={reviewInput.proposal} reservedSlugs={['account','admin','api','about','studio','studios','family','funding','whitepaper']} onDecision={setDecision}/>{decision&&<pre data-review-result style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(decision,null,2)}</pre>}</section>}
  </section></main>;
 }
