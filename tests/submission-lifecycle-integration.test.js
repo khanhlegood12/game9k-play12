@@ -14,7 +14,7 @@ const owner='11111111-1111-4111-8111-111111111111';
 const other='22222222-2222-4222-8222-222222222222';
 const admin='33333333-3333-4333-8333-333333333333';
 const original='<script>const listaGiochi = [{"id":"old","titolo":"Old","url":"https://example.invalid/old","img":"https://example.invalid/old.png","desc":"Old","categoria":"puzzle"}];</script>';
-const answer=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}});
+const answer=(body,status=200)=>{if(body?.encoding==='base64'&&typeof body.content==='string'&&!Object.hasOwn(body,'size')){const bytes=Buffer.from(body.content,'base64');body={...body,size:bytes.length,sha:require('node:crypto').createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')}}return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}})};
 
 test('isolated studio submission, real SQL review history, simulated PR and production verification', async()=>{
   const db=new PGlite(); const savedFetch=global.fetch;
