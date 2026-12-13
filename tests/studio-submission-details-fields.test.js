@@ -5,13 +5,13 @@ function loadComponent(component='studio-submission-details-fields'){
  const file=path.resolve('app/components/'+component+'.js'),source=fs.readFileSync(file,'utf8');
  const output=babel.core().transformSync(source,{filename:file,babelrc:false,configFile:false,presets:[[babel.presetReact().default,{runtime:'classic'}]],plugins:[babel.pluginTransformModulesCommonjs().default]}).code;
  // JSX classic runtime requires React in scope in this isolated test.
- const m=new Module(file,module);m.filename=file;m.paths=Module._nodeModulePaths(path.dirname(file));m._compile('var React=require("react");\n'+output,file);return m.exports.default;
+ const m=new Module(file,module);m.filename=file;m.paths=Module._nodeModulePaths(path.dirname(file));m.require=function(request){if(request==='./studio-category-search')return {__esModule:true,default:loadComponent('studio-category-search')};return Module.prototype.require.call(this,request)};m._compile('var React=require("react");\n'+output,file);return m.exports.default;
 }
 test('prototype renders one English and the selected local description for every supported language',()=>{
  const Component=loadComponent(),labels=require('../data/studio-submission-details-fields.json'),fn=()=>{};
  for(const lang of Object.keys(labels)){
   const html=renderToStaticMarkup(React.createElement(Component,{lang,category:'__proposal__',onCategoryChange:fn,proposal:'Example',onProposalChange:fn,drafts:{en:'English',vi:'Việt',fr:'Français'},onDraftChange:fn}));
-  assert.match(html,/name="description-en"/);assert.match(html,/name="category-proposal"/);assert.match(html,/required=""/);assert.match(html,/name="category"/);
+  assert.match(html,/name="description-en"/);assert.match(html,/name="category-proposal"/);assert.match(html,/required=""/);assert.match(html,/name="category"/);assert.match(html,/name="category-search"/);assert.match(html,/value="__proposal__"/);
   if(lang==='en')assert.doesNotMatch(html,/name="description-local"/);else assert.match(html,new RegExp(`name="description-local" lang="${lang}"`));
  }
 });
