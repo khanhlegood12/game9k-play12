@@ -41,3 +41,12 @@ test('review can reassign an existing category or create a distinct named catego
   for (const decision of [{kind:'existing',key:'unknown'},{kind:'new',name:' Sports ',key:'new-sports'},{kind:'new',name:'New',key:'sport'},{kind:'new',name:'New',key:'soccer'},{kind:'new',name:'New',key:'../unsafe'},{kind:'new',name:'X\nY',key:'xy'}]) assert.throws(()=>resolveCategoryDecision(registry,decision));
   assert.throws(()=>resolveCategoryDecision([...registry,{slug:'another',name:'Other',keys:['puzzle']}],{kind:'existing',key:'puzzle'}),/Duplicate/);
 });
+
+
+test('new category preview rejects names already used in any interface language',()=>{
+  const {isPublishedCategoryName:used}=require('../lib/studio-submission-content');
+  const categories=require('../data/categories.json'),translations=require('../data/translations.json');
+  for(const lang of LANGUAGES)for(const group of categories)assert.equal(used('  '+translations[lang][13][group.index]+'  ',categories,translations),true,`${lang}:${group.slug}`);
+  assert.equal(used('  Ｐｕｚｚｌｅ  ',categories,translations),true);assert.equal(used('A unique fictional label',categories,translations),false);
+  assert.throws(()=>used('anything',categories,{...translations,ja:[]}),/Invalid category labels/);
+});

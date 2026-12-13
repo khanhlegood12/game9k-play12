@@ -25,6 +25,6 @@ test('review prototype presents proposed-name editing for every supported langua
  for(const [lang,copy] of Object.entries(labels)){
   assert.equal(copy.length,8);assert.ok(copy.every(text=>typeof text==='string'&&text.trim()));
   const html=renderToStaticMarkup(React.createElement(Component,{lang,proposedName:'Word Games',reservedSlugs:['account'],onDecision:()=>{}}));
-  assert.match(html,/name="review-category"/);assert.match(html,/name="review-category-name"/);assert.match(html,/name="review-category-key"/);
+  assert.match(html,/name="review-category"/);assert.match(html,/name="category-search"/);assert.match(html,/value="__new__"/);assert.match(html,/name="review-category-name"/);assert.match(html,/name="review-category-key"/);
  }
 });
