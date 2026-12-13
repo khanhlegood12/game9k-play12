@@ -1,6 +1,6 @@
 'use strict';
 // Use only fictional additions over checked-in catalog files. No network.
-const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID}=require('node:crypto');
 const {prepareStudioPublicationDraft}=require('../lib/studio-catalog-publication-draft');
 const {extractGames}=require('../scripts/catalog-maintenance');
 const {translatedGameDescription,sourceDescriptionLanguage}=require('../lib/game-description');
@@ -8,9 +8,9 @@ const {checkVietnamese,checkMultilingual}=require('./helpers/description-catalog
 const categories=require('../data/categories.json'),translations=require('../data/translations.json');
 const vi=require('../data/descriptions-vi.json'),en=require('../data/descriptions-en.json'),multi=require('../data/descriptions-multilingual.json');
 const {LANGUAGES}=require('../lib/studio-submission-content');
-const html=fs.readFileSync('index.html','utf8'),oldGames=extractGames(html),url='https://example.invalid/fictional-game';
+const html=fs.readFileSync('index.html','utf8'),oldGames=extractGames(html),id=randomUUID(),url='https://example.invalid/fictional-game-'+id;
 function build(language){
- const submission={id:'11111111-1111-4111-8111-111111111111',titolo:'Fictional game',url,img:'https://example.invalid/image',english:'English fictional description',language,localDescription:language==='en'?undefined:`Fictional translation ${language}`};
+ const submission={id,titolo:'Fictional game',url,img:'https://example.invalid/image',english:'English fictional description',language,localDescription:language==='en'?undefined:`Fictional translation ${language}`};
  const files=prepareStudioPublicationDraft({html,categories,translations,descriptions:{en,vi,multilingual:multi},submission,decision:{kind:'existing',key:'puzzle'},reservedSlugs:[]});
  return {games:extractGames(files['index.html']),en:JSON.parse(files['data/descriptions-en.json']),vi:files['data/descriptions-vi.json']?JSON.parse(files['data/descriptions-vi.json']):vi,multi:files['data/descriptions-multilingual.json']?JSON.parse(files['data/descriptions-multilingual.json']):multi};
 }
