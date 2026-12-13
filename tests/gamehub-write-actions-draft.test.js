@@ -29,3 +29,9 @@ test('the actual Supabase builder sends profile fields in an RPC body only',asyn
 test('preparation is itself a write: interruption is unknown and never retried',async()=>{
  const h=harness();let resolve;h.reply(()=>new Promise(r=>resolve=r));const pending=actions.prepareReviewDraft(h.deps,{gameId:game,confirmPreparation:true});await new Promise(r=>setImmediate(r));h.controller.abort();assert.deepEqual(await pending,{status:'unknown'});assert.equal(h.calls.length,1);assert.equal(h.calls[0].name,'game9k_hub_prepare_review_draft');resolve({data:rev});
 });
+test('report submission requires explicit confirmation and never silently retries uncertain outcomes',async()=>{
+ const input={pageKey:game,reviewRevision:rev,reason:'spam',confirmReport:true};let h=harness();for(const bad of [{...input,confirmReport:false},{...input,pageKey:'bad'},{...input,reviewRevision:null},{...input,reason:'secret free text'}])assert.deepEqual(await actions.reportReviewDraft(h.deps,bad),{status:'invalid'});assert.equal(h.calls.length,0);
+ h.reply(()=>Promise.resolve({data:true}));assert.deepEqual(await actions.reportReviewDraft(h.deps,input),{status:'reported'});assert.equal(h.calls[0].name,'game9k_hub_report_review_draft');assert.deepEqual(h.calls[0].args,{p_expected_user:user,p_page_key:game,p_review_revision:rev,p_reason:'spam'});
+ for(const response of [{data:false},{data:true,error:{message:'secret'}},{data:null}]){h=harness();h.reply(()=>Promise.resolve(response));assert.deepEqual(await actions.reportReviewDraft(h.deps,input),{status:'unknown'});assert.equal(h.calls.length,1)}
+ h=harness();let resolve;h.reply(()=>new Promise(r=>resolve=r));const pending=actions.reportReviewDraft(h.deps,input);await new Promise(r=>setImmediate(r));h.change({verified:true,userId:other,revision:2});assert.deepEqual(await pending,{status:'unknown'});assert.equal(h.calls.length,1);assert.equal(h.calls[0].signal.aborted,true);resolve({data:true});
+});

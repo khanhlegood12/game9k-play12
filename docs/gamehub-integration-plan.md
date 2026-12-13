@@ -21,3 +21,5 @@ The offline [local catalog identity experiment](gamehub-catalog-registry-draft.m
 The disposable public-games pagination experiment and its privacy/snapshot limitations are described in [the storage experiment](gamehub-storage-experiment.md). It is not a production profile or a trusted game resolver.
 
 A separate disposable per-game review pagination experiment is documented in [the storage experiment](gamehub-storage-experiment.md), including its cursor linkability and snapshot/privacy limitations. It is not a release-ready public review API.
+
+A disposable report/hide experiment and a demonstrated delete-and-recreate bypass are documented in [the storage experiment](gamehub-storage-experiment.md). It is not effective moderation and must not be deployed.
