@@ -29,6 +29,18 @@ test('review prototype presents proposed-name editing for every supported langua
  }
 });
 
+test('review prototype retains the submitted existing category instead of silently choosing another',()=>{
+ const Component=loadComponent('studio-category-review-draft');
+ for(const key of require('../data/categories.json').flatMap(group=>group.keys)){
+  const html=renderToStaticMarkup(React.createElement(Component,{lang:'en',proposedName:null,submittedCategory:key,reservedSlugs:[],onDecision:()=>{}}));
+  assert.match(html,new RegExp(`<option value="${key}" selected="">`));assert.doesNotMatch(html,/name="review-category-name"/);
+ }
+ for(const value of [null,'unknown']){
+  const html=renderToStaticMarkup(React.createElement(Component,{lang:'en',proposedName:null,submittedCategory:value,reservedSlugs:[],onDecision:()=>{}}));
+  assert.match(html,/<option value="" disabled="" selected="">/);assert.match(html,/name="review-category" required=""/);
+ }
+});
+
 test('production category limitation is persistent and associated with search and select',()=>{
  const Component=loadComponent('studio-category-search'),messages=require('../data/studio-category-search.json');
  for(const [lang,copy] of Object.entries(messages)){
