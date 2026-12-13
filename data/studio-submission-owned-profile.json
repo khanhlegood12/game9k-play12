@@ -1,7 +1,7 @@
 {
   "vi": [
     "Tạo hồ sơ Studio trước khi gửi game; hồ sơ chưa duyệt vẫn có thể gửi.",
-    "Bài gửi mới liên kết với hồ sơ Studio của bạn; game được xét duyệt riêng.",
+    "Tên Studio lấy từ hồ sơ; game được xét duyệt riêng. Nếu hồ sơ chưa được duyệt, bài gửi có thể chưa được liên kết với hồ sơ.",
     "Hãy tạo hồ sơ Studio để gửi game.",
     "Đang kiểm tra hồ sơ Studio…",
     "Lưu hoặc hủy thay đổi hồ sơ, rồi làm mới trước khi gửi game.",
@@ -12,7 +12,7 @@
   ],
   "en": [
     "Create a Studio profile before submitting a game; an unapproved profile can still submit.",
-    "New submissions link to your Studio profile; games are reviewed separately.",
+    "The Studio name comes from your profile; games are reviewed separately. If your profile is not approved, a submission may not be linked to it.",
     "Create a Studio profile to submit a game.",
     "Checking Studio profile…",
     "Save or discard profile changes, then refresh before submitting.",
@@ -23,7 +23,7 @@
   ],
   "zh": [
     "提交游戏前请创建工作室档案；未获批准的档案也可提交。",
-    "新提交会关联您的工作室档案；游戏需单独审核。",
+    "工作室名称来自您的档案；游戏会单独审核。如果档案尚未获批，提交的游戏可能不会关联到该档案。",
     "请先创建工作室档案。",
     "正在检查工作室档案…",
     "请保存或放弃档案更改，然后刷新后再提交。",
@@ -34,7 +34,7 @@
   ],
   "es": [
     "Crea un perfil de estudio antes de enviar un juego; no es necesario que esté aprobado.",
-    "Los nuevos envíos se vinculan a tu perfil; el juego se revisa por separado.",
+    "El nombre del estudio proviene de tu perfil; el juego se revisa por separado. Si el perfil no está aprobado, es posible que el envío no quede vinculado a él.",
     "Crea un perfil de estudio para enviar un juego.",
     "Comprobando el perfil de estudio…",
     "Guarda o descarta los cambios del perfil y actualízalo antes de enviar.",
@@ -45,7 +45,7 @@
   ],
   "hi": [
     "गेम भेजने से पहले स्टूडियो प्रोफ़ाइल बनाएँ; स्वीकृति लंबित होने पर भी भेज सकते हैं।",
-    "नए सबमिशन आपकी स्टूडियो प्रोफ़ाइल से जुड़ते हैं; गेम की अलग समीक्षा होती है।",
+    "स्टूडियो का नाम आपकी प्रोफ़ाइल से लिया जाता है; गेम की समीक्षा अलग होती है। प्रोफ़ाइल स्वीकृत न होने पर सबमिशन उससे लिंक न भी हो सकता है।",
     "गेम भेजने के लिए स्टूडियो प्रोफ़ाइल बनाएँ।",
     "स्टूडियो प्रोफ़ाइल जाँची जा रही है…",
     "प्रोफ़ाइल बदलाव सहेजें या हटाएँ, फिर भेजने से पहले रीफ़्रेश करें।",
@@ -56,7 +56,7 @@
   ],
   "ar": [
     "أنشئ ملف استوديو قبل إرسال اللعبة؛ يمكن الإرسال قبل اعتماد الملف.",
-    "ترتبط الطلبات الجديدة بملف الاستوديو؛ وتُراجع اللعبة بشكل مستقل.",
+    "يؤخذ اسم الاستوديو من ملفك، وتُراجع اللعبة بشكل مستقل. إذا لم يُعتمد الملف، فقد لا يرتبط به الطلب.",
     "أنشئ ملف استوديو لإرسال اللعبة.",
     "جارٍ التحقق من ملف الاستوديو…",
     "احفظ تغييرات الملف أو تجاهلها ثم حدّثه قبل الإرسال.",
@@ -67,7 +67,7 @@
   ],
   "fr": [
     "Créez un profil de studio avant de soumettre un jeu ; il peut être en attente d’approbation.",
-    "Les nouvelles soumissions sont liées à votre profil ; le jeu est examiné séparément.",
+    "Le nom du studio vient de votre profil ; le jeu est examiné séparément. Si le profil n’est pas approuvé, la soumission peut ne pas y être liée.",
     "Créez un profil de studio pour soumettre un jeu.",
     "Vérification du profil de studio…",
     "Enregistrez ou abandonnez les modifications du profil, puis actualisez-le.",
@@ -78,7 +78,7 @@
   ],
   "pt": [
     "Crie um perfil de estúdio antes de enviar um jogo; ele não precisa estar aprovado.",
-    "Novos envios são vinculados ao seu perfil; o jogo é analisado separadamente.",
+    "O nome do estúdio vem do seu perfil; o jogo é analisado separadamente. Se o perfil não estiver aprovado, o envio pode não ficar vinculado a ele.",
     "Crie um perfil de estúdio para enviar um jogo.",
     "Verificando o perfil de estúdio…",
     "Salve ou descarte as alterações do perfil e atualize antes de enviar.",
@@ -89,7 +89,7 @@
   ],
   "ru": [
     "Создайте профиль студии перед отправкой игры; одобрение профиля не обязательно.",
-    "Новые заявки связаны с вашим профилем; игра проверяется отдельно.",
+    "Название студии берётся из профиля; игра проверяется отдельно. Если профиль не одобрен, заявка может не быть с ним связана.",
     "Создайте профиль студии, чтобы отправить игру.",
     "Проверка профиля студии…",
     "Сохраните или отмените изменения профиля и обновите его перед отправкой.",
@@ -100,7 +100,7 @@
   ],
   "ja": [
     "ゲーム送信前にスタジオプロフィールを作成してください。未承認でも送信できます。",
-    "新しい送信はプロフィールに関連付けられ、ゲームは別途審査されます。",
+    "スタジオ名はプロフィールから取得され、ゲームは別途審査されます。プロフィールが未承認の場合、送信したゲームがプロフィールに関連付けられないことがあります。",
     "ゲームを送るにはプロフィールを作成してください。",
     "スタジオプロフィールを確認中…",
     "プロフィールの変更を保存または破棄し、更新してから送信してください。",
@@ -111,7 +111,7 @@
   ],
   "ko": [
     "게임을 제출하기 전에 스튜디오 프로필을 만드세요. 승인 전에도 제출할 수 있습니다.",
-    "새 제출은 스튜디오 프로필에 연결되며 게임은 별도로 심사됩니다.",
+    "스튜디오 이름은 프로필에서 가져오며 게임은 별도로 심사됩니다. 프로필이 승인되지 않은 경우 제출 내용이 프로필에 연결되지 않을 수 있습니다.",
     "게임을 제출하려면 스튜디오 프로필을 만드세요.",
     "스튜디오 프로필 확인 중…",
     "프로필 변경을 저장하거나 취소한 뒤 새로고침하세요.",
@@ -122,7 +122,7 @@
   ],
   "it": [
     "Crea un profilo studio prima di inviare un gioco; non deve essere già approvato.",
-    "I nuovi invii sono collegati al profilo; il gioco viene esaminato separatamente.",
+    "Il nome dello studio proviene dal profilo; il gioco viene esaminato separatamente. Se il profilo non è approvato, l’invio potrebbe non essere collegato ad esso.",
     "Crea un profilo studio per inviare un gioco.",
     "Verifica del profilo studio…",
     "Salva o annulla le modifiche al profilo e aggiornalo prima di inviare.",

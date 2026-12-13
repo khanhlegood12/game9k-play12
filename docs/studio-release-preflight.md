@@ -28,3 +28,5 @@ A separate empty multilingual metadata preparation migration is also in the repo
 The later multilingual submission RPC migration is also unverified by this preflight, remains disabled and has not been applied live. See `docs/studio-multilingual-submit-preparation.md`.
 
 The new category/description functionality is still an isolated prototype. Its real form/API integration, idempotent request lifecycle, category synchronization, PR recovery, full authorization and safe promotion/release of category reservations remain unimplemented. A metadata match here is not a substitute for those requirements.
+
+Until the trigger history is reconciled and deployed, the Studio form describes profile association cautiously: it uses the profile name and game review is separate, but submissions from an unapproved profile may lack the profile link. The browser gate still permits draft, pending, approved and rejected profiles and blocks suspended ones; this copy change does not alter database authorization, fix existing rows, or guarantee association on live.
