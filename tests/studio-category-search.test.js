@@ -5,7 +5,7 @@ const groups=require('../data/categories.json'),translations=require('../data/tr
 test('category search covers all supported translations without changing canonical values',()=>{
  assert.deepEqual(Object.keys(copy).sort(),Object.keys(translations).sort());
  for(const [language,text] of Object.entries(copy)){
-  assert.equal(text.length,4);assert.ok(text.every(s=>typeof s==='string'&&s.trim()));const labels=translations[language][13];
+  assert.equal(text.length,5);assert.ok(text.every(s=>typeof s==='string'&&s.trim()));const labels=translations[language][13];
   assert.deepEqual(find(groups,labels,'').map(x=>x.keys[0]),groups.map(x=>x.keys[0]));
   for(const group of groups){assert.ok(find(groups,labels,labels[group.index]).includes(group),`${language}:${group.slug}`);assert.ok(find(groups,labels,group.keys[0]).includes(group))}
  }

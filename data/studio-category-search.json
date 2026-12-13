@@ -3,72 +3,84 @@
     "Tìm thể loại hiện có",
     "Không tìm thấy thể loại phù hợp. Lựa chọn hiện tại không thay đổi.",
     "đang chọn",
-    "Kết quả tìm kiếm chưa làm đổi thể loại. Hãy chọn một kết quả trong danh sách nếu muốn thay đổi."
+    "Kết quả tìm kiếm chưa làm đổi thể loại. Hãy chọn một kết quả trong danh sách nếu muốn thay đổi.",
+    "Hiện chưa thể đề xuất thể loại mới trong biểu mẫu này. Nội dung tìm kiếm sẽ không được gửi."
   ],
   "en": [
     "Search existing categories",
     "No matching categories found. Your current selection has not changed.",
     "selected",
-    "Search results do not change the category. Choose a result from the list to change it."
+    "Search results do not change the category. Choose a result from the list to change it.",
+    "New category proposals are not available in this form yet. Your search text will not be submitted."
   ],
   "zh": [
     "搜索现有类别",
     "未找到匹配的类别。当前选择未更改。",
     "当前选择",
-    "搜索结果不会更改类别。如需更改，请从列表中选择一项。"
+    "搜索结果不会更改类别。如需更改，请从列表中选择一项。",
+    "此表单暂不支持建议新类别。搜索内容不会随表单提交。"
   ],
   "es": [
     "Buscar categorías existentes",
     "No se encontraron categorías. La selección actual no ha cambiado.",
     "seleccionada",
-    "Los resultados no cambian la categoría. Elige una opción de la lista para cambiarla."
+    "Los resultados no cambian la categoría. Elige una opción de la lista para cambiarla.",
+    "Este formulario aún no admite propuestas de categorías nuevas. El texto de búsqueda no se enviará."
   ],
   "hi": [
     "मौजूदा श्रेणियाँ खोजें",
     "कोई मिलती श्रेणी नहीं मिली। आपका मौजूदा चयन नहीं बदला है।",
     "चयनित",
-    "खोज के परिणाम श्रेणी नहीं बदलते। बदलने के लिए सूची से कोई विकल्प चुनें।"
+    "खोज के परिणाम श्रेणी नहीं बदलते। बदलने के लिए सूची से कोई विकल्प चुनें।",
+    "इस फ़ॉर्म में अभी नई श्रेणी का प्रस्ताव उपलब्ध नहीं है। आपकी खोज का पाठ जमा नहीं होगा।"
   ],
   "ar": [
     "البحث في الفئات الموجودة",
     "لم يتم العثور على فئات مطابقة. لم يتغير اختيارك الحالي.",
     "المحددة",
-    "نتائج البحث لا تغيّر الفئة. لتغييرها، اختر نتيجة من القائمة."
+    "نتائج البحث لا تغيّر الفئة. لتغييرها، اختر نتيجة من القائمة.",
+    "لا يدعم هذا النموذج اقتراح فئة جديدة بعد. لن يُرسَل نص البحث."
   ],
   "fr": [
     "Rechercher parmi les catégories existantes",
     "Aucune catégorie correspondante. Votre sélection actuelle reste inchangée.",
     "sélectionnée",
-    "Les résultats ne changent pas la catégorie. Choisissez une option dans la liste pour la modifier."
+    "Les résultats ne changent pas la catégorie. Choisissez une option dans la liste pour la modifier.",
+    "Ce formulaire ne permet pas encore de proposer une catégorie. Le texte recherché ne sera pas envoyé."
   ],
   "pt": [
     "Buscar categorias existentes",
     "Nenhuma categoria correspondente. A seleção atual não foi alterada.",
     "selecionada",
-    "Os resultados não alteram a categoria. Escolha uma opção na lista para alterá-la."
+    "Os resultados não alteram a categoria. Escolha uma opção na lista para alterá-la.",
+    "Este formulário ainda não aceita propostas de novas categorias. O texto da busca não será enviado."
   ],
   "ru": [
     "Поиск существующих категорий",
     "Подходящих категорий нет. Текущий выбор не изменился.",
     "выбрана",
-    "Результаты поиска не меняют категорию. Чтобы изменить её, выберите вариант из списка."
+    "Результаты поиска не меняют категорию. Чтобы изменить её, выберите вариант из списка.",
+    "В этой форме пока нельзя предложить новую категорию. Текст поиска не будет отправлен."
   ],
   "ja": [
     "既存のカテゴリを検索",
     "一致するカテゴリがありません。現在の選択は変更されていません。",
     "選択中",
-    "検索結果だけではカテゴリは変わりません。変更するには一覧から選択してください。"
+    "検索結果だけではカテゴリは変わりません。変更するには一覧から選択してください。",
+    "このフォームでは新しいカテゴリをまだ提案できません。検索語は送信されません。"
   ],
   "ko": [
     "기존 카테고리 검색",
     "일치하는 카테고리가 없습니다. 현재 선택은 변경되지 않았습니다.",
     "선택됨",
-    "검색 결과만으로 카테고리가 변경되지는 않습니다. 변경하려면 목록에서 선택하세요."
+    "검색 결과만으로 카테고리가 변경되지는 않습니다. 변경하려면 목록에서 선택하세요.",
+    "이 양식에서는 아직 새 카테고리를 제안할 수 없습니다. 검색어는 전송되지 않습니다."
   ],
   "it": [
     "Cerca tra le categorie esistenti",
     "Nessuna categoria corrispondente. La selezione attuale non è cambiata.",
     "selezionata",
-    "I risultati non cambiano la categoria. Scegli un’opzione dall’elenco per modificarla."
+    "I risultati non cambiano la categoria. Scegli un’opzione dall’elenco per modificarla.",
+    "Questo modulo non consente ancora di proporre una nuova categoria. Il testo cercato non verrà inviato."
   ]
 }
