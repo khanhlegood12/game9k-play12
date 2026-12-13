@@ -1,0 +1,18 @@
+# Offline multilingual category reservation experiment
+
+`supabase/drafts/studio_multilingual_reservation_experiment.sql` is **not a migration**, is not deployed, and grants no role access. It is a local experiment layered on the disabled multilingual preparation migrations. It is not wired to a UI, production RPC, GitHub, or publication. Do not apply it to Supabase or grant either review function.
+
+In disposable tests a temporary grant allows a wrapper to serialize decisions with a singleton lock before invoking the disabled review function. For a new-category decision, it replaces that submission's reservation in the same transaction as the review, revision, audit and request receipt. Conflicting keys or normalized names abort the complete decision and retain any earlier reservation. Existing-category decisions release the reservation without changing a shared category. Rejecting a pending submission releases its reservation; deleting a submission cascades. An exact historical retry never recreates a released or superseded reservation. A missing lock row fails closed. This is a conservative local serialization experiment, **not a production locking protocol**.
+
+The experimental name index uses trimmed NFKC plus ICU `und-x-icu` lowercasing and a bytewise uniqueness comparison. A stored server/ICU version is checked before insertion or update; a mismatch rejects a new reservation, while deletion remains possible. This does not guarantee equivalence to JavaScript, other database versions, Unicode case folding, visually confusable characters, or every language's expectations. No automatic rebuild or collision reconciliation exists after ICU or PostgreSQL changes. The digest in the underlying receipt is not anonymous.
+
+## What is still missing
+
+- This only coordinates callers of this experimental wrapper. The original preparation RPC, privileged SQL, legacy paths, migrations, other transactions, and publication writers could bypass or violate its locking discipline. Multiple operations in one transaction and interactions with unexamined writers may still deadlock. Do not assume the singleton proves global safety.
+- There is no authoritative snapshot of published names, translations, routes, slugs, registry additions, or GitHub main. It does not prevent collision with the live catalog or races against GitHub/registry changes. A database reservation is neither a published category nor a right to create or merge a PR.
+- Publication, abandonment, reopened/closed PRs, moderation changes, timeout recovery, cleanup, retention, permission revocation outside the checked transaction, resource limits, and crash reconciliation need a complete design. Reject/delete release is safe only in this experiment because the legacy claim remains blocked; do not generalize it to a real PR lifecycle.
+- A production design also needs consistent canonicalization, a trusted immutable catalog snapshot, route and translation validation, all-writer lock ordering, staging/PostgREST tests, migration history reconciliation and explicit rollout/rollback. The unavailable staging entitlement must not be bypassed. No live data has been read or changed by this experiment.
+
+## Tests
+
+`node --test tests/studio-multilingual-reservation-experiment.test.js` uses PGlite with fictional identities and local temporary grants to test denial by default, collisions, drift, rollback of decisions, retries, switching to an existing category, rejection and deletion. With `FAMILY_TEST_PG_BIN` set, `tests/studio-multilingual-reservation-experiment-concurrency.test.js` uses disposable socket-only PostgreSQL to check competing names, rollback, swap contention, rejection and exact retries. These tests do not establish production or PostgREST safety.
