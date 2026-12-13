@@ -367,3 +367,5 @@
 .studio-description-review { display: grid; gap: .75rem; }
 .studio-description-review dt { font-weight: 700; }
 .studio-description-review dd { margin: .25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.studio-catalog-preview-description { white-space: pre-wrap; overflow-wrap: anywhere; }
