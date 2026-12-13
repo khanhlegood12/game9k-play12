@@ -65,3 +65,12 @@ test('publication prototype preserves the checked-in catalog and description ent
  for(const lang of Object.keys(translations))assert.deepEqual(outTranslations[lang][13].slice(0,-1),translations[lang][13]);
  const en=JSON.parse(files['data/descriptions-en.json']),vi=JSON.parse(files['data/descriptions-vi.json']);delete en[submission.url];delete vi[submission.url];assert.deepEqual(en,actual.descriptions.en);assert.deepEqual(vi,actual.descriptions.vi);
 });
+
+
+test('offline preview rejects ambiguous slug and alias identities regardless of proposed decision',()=>{
+ // This malformed snapshot maps an existing category slug to another group.
+ const ambiguous=categories.map((g,i)=>i===0?{...g,keys:[...g.keys,categories[1].slug]}:{...g});
+ for(const decision of [{kind:'new',key,name},{kind:'existing',key:categories[0].keys[0]}])assert.throws(()=>prepareStudioPublicationDraft({...base(),categories:ambiguous,decision}),/Ambiguous category identity/);
+ // A category's own canonical key may legitimately equal its slug.
+ assert.doesNotThrow(()=>prepareStudioPublicationDraft({...base(),decision:{kind:'existing',key:'puzzle'}}));
+});
