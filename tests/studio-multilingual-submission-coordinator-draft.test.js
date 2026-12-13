@@ -6,7 +6,7 @@ const owner='11111111-1111-4111-8111-111111111111',request='22222222-2222-4222-8
 const payload=()=>({studio:'Studio',title:'Game',url:'https://example.invalid/game',image:'https://example.invalid/image',english:'English',language:'vi',local:'Tiếng Việt',category:null,proposal:'Word games'});
 function client(impl){const calls=[];return {calls,rpc(name,args){calls.push({name,args});return {abortSignal(signal){calls.at(-1).signal=signal;return impl(name,args)}}}}}
 const item=(state='recorded')=>({request_id:request,submission_id:state==='recorded'?id:null,created_at:'2026-01-01T00:00:00.000Z',state,title:state==='recorded'?'Game':null});
-function setup(impl,extra={}){const rpc=client(impl),c=create({ownerId:owner,client:rpc,randomUUID:()=>request,current:()=>true,...extra});return{rpc,c}}
+function setup(impl,extra={}){const rpc=client(impl),c=create({ownerId:owner,client:rpc,randomUUID:()=>request,current:()=>true,getSessionRevision:()=>0,...extra});return{rpc,c}}
 test('response loss, observation and explicit exact retry do not create a second request',async()=>{
  let first=true;const s=setup(async(name,args)=>{if(name==='game9k_prepare_multilingual_receipt_by_request')return {data:item(),error:null};if(first){first=false;throw Error('response lost')}return {data:id,error:null}}),p=payload();assert.equal(s.c.prepare(p),true);p.title='Mutated';assert.deepEqual(await s.c.send(),{state:'uncertain'});assert.deepEqual(await s.c.observe(),{state:'observed',submissionId:id,title:'Game'});assert.equal(s.c.inspect().state,'uncertain');assert.equal(s.c.acknowledge(id),false);assert.equal(s.c.prepare(payload()),false);assert.deepEqual(s.rpc.calls.find(c=>c.name==='game9k_prepare_multilingual_receipt_by_request').args,{p_expected_user:owner,p_request_id:request});
  assert.deepEqual(await s.c.send(),{state:'confirmed',submissionId:id});const calls=s.rpc.calls.filter(x=>x.name==='game9k_prepare_multilingual_submission');assert.equal(calls.length,2);assert.deepEqual(calls[0].args,calls[1].args);assert.equal(calls[0].args.p_title,'Game');assert.equal(calls[0].args.p_request_id,request);assert.equal(s.c.acknowledge('bad'),false);assert.equal(s.c.acknowledge(id),true);assert.equal(s.c.inspect().state,'empty');assert.equal(s.c.prepare(payload()),false,'never reuse an ID in the same coordinator');
@@ -30,4 +30,15 @@ test('late observation cannot attach to a different in-memory request',async()=>
 
 test('only a never-dispatched draft can be explicitly discarded',async()=>{
  let n=0;const s=setup(async()=>{throw Error('lost')},{randomUUID:()=>n++?'55555555-5555-4555-8555-555555555555':request});assert.equal(s.c.discardPrepared(),false);assert.equal(s.c.prepare(payload()),true);assert.equal(s.c.discardPrepared(),true);assert.equal(s.c.inspect().state,'empty');assert.equal(s.c.prepare(payload()),true);assert.deepEqual(await s.c.send(),{state:'uncertain'});assert.equal(s.c.discardPrepared(),false);assert.equal(s.c.inspect().state,'uncertain');
+});
+
+
+test('auth revision fences a transient switch away and back, even for the same owner',async()=>{
+ let revision=4,resolve;const s=setup(()=>new Promise(r=>{resolve=r}),{getSessionRevision:()=>revision});assert.equal(s.c.prepare(payload()),true);const pending=s.c.send();revision++;resolve({data:id,error:null});assert.deepEqual(await pending,{state:'uncertain'});assert.deepEqual(s.c.inspect(),{state:'unavailable'});assert.equal(s.c.acknowledge(id),false);assert.equal(s.c.discardPrepared(),false);assert.deepEqual(await s.c.send(),{state:'unavailable'});revision=4;assert.deepEqual(s.c.inspect(),{state:'unavailable'});
+ let finish;revision=1;const lookup=setup(()=>new Promise(r=>{finish=r}),{getSessionRevision:()=>revision});assert.equal(lookup.c.prepare(payload()),true);const observed=lookup.c.observe();revision++;finish({data:item(),error:null});assert.deepEqual(await observed,{state:'unavailable'});assert.deepEqual(lookup.c.inspect(),{state:'unavailable'});
+});
+test('bad or inaccessible auth revisions fail closed',()=>{
+ const opts={ownerId:owner,client:client(async()=>({data:id,error:null})),randomUUID:()=>request,current:()=>true};
+ for(const getter of [undefined,()=>null,()=>-1,()=>1.5,()=>Number.MAX_SAFE_INTEGER+1,()=>{throw Error('no session')}])assert.throws(()=>create({...opts,getSessionRevision:getter}),/unavailable/);
+ let revision=1;const s=setup(async()=>({data:id,error:null}),{getSessionRevision:()=>revision});assert.equal(s.c.prepare(payload()),true);revision=NaN;assert.deepEqual(s.c.inspect(),{state:'unavailable'});revision=1;assert.deepEqual(s.c.inspect(),{state:'unavailable'});
 });
