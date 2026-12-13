@@ -10,7 +10,10 @@ const categorySnapshot=JSON.stringify(require('../data/categories.json'));
 const categoryLabels=JSON.stringify(require('../data/translations.json'));
 const {baseTreeSha,headTreeSha,tree:fictionalTree}=require('./helpers/fictional-studio-merge-trees');
 const original = '<script>var listaGiochi = [{"titolo":"Old","url":"https://example.com/old","img":"https://example.com/old.png","desc":"Old","categoria":"arcade","id":"old"}];</script>';
-const answer = (obj,status=200) => new Response(JSON.stringify(obj),{status,headers:{'content-type':'application/json'}});
+const answer = (obj,status=200) => {
+ if(obj?.encoding==='base64'&&typeof obj.content==='string'&&!Object.hasOwn(obj,'size')){const bytes=Buffer.from(obj.content,'base64');obj={...obj,size:bytes.length,sha:require('node:crypto').createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')}}
+ return new Response(JSON.stringify(obj),{status,headers:{'content-type':'application/json'}});
+};
 // Fictional merge guard reads for tests unrelated to category validation.
 function mergeGuardResponse(path,u){
  const parent='e'.repeat(40),match=/\/git\/commits\/([0-9a-f]{40})$/.exec(path);
@@ -37,7 +40,7 @@ test('GitHub App JWT is signed and configuration is validated', () => {
 });
 
 test('creates catalog and translation commits and a review PR, then recovers idempotently', async () => {
-  const previous = global.fetch; let branch = false, pr = null, files = {}, writes = 0, createdBody = '', treeFault = '', pullReads = 0;
+  const previous = global.fetch; let branch = false, pr = null, files = {}, writes = 0, createdBody = '', treeFault = '', pullReads = 0, fileFault = '', objectWrites = 0;
   const branchSha='a'.repeat(40),mainSha='b'.repeat(40);
   global.fetch = async (url, options) => {
     const u = new URL(url), path = u.pathname, method = options.method;
@@ -51,11 +54,20 @@ test('creates catalog and translation commits and a review PR, then recovers ide
     if (path.endsWith('/git/trees/'+headTreeSha)) { const t=fictionalTree(headTreeSha,files['index.html'],files['data/descriptions-vi.json']);if(treeFault==='extra')t.tree.push({path:'hidden.txt',type:'blob',mode:'100644',sha:'8'.repeat(40)});if(treeFault==='truncated')t.truncated=true;return answer(t); }
     if (path.endsWith(`/compare/${mainSha}...${mainSha}`)) return answer({status:'identical'});
     if (path.endsWith(`/compare/${mainSha}...${branchSha}`)) return answer({status:'ahead',total_commits:1,files:[{filename:'index.html',status:'modified'},{filename:'data/descriptions-vi.json',status:'modified'}]});
-    if (path.endsWith('/contents/data/categories.json')) return answer({encoding:'base64',content:Buffer.from(categorySnapshot).toString('base64')});
+    if (path.endsWith('/contents/data/categories.json')) {
+      if(fileFault==='missing-size')return answer({encoding:'base64',content:'e30=',size:null,sha:'0'.repeat(40)});
+      if(fileFault==='digest')return answer({encoding:'base64',content:'e30=',size:2,sha:'0'.repeat(40)});
+      if(fileFault==='base64')return answer({encoding:'base64',content:'e30=$'});
+      if(fileFault==='utf8')return answer({encoding:'base64',content:'/w=='});
+      if(fileFault==='oversize')return new Response('{}',{status:200,headers:{'content-length':String(2*1024*1024+1)}});
+      if(fileFault==='badjson')return new Response('{bad',{status:200});
+      if(fileFault==='http')return answer({},503);
+      return answer({encoding:'base64',content:Buffer.from(categorySnapshot).toString('base64')});
+    }
     if(path.endsWith('/contents/data/translations.json'))return answer({encoding:'base64',content:Buffer.from(categoryLabels).toString('base64')});
     if (path.endsWith('/contents/index.html')) return answer({encoding:'base64',content:Buffer.from(u.searchParams.get('ref') === mainSha ? original : files['index.html']).toString('base64')});
     if (path.endsWith('/contents/data/descriptions-vi.json')) return answer({encoding:'base64',content:Buffer.from(u.searchParams.get('ref') === mainSha ? '{}' : files['data/descriptions-vi.json']).toString('base64')});
-    if (path.endsWith('/git/trees') && method==='POST') { const data=JSON.parse(options.body); for (const f of data.tree) files[f.path]=f.content; return answer({sha:'new-tree'}); }
+    if (path.endsWith('/git/trees') && method==='POST') { objectWrites++;const data=JSON.parse(options.body); for (const f of data.tree) files[f.path]=f.content; return answer({sha:'new-tree'}); }
     if (path.endsWith('/git/commits') && method==='POST') return answer({sha:'new-commit'});
     if (path.endsWith('/git/refs') && method==='POST') { branch=true; return answer({},201); }
     if (path.endsWith('/pulls') && method==='GET') {pullReads++;return answer(pr ? [pr] : [])};
@@ -74,6 +86,7 @@ test('creates catalog and translation commits and a review PR, then recovers ide
     // Even when a deterministic branch was just created, an inconsistent
     // tree must stop before finding or opening any PR.
     for(const fault of ['extra','truncated']){branch=false;pr=null;treeFault=fault;const before=pullReads;await assert.rejects(createSubmissionPR(submission,config,adminId),/tree requires manual review/);assert.equal(pullReads,before);assert.equal(writes,1);assert.equal(branch,true)}
+    treeFault='';for(const fault of ['missing-size','digest','base64','utf8','oversize','badjson','http']){branch=false;pr=null;fileFault=fault;const before=objectWrites;await assert.rejects(createSubmissionPR(submission,config,adminId),/GitHub file content|GitHub request failed/,fault);assert.equal(branch,false,fault);assert.equal(objectWrites,before,fault);assert.equal(writes,1,fault)}
 
   } finally { global.fetch = previous; }
 });
@@ -409,7 +422,7 @@ test('merge rechecks selected category and 12 labels against observed main befor
 test('merge rejects modified PR content or mismatched server submission before a GitHub write',async()=>{
  const {manageSubmissionPR}=require('../lib/github-app-pr'),{addSubmissionToCatalog}=require('../lib/submission-catalog'),previous=global.fetch,head='a'.repeat(40),parent='e'.repeat(40),s={...submission,pr_url:'https://github.com/khanhlegood2/giochi-playcombo/pull/24'};
  const encode=x=>({encoding:'base64',content:Buffer.from(x).toString('base64')}),goodChanges={status:'ahead',total_commits:1,files:[{filename:'index.html',status:'modified'},{filename:'data/descriptions-vi.json',status:'modified'}]};
- let changes=structuredClone(goodChanges),baseHtml=original,branchHtml=addSubmissionToCatalog(original,s),baseDescriptions='{}',branchDescriptions=JSON.stringify({[s.url]:{source:s.desc,vi:s.desc}},null,2)+'\n',writes=0,merged=false,paths=[],treeFault='';
+ let changes=structuredClone(goodChanges),baseHtml=original,branchHtml=addSubmissionToCatalog(original,s),baseDescriptions='{}',branchDescriptions=JSON.stringify({[s.url]:{source:s.desc,vi:s.desc}},null,2)+'\n',writes=0,merged=false,paths=[],treeFault='',fileFault='';
  global.fetch=async(url,options)=>{const u=new URL(url),p=u.pathname;
   if(p==='/app/installations/456/access_tokens')return answer({token:'fictional'});
   if(p.endsWith('/pulls/24')&&options.method==='GET')return answer({html_url:s.pr_url,state:merged?'closed':'open',merged_at:merged?'2026-12-06T00:00:00Z':null,head:{sha:head,ref:`studio/submission-${s.id}`,repo:{full_name:'khanhlegood2/giochi-playcombo'}},base:{ref:'main',repo:{full_name:'khanhlegood2/giochi-playcombo'}}});
@@ -431,7 +444,7 @@ test('merge rejects modified PR content or mismatched server submission before a
   if(p.endsWith(`/compare/${parent}...${head}`))return answer(changes);
   if(p.endsWith('/contents/data/categories.json'))return answer(encode(categorySnapshot));
   if(p.endsWith('/contents/data/translations.json'))return answer(encode(categoryLabels));
-  if(p.endsWith('/contents/index.html')){paths.push(['index',u.searchParams.get('ref')]);return answer(encode(u.searchParams.get('ref')===parent?baseHtml:branchHtml))}
+  if(p.endsWith('/contents/index.html')){const ref=u.searchParams.get('ref');paths.push(['index',ref]);if(ref===head&&fileFault==='digest')return answer({encoding:'base64',content:Buffer.from(branchHtml).toString('base64'),size:Buffer.byteLength(branchHtml),sha:'0'.repeat(40)});if(ref===head&&fileFault==='utf8')return answer({encoding:'base64',content:'/w=='});if(ref===head&&fileFault==='oversize')return new Response('{}',{status:200,headers:{'content-length':String(2*1024*1024+1)}});return answer(encode(ref===parent?baseHtml:branchHtml))}
   if(p.endsWith('/contents/data/descriptions-vi.json')){paths.push(['desc',u.searchParams.get('ref')]);return answer(encode(u.searchParams.get('ref')===parent?baseDescriptions:branchDescriptions))}
   if(p.endsWith('/pulls/24/merge')){writes++;merged=true;return answer({merged:true})}
   if(p.endsWith('/issues/24/comments')&&options.method==='GET')return answer([]);
@@ -444,6 +457,7 @@ test('merge rejects modified PR content or mismatched server submission before a
   branchDescriptions=JSON.stringify({[s.url]:{source:s.desc,vi:'altered'}});await assert.rejects(manageSubmissionPR(s,config,'merge',head,adminId,'note'),/branch content changed/);branchDescriptions=JSON.stringify({[s.url]:{source:s.desc,vi:s.desc}},null,2)+'\n';
   baseDescriptions=JSON.stringify({[s.url]:{source:s.desc,vi:s.desc}});await assert.rejects(manageSubmissionPR(s,config,'merge',head,adminId,'note'),/duplicate base translation/);baseDescriptions='{}';
   for(const patch of [{titolo:'Changed title'},{url:'https://example.invalid/changed'},{img:'https://example.invalid/image'},{desc:'Changed description'},{categoria:'puzzle'}]){await assert.rejects(manageSubmissionPR({...s,...patch},config,'merge',head,adminId,'note'),/branch content changed/);assert.equal(writes,0)}
+  for(const fault of ['digest','utf8','oversize']){fileFault=fault;await assert.rejects(manageSubmissionPR(s,config,'merge',head,adminId,'note'),/Invalid GitHub file content/,fault);assert.equal(writes,0)}fileFault='';
   for(const fault of ['truncated','extra','mode','digest','large','stream']){treeFault=fault;await assert.rejects(manageSubmissionPR(s,config,'merge',head,adminId,'note'),/tree requires manual review|tree too large/,fault);assert.equal(writes,0)}treeFault='';
   paths=[];assert.equal((await manageSubmissionPR(s,config,'merge',head,adminId,'note')).status,'pr_merged');assert.equal(writes,1);assert.deepEqual(paths,[['index',parent],['desc',parent],['index',head],['desc',head]]);
  }finally{global.fetch=previous}
