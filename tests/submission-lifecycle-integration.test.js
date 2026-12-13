@@ -1,3 +1,4 @@
+const {baseTreeSha,headTreeSha,tree:fictionalTree}=require('./helpers/fictional-studio-merge-trees');
 // Isolated lifecycle: real PostgreSQL/RLS and production code, with simulated
 // GitHub and production hosting. This never sends data to external services.
 const {test} = require('node:test');
@@ -46,8 +47,10 @@ test('isolated studio submission, real SQL review history, simulated PR and prod
       if(path==='/app/installations/456/access_tokens') return answer({token:'fake-token'});
       if(path.endsWith(`/git/ref/heads/studio/submission-${actualId}`)) return branch?answer({object:{sha:head}}):answer({},404);
       if(path.endsWith('/git/ref/heads/main')) return answer({object:{sha:mainSha}});
-      if(path.endsWith('/git/commits/'+mainSha)) return answer({tree:{sha:'tree-sha'}});
-      if(path.endsWith('/git/commits/'+head)) return answer({sha:head,parents:[{sha:mainSha}]});
+      if(path.endsWith('/git/commits/'+mainSha)) return answer({sha:mainSha,tree:{sha:baseTreeSha}});
+      if(path.endsWith('/git/commits/'+head)) return answer({sha:head,parents:[{sha:mainSha}],tree:{sha:headTreeSha}});
+      if(path.endsWith('/git/trees/'+baseTreeSha))return answer(fictionalTree(baseTreeSha,original,'{}'));
+      if(path.endsWith('/git/trees/'+headTreeSha))return answer(fictionalTree(headTreeSha,files['index.html'],files['data/descriptions-vi.json']));
       if(path.endsWith(`/compare/${mainSha}...${mainSha}`)) return answer({status:'identical'});
       if(path.endsWith(`/compare/${mainSha}...${head}`)) return answer({status:'ahead',total_commits:1,files:[{filename:'index.html',status:'modified'},{filename:'data/descriptions-vi.json',status:'modified'}]});
       if(path.endsWith('/contents/data/categories.json')) return answer({encoding:'base64',content:Buffer.from(JSON.stringify(require('../data/categories.json'))).toString('base64')});
