@@ -5,7 +5,8 @@ import {useState} from 'react';
 import groups from '../../data/categories.json';
 import catalogText from '../../data/translations.json';
 import labels from '../../data/studio-category-review-draft.json';
-import {resolveCategoryDecision} from '../../lib/studio-submission-content';
+import {resolveCategoryDecision,isPublishedCategoryName} from '../../lib/studio-submission-content';
+import StudioCategorySearch from './studio-category-search';
 
 export default function StudioCategoryReviewDraft({lang,proposedName,reservedSlugs,onDecision}){
  const locale=Object.hasOwn(labels,lang)?lang:'en',t=labels[locale];
@@ -17,17 +18,14 @@ export default function StudioCategoryReviewDraft({lang,proposedName,reservedSlu
   try{
    const choiceData=choice==='__new__'?{kind:'new',name,key}:{kind:'existing',key:choice};
    const result=resolveCategoryDecision(registry,choiceData);
-   if(result.kind==='new'&&(!Array.isArray(reservedSlugs)||reservedSlugs.includes(result.key)))throw Error('Reserved path');
+   if(result.kind==='new'&&(!Array.isArray(reservedSlugs)||reservedSlugs.includes(result.key)||isPublishedCategoryName(result.name,groups,catalogText)))throw Error('Reserved path or existing category');
    setError(false);onDecision(result);
   }catch{setError(true);onDecision(null)}
  }
  return <form onSubmit={preview} className="studio-form">
   <fieldset className="studio-form-group"><legend>{t[0]}</legend>
    {proposedName&&<p>{t[1]}: <bdi>{proposedName}</bdi></p>}
-   <label>{t[2]}<select name="review-category" value={choice} onChange={e=>{setChoice(e.target.value);setError(false);onDecision(null)}}>
-    {groups.map(group=><option key={group.slug} value={group.keys[0]}>{catalogText[locale][13][group.index]}</option>)}
-    {proposedName&&<option value="__new__">{t[3]}</option>}
-   </select></label>
+   <StudioCategorySearch lang={locale} label={t[2]} value={choice} onChange={value=>{setChoice(value);setError(false);onDecision(null)}} selectName="review-category" proposalLabel={proposedName?t[3]:undefined} proposalValue="__new__" />
    {choice==='__new__'&&<><label>{t[4]}<input required maxLength={100} name="review-category-name" value={name} onChange={e=>{setName(e.target.value);setError(false);onDecision(null)}}/></label><label>{t[5]}<input required maxLength={60} name="review-category-key" dir="ltr" value={key} onChange={e=>{setKey(e.target.value);setError(false);onDecision(null)}}/></label></>}
    {error&&<p role="alert">{t[7]}</p>}
   </fieldset><button type="submit">{t[6]}</button>
