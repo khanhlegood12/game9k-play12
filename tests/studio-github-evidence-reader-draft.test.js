@@ -38,3 +38,11 @@ test('blob validation rejects invalid UTF-8 even when its Git hash is consistent
  const m=mock(input);m.paths.set(`${base}/git/blobs/${bad}`,{sha:bad,size:1,encoding:'base64',content:'/w=='});
  await assert.rejects(read(m.params),/manual review/);
 });
+test('reader rejects malformed unrelated entries in either tree before accepting evidence',async()=>{
+ for(const treeSha of [baseTreeSha,headTreeSha])for(const edit of [
+  tree=>{delete tree.tree.find(e=>e.path==='other.txt').sha},
+  tree=>{tree.tree.find(e=>e.path==='other.txt').type='invalid'},
+  tree=>{tree.tree.push({path:'other.txt/nested',type:'blob',mode:'100644',sha:head})},
+  tree=>{tree.tree=tree.tree.filter(e=>e.path!=='data')},
+ ]){const m=mock(fixture());edit(m.paths.get(`${base}/git/trees/${treeSha}?recursive=1`));await assert.rejects(read(m.params),/manual review/)}
+});

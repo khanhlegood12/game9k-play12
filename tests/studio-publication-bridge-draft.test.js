@@ -9,6 +9,7 @@ const {createGitHubWriteTransportDraft}=require('../lib/studio-github-write-tran
 const {mock}=require('./helpers/fictional-github-transport');
 const {simulation}=require('./helpers/fictional-github-writer');
 const {fictionalRouteFiles}=require('./helpers/fictional-route-files');
+const {tree}=require('./helpers/fictional-github-evidence');
 const {createOrRecoverStudioPRDraft}=require('../lib/studio-github-create-pr-draft');
 const {createStudioPublicationCheckpointDraft}=require('../lib/studio-publication-checkpoint-draft');
 const {createStudioSubmissionRetryDraft}=require('../lib/studio-submission-retry-draft');
@@ -47,7 +48,6 @@ test('fictional SQL review flows to deterministic tagged catalog changes and det
   const parent='a'.repeat(40),head='b'.repeat(40),baseTreeSha='c'.repeat(40),headTreeSha='d'.repeat(40),repo='khanhlegood2/giochi-playcombo';
   const baseFiles={'index.html':snapshot.html,'data/categories.json':JSON.stringify(snapshot.categories),'data/translations.json':JSON.stringify(snapshot.translations),'data/descriptions-en.json':'{}','data/descriptions-vi.json':'{}','data/descriptions-multilingual.json':'{}','unrelated.txt':'Unchanged',...fictionalRouteFiles()};
   const branchFiles={...baseFiles,...files};const blob=v=>{const b=Buffer.from(v);return crypto.createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex')};
-  const tree=v=>Object.entries(v).map(([path,content])=>({path,mode:'100644',type:'blob',sha:blob(content)}));
   const evidence={submission,details,expectedReviewRevision:reviewed,reservedSlugs:snapshot.reservedSlugs,baseFiles,headFiles:branchFiles,baseTree:{sha:baseTreeSha,truncated:false,tree:tree(baseFiles)},headTree:{sha:headTreeSha,truncated:false,tree:tree(branchFiles)},baseCommit:{sha:parent,tree:{sha:baseTreeSha}},headCommit:{sha:head,parents:[{sha:parent}],tree:{sha:headTreeSha}},mainRef:{ref:'refs/heads/main',object:{sha:parent,type:'commit'}},mainComparison:{requestedBaseSha:parent,requestedHeadSha:parent,status:'identical',total_commits:0,base_commit:{sha:parent},merge_base_commit:{sha:parent}},branchComparison:{requestedBaseSha:parent,requestedHeadSha:head,status:'ahead',total_commits:1,base_commit:{sha:parent},merge_base_commit:{sha:parent},commits:[{sha:head}],files:Object.keys(files).map(filename=>({filename,status:'modified',sha:blob(files[filename])}))},pull:{html_url:'https://github.com/khanhlegood2/giochi-playcombo/pull/123',state:'open',merged_at:null,base:{repo:{full_name:repo},ref:'main',sha:parent},head:{repo:{full_name:repo},ref:`studio/submission-${id}`,sha:head}}};
   assert.equal(verifyGitHubPublicationDraft(evidence).reviewRevision,details.review_revision);
   const transport=mock(evidence),get=createGitHubReadTransportDraft({token:'fictional-token',fetchImpl:async(url,options)=>{

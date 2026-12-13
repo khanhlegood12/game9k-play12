@@ -27,3 +27,21 @@ test('offline verifier rejects extra changes, wrong modes, mismatched blobs and 
  ];
  for(const mutate of mutations){const input=fixture();mutate(input);assert.throws(()=>verifyGitHubPublicationDraft(input),undefined,mutate.toString())}
 });
+test('matching malformed leaves or impossible ancestry in both trees cannot masquerade as unchanged content',()=>{
+ const edits=[
+  tree=>{delete tree.tree.find(e=>e.path==='other.txt').sha},
+  tree=>{tree.tree.find(e=>e.path==='other.txt').sha='not-a-sha'},
+  tree=>{tree.tree.find(e=>e.path==='other.txt').type='unknown'},
+  tree=>{tree.tree.find(e=>e.path==='other.txt').mode='100666'},
+  tree=>{tree.tree.find(e=>e.path==='data').mode='100644'},
+  tree=>{tree.tree=tree.tree.filter(e=>e.path!=='data')},
+  tree=>{tree.tree.push({path:'other.txt/child',type:'blob',mode:'100644',sha:head})},
+  tree=>{tree.tree.push({path:'not-there/file',type:'blob',mode:'100644',sha:head})},
+  tree=>{tree.tree.push({path:'./bad',type:'blob',mode:'100644',sha:head})},
+  tree=>{tree.tree.push({path:'bad\\path',type:'blob',mode:'100644',sha:head})},
+  tree=>{tree.tree.push({path:'bad\0path',type:'blob',mode:'100644',sha:head})},
+  tree=>{tree.tree.push({path:'a'.repeat(4097),type:'blob',mode:'100644',sha:head})},
+  tree=>{tree.tree=Array(100001).fill({path:'placeholder',type:'blob',mode:'100644',sha:head})},
+ ];
+ for(const edit of edits){const input=fixture();edit(input.baseTree);edit(input.headTree);assert.throws(()=>verifyGitHubPublicationDraft(input),/manual review/,edit.toString())}
+});
