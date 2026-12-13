@@ -7,7 +7,7 @@ The experiment models the requested semantics against fictional data:
 - Store English plus the active interface-language description; English interface uses only the English field. Local validation uses the same UTF-16 length and whitespace rules tested in JavaScript.
 - Allow an owner with an eligible Studio profile to submit an existing category or propose a name. A proposal remains private until a later reviewed publication workflow.
 - Allow an admin to edit the **newly proposed** category name/key or choose an existing category. Existing catalog category names are not renamed. Record a review revision and history, and reserve new keys/names during review.
-- Serialize competing review decisions in this particular prototype and retain reservations for closed PRs, which can be reopened.
+- Serialize competing review decisions in this particular prototype and retain reservations for closed PRs, which can be reopened. Reservations normalize compatibility forms (NFKC) and trim the JavaScript whitespace set, preventing a class of visually equivalent duplicates. PostgreSQL lowercasing remains collation-dependent and is not guaranteed to match JavaScript for all scripts.
 
 ## Important limitations
 

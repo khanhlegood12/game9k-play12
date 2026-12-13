@@ -43,7 +43,12 @@ create table public.game9k_category_reservations_draft (
  category_name text not null,
  submission_id uuid not null unique references public.game9k_submissions(id) on delete cascade
 );
-create unique index game9k_category_reservations_name_draft on public.game9k_category_reservations_draft(lower(btrim(category_name)));
+-- Normalize compatibility forms before reserving names; trim the same explicit
+-- whitespace set used by JavaScript. PostgreSQL lower still depends on the
+-- database collation, so this is not full parity with JavaScript case folding.
+create unique index game9k_category_reservations_name_draft on public.game9k_category_reservations_draft(
+ lower(pg_catalog.normalize(pg_catalog.btrim(category_name, U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF'), 'NFKC'))
+);
 alter table public.game9k_category_reservations_draft enable row level security;
 revoke all on public.game9k_category_reservations_draft from public,anon,authenticated;
 
@@ -106,7 +111,7 @@ for each row execute function public.game9k_category_rejected_release_draft();
 
 
 -- Match the ECMAScript String.trim whitespace set, independent of database
--- collation. This only applies to the description RPC, not category names.
+-- collation. This is also used to trim proposed and reviewed category names.
 create function public.game9k_trim_description_draft(value text) returns text
 language sql immutable strict set search_path='' as $$
  select pg_catalog.btrim(value, U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF')
@@ -138,14 +143,14 @@ begin
    if not exists(select 1 from public.game9k_category_registry_draft where category_key=p_category) then raise exception 'Category unavailable'; end if;
    chosen:=p_category;
  else
-   if p_proposal !~ '[^[:space:]]' or char_length(btrim(p_proposal)) not between 1 and 100 or p_proposal ~ '[[:cntrl:]]' then raise exception 'Invalid proposal'; end if;
+   if char_length(public.game9k_trim_description_draft(p_proposal)) not between 1 and 100 or public.game9k_trim_description_draft(p_proposal) ~ '[[:cntrl:]]' then raise exception 'Invalid proposal'; end if;
    -- Placeholder is never a reviewed decision and cannot reach PR creation.
    chosen:='puzzle';
  end if;
  insert into public.game9k_submissions(studio_user_id,studio_name,titolo,url,img,"desc",categoria)
  values(auth.uid(),p_studio,p_title,p_url,p_image,public.game9k_trim_description_draft(p_english),chosen) returning game9k_submissions.id into id;
  insert into public.game9k_submission_details_draft(submission_id,language,local_description,proposed_category)
- values(id,p_language,case when p_language='en' then null else public.game9k_trim_description_draft(p_local) end,case when p_proposal is null then null else btrim(p_proposal) end);
+ values(id,p_language,case when p_language='en' then null else public.game9k_trim_description_draft(p_local) end,case when p_proposal is null then null else public.game9k_trim_description_draft(p_proposal) end);
  return id;
 end $$;
 revoke all on function public.game9k_submit_game_details_draft(uuid,text,text,text,text,text,text,text,text,text) from public,anon,authenticated;
@@ -173,18 +178,18 @@ begin
  if p_new_name is null then
    if not exists(select 1 from public.game9k_category_registry_draft where category_key=p_key) then raise exception 'Category unavailable'; end if;
  else
-   if d.proposed_category is null or char_length(btrim(p_new_name)) not between 1 and 100 or p_new_name ~ '[[:cntrl:]]' or
+   if d.proposed_category is null or char_length(public.game9k_trim_description_draft(p_new_name)) not between 1 and 100 or public.game9k_trim_description_draft(p_new_name) ~ '[[:cntrl:]]' or
       exists(select 1 from public.game9k_category_registry_draft where category_key=p_key) then raise exception 'Invalid proposed category'; end if;
    -- Unique constraints arbitrate concurrent reviews on different submissions.
    begin
     insert into public.game9k_category_reservations_draft(category_key,category_name,submission_id)
-    values(p_key,btrim(p_new_name),p_submission);
+    values(p_key,public.game9k_trim_description_draft(p_new_name),p_submission);
    exception when unique_violation then raise exception 'Category reservation conflict'; end;
  end if;
  update public.game9k_submissions set categoria=p_key where id=p_submission;
- update public.game9k_submission_details_draft set category_reviewed=true,reviewed_category_name=case when p_new_name is null then null else btrim(p_new_name) end,review_revision=new_revision where submission_id=p_submission;
+ update public.game9k_submission_details_draft set category_reviewed=true,reviewed_category_name=case when p_new_name is null then null else public.game9k_trim_description_draft(p_new_name) end,review_revision=new_revision where submission_id=p_submission;
  insert into public.game9k_category_review_history_draft(submission_id,reviewer_id,category_key,category_name,revision)
- values(p_submission,auth.uid(),p_key,case when p_new_name is null then null else btrim(p_new_name) end,new_revision);
+ values(p_submission,auth.uid(),p_key,case when p_new_name is null then null else public.game9k_trim_description_draft(p_new_name) end,new_revision);
  return new_revision;
 end $$;
 revoke all on function public.game9k_review_category_draft(uuid,uuid,text,text,uuid) from public,anon,authenticated;
