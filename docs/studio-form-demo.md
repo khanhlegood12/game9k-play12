@@ -13,3 +13,5 @@ Open `/studio-submission-demo/`. Search existing categories, then choose one or 
 The route calls `notFound()` outside development, on Vercel production, or without the explicit opt-in. The preview does not prove that real authentication, database rules, idempotent submission, catalog synchronization, review, PR creation or deployment are ready. Those components must be integrated and reviewed separately before this feature is enabled for users.
 
 In the real Studio form, searching an unmatched category now explicitly says that new-category proposals are not yet available and that the search text will not be submitted. The current category remains selected. This is a limitation notice, not a proposal submission feature; the development-only preview retains its separate simulated proposal option.
+
+In the real form the limitation notice is always visible and associated with both the search input and category selector, including when a search returns other matching categories. The development-only proposal selector does not display this production limitation.

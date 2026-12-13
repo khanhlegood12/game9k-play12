@@ -28,3 +28,12 @@ test('review prototype presents proposed-name editing for every supported langua
   assert.match(html,/name="review-category"/);assert.match(html,/name="category-search"/);assert.match(html,/value="__new__"/);assert.match(html,/name="review-category-name"/);assert.match(html,/name="review-category-key"/);
  }
 });
+
+test('production category limitation is persistent and associated with search and select',()=>{
+ const Component=loadComponent('studio-category-search'),messages=require('../data/studio-category-search.json');
+ for(const [lang,copy] of Object.entries(messages)){
+  const html=renderToStaticMarkup(React.createElement(Component,{lang,label:'Category',value:'puzzle',onChange:()=>{},showProposalLimitation:true}));
+  const id=html.match(/<p id="([^"]+)" class="form-guidance">/)?.[1];assert.ok(id,lang);assert.ok(html.includes(copy[4]),lang);assert.equal((html.match(new RegExp('aria-describedby="'+id+'"','g'))||[]).length,2,lang);
+  const demo=renderToStaticMarkup(React.createElement(Component,{lang,label:'Category',value:'puzzle',onChange:()=>{},proposalLabel:'Propose',showProposalLimitation:true}));assert.equal(demo.includes(copy[4]),false,lang);
+ }
+});
