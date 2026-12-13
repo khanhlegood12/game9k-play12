@@ -311,7 +311,7 @@ test('main changing after branch creation prevents opening a PR on an unrecogniz
 test('selected category labels must match across pinned parent and observed main before opening a PR',async()=>{
  const previous=global.fetch,baseSha='b'.repeat(40),mainSha='c'.repeat(40),branchSha='a'.repeat(40),branch=`studio/submission-${submission.id}`;
  const encoded=x=>({encoding:'base64',content:Buffer.from(x).toString('base64')}),changed=JSON.parse(categoryLabels),arcade=require('../data/categories.json').find(g=>g.keys.includes('arcade'));
- changed.fr[13][arcade.index]+=' Changed';let labelBase=categoryLabels,labelMain=JSON.stringify(changed),branchCreated=false,mainReads=0,pullWrites=0,treeWrites=0,labelRefs=[];
+ changed.fr[13][arcade.index]+=' Changed';let labelBase=categoryLabels,labelMain=JSON.stringify(changed),branchCreated=false,mainReads=0,pullWrites=0,treeWrites=0,labelRefs=[],mainRegistry=categorySnapshot;
  global.fetch=async(url,options)=>{const u=new URL(url),p=u.pathname,method=options.method;
   if(p==='/app/installations/456/access_tokens')return answer({token:'fictional'});
   if(p.endsWith('/git/ref/heads/'+branch))return branchCreated?answer({object:{sha:branchSha}}):answer({},404);
@@ -320,7 +320,7 @@ test('selected category labels must match across pinned parent and observed main
   if(p.endsWith('/git/commits/'+branchSha))return answer({sha:branchSha,parents:[{sha:baseSha}]});
   if(p.endsWith(`/compare/${baseSha}...${mainSha}`))return answer({status:'ahead'});
   if(p.endsWith(`/compare/${baseSha}...${branchSha}`))return answer({status:'ahead',total_commits:1,files:[{filename:'index.html',status:'modified'},{filename:'data/descriptions-vi.json',status:'modified'}]});
-  if(p.endsWith('/contents/data/categories.json'))return answer(encoded(categorySnapshot));
+  if(p.endsWith('/contents/data/categories.json'))return answer(encoded(u.searchParams.get('ref')===mainSha?mainRegistry:categorySnapshot));
   if(p.endsWith('/contents/data/translations.json')){const ref=u.searchParams.get('ref');labelRefs.push(ref);return answer(encoded(ref===mainSha?labelMain:labelBase))}
   if(p.endsWith('/contents/index.html'))return answer(encoded(original));
   if(p.endsWith('/contents/data/descriptions-vi.json'))return answer(encoded('{}'));
@@ -332,8 +332,11 @@ test('selected category labels must match across pinned parent and observed main
  };
  try{
   labelBase='invalid json';await assert.rejects(createSubmissionPR(submission,config,adminId),/Invalid category translations/);assert.equal(treeWrites,0);assert.equal(branchCreated,false);assert.equal(pullWrites,0);
+  const ambiguousBase=JSON.parse(categoryLabels),firstGroup=JSON.parse(categorySnapshot)[0];ambiguousBase.en[13][firstGroup.index]=ambiguousBase.en[13][arcade.index];labelBase=JSON.stringify(ambiguousBase);mainReads=0;await assert.rejects(createSubmissionPR(submission,config,adminId),/label ambiguous/);assert.equal(treeWrites,0);assert.equal(branchCreated,false);assert.equal(pullWrites,0);
   mainReads=0;labelRefs=[];labelBase=categoryLabels;await assert.rejects(createSubmissionPR(submission,config,adminId),/Published category labels changed/);assert.equal(treeWrites,1);assert.equal(branchCreated,true);assert.equal(pullWrites,0);assert.deepEqual(labelRefs,[baseSha,baseSha,mainSha]);
   labelRefs=[];await assert.rejects(createSubmissionPR(submission,config,adminId),/Published category labels changed/);assert.equal(treeWrites,1);assert.equal(pullWrites,0);assert.deepEqual(labelRefs,[baseSha,mainSha]);
+  const groups=JSON.parse(categorySnapshot),extended=[...groups,{index:changed.en[13].length,slug:'fictional-new',keys:['fictional-new']}],collision=JSON.parse(categoryLabels);for(const lang of Object.keys(collision))collision[lang][13].push('Fictional unique '+lang);collision.fr[13][extended.at(-1).index]=collision.fr[13][arcade.index];mainRegistry=JSON.stringify(extended);labelMain=JSON.stringify(collision);labelRefs=[];await assert.rejects(createSubmissionPR(submission,config,adminId),/label ambiguous/);assert.equal(pullWrites,0);assert.deepEqual(labelRefs,[baseSha,mainSha]);
+
  }finally{global.fetch=previous}
 });
 
@@ -363,6 +366,10 @@ test('merge rechecks selected category and 12 labels against observed main befor
  const reset=()=>{mainReads=0;prReads=0;refs=[];merged=false;put=0};
  try{
   const labels=JSON.parse(categoryLabels);for(const lang of Object.keys(labels)){const copy=structuredClone(labels);copy[lang][13][arcade.index]+=' changed';mainLabels=JSON.stringify(copy);reset();await assert.rejects(manageSubmissionPR(s,config,'merge',head,adminId,'note'),/labels changed/,lang);assert.equal(put,0)}mainLabels=categoryLabels;
+  // A different or newly added category can acquire the same display name
+  // even while the selected category itself remains unchanged.
+  for(const lang of Object.keys(labels)){const copy=structuredClone(labels);copy[lang][13][base[0].index]=labels[lang][13][arcade.index];mainLabels=JSON.stringify(copy);reset();await assert.rejects(manageSubmissionPR(s,config,'merge',head,adminId,'note'),/label ambiguous/,lang);assert.equal(put,0)}
+  const extended=[...base,{index:labels.en[13].length,slug:'fictional-new',keys:['fictional-new']}],extendedLabels=structuredClone(labels);for(const lang of Object.keys(extendedLabels))extendedLabels[lang][13].push('Fictional unique '+lang);extendedLabels.en[13][extended.at(-1).index]=' ＡＲＣＡＤＥ ';mainCat=JSON.stringify(extended);mainLabels=JSON.stringify(extendedLabels);reset();await assert.rejects(manageSubmissionPR(s,config,'merge',head,adminId,'note'),/label ambiguous/);assert.equal(put,0);mainCat=categorySnapshot;mainLabels=categoryLabels;
   mainCat=JSON.stringify(base.filter(x=>!x.keys.includes('arcade')));reset();await assert.rejects(manageSubmissionPR(s,config,'merge',head,adminId,'note'),/not in published/);assert.equal(put,0);mainCat=categorySnapshot;
   baseLabels='{}';reset();await assert.rejects(manageSubmissionPR(s,config,'merge',head,adminId,'note'),/Invalid category translations/);assert.equal(put,0);baseLabels=categoryLabels;
   ancestor='diverged';reset();await assert.rejects(manageSubmissionPR(s,config,'merge',head,adminId,'note'),/not an ancestor/);assert.equal(put,0);ancestor='ahead';
