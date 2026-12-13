@@ -448,3 +448,49 @@ test('merge rejects modified PR content or mismatched server submission before a
   paths=[];assert.equal((await manageSubmissionPR(s,config,'merge',head,adminId,'note')).status,'pr_merged');assert.equal(writes,1);assert.deepEqual(paths,[['index',parent],['desc',parent],['index',head],['desc',head]]);
  }finally{global.fetch=previous}
 });
+
+test('PR creation detects main or branch movement before lookup, before write, and after write',async()=>{
+ const {submissionBody}=require('../lib/github-app-pr'),{addSubmissionToCatalog}=require('../lib/submission-catalog');
+ const previous=global.fetch,head='a'.repeat(40),parent='b'.repeat(40),other='c'.repeat(40),branch=`studio/submission-${submission.id}`;
+ const html=addSubmissionToCatalog(original,submission),translation=JSON.stringify({[submission.url]:{source:submission.desc,vi:submission.desc}},null,2)+'\n',encode=x=>({encoding:'base64',content:Buffer.from(x).toString('base64')});
+ let phase='',changed='',headRef=head,mainRef=parent,reads=0,writes=0,pr=null,conflict=false;
+ const trigger=at=>{if(phase===at){if(changed==='branch')headRef=other;else if(changed==='branch-missing')headRef=null;else if(changed==='main')mainRef=other;else if(changed==='invalid')mainRef=null}};
+ global.fetch=async(url,options)=>{const u=new URL(url),p=u.pathname,method=options.method;
+  if(p==='/app/installations/456/access_tokens')return answer({token:'fictional'});
+  if(p.endsWith('/git/ref/heads/'+branch))return headRef===null?answer({},404):answer({object:{sha:headRef}});
+  if(p.endsWith('/git/ref/heads/main'))return answer({object:{sha:mainRef}});
+  if(p.endsWith('/git/commits/'+head))return answer({sha:head,parents:[{sha:parent}],tree:{sha:headTreeSha}});
+  if(p.endsWith('/git/commits/'+parent))return answer({sha:parent,tree:{sha:baseTreeSha}});
+  if(p.endsWith('/git/trees/'+baseTreeSha))return answer(fictionalTree(baseTreeSha,original,'{}'));
+  if(p.endsWith('/git/trees/'+headTreeSha)){trigger('after-tree');return answer(fictionalTree(headTreeSha,html,translation))}
+  if(p.endsWith(`/compare/${parent}...${parent}`))return answer({status:'identical'});
+  if(p.endsWith(`/compare/${parent}...${head}`))return answer({status:'ahead',total_commits:1,files:[{filename:'index.html',status:'modified'},{filename:'data/descriptions-vi.json',status:'modified'}]});
+  if(p.endsWith('/contents/data/categories.json'))return answer(encode(categorySnapshot));
+  if(p.endsWith('/contents/data/translations.json'))return answer(encode(categoryLabels));
+  if(p.endsWith('/contents/index.html'))return answer(encode(u.searchParams.get('ref')===parent?original:html));
+  if(p.endsWith('/contents/data/descriptions-vi.json'))return answer(encode(u.searchParams.get('ref')===parent?'{}':translation));
+  if(p.endsWith('/pulls')&&method==='GET'){reads++;trigger('after-find');return answer(pr?[pr]:[])}
+  if(p.endsWith('/pulls')&&method==='POST'){writes++;pr={html_url:'https://github.com/khanhlegood2/giochi-playcombo/pull/777',state:'open',merged_at:null,body:submissionBody(submission,adminId),head:{sha:head,ref:branch,repo:{full_name:'khanhlegood2/giochi-playcombo'}},base:{ref:'main',repo:{full_name:'khanhlegood2/giochi-playcombo'}}};trigger('after-write');return conflict?answer({message:'already exists'},422):answer(pr,201)}
+  throw Error('Unexpected mock request '+p);
+ };
+ try{
+  for(const at of ['after-tree','after-find','after-write'])for(const kind of ['main','branch','branch-missing','invalid']){
+   phase=at;changed=kind;headRef=head;mainRef=parent;reads=0;writes=0;pr=null;
+   await assert.rejects(createSubmissionPR(submission,config,adminId),kind==='branch'?/Submission branch changed/:kind==='branch-missing'?/GitHub request failed \(404\)/:/Main changed/,`${at}:${kind}`);
+   assert.equal(reads,at==='after-tree'?0:1,`${at}:${kind}`);assert.equal(writes,at==='after-write'?1:0,`${at}:${kind}`);
+   if(at==='after-write'){
+    // A failed final check can follow a completed PR creation. Once the refs
+    // are restored, recovery must reuse that PR rather than create another.
+    phase='';headRef=head;mainRef=parent;assert.equal(await createSubmissionPR(submission,config,adminId),pr.html_url);assert.equal(writes,1);
+   }
+  }
+  // A competing PR create may return 422. Discover it and recheck refs; a
+  // changed ref is still uncertain even though a PR may already exist.
+  for(const kind of ['none','main','branch']){
+   phase=kind==='none'?'':'after-write';changed=kind;conflict=true;headRef=head;mainRef=parent;reads=0;writes=0;pr=null;
+   if(kind==='none')assert.equal(await createSubmissionPR(submission,config,adminId),'https://github.com/khanhlegood2/giochi-playcombo/pull/777');
+   else await assert.rejects(createSubmissionPR(submission,config,adminId),kind==='main'?/Main changed/:/Submission branch changed/);
+   assert.equal(writes,1);assert.equal(reads,2);
+  }
+ }finally{global.fetch=previous}
+});
