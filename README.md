@@ -1,41 +1,46 @@
-# 🛠️ Giochi & Utility Web - Game9K
+https://www.playcombo.it/
 
-Una suite completa di strumenti leggeri per la gestione, la conversione e la pubblicazione di portali di giochi HTML5 ad alte prestazioni.
+# Giochi PlayCombo / Game9K
 
+Questo repository Game9K è un fork che include anche un frontend Next.js e altre funzionalità descritte sotto. Il progetto PlayCombo originale è disponibile su [playcombo.it](https://www.playcombo.it/).
 
+## Descrizione
 
-## ⚡ Pacchetto Completo & Workflow
+Strumenti e pagine per il catalogo di giochi HTML5 di [PlayCombo](https://www.playcombo.it/). I convertitori preparano i feed, `motore-playcombo-v4.js` mostra le schede nel browser, e la cartella `src/` contiene i modelli delle pagine del sito.
 
-Il repository fornisce una soluzione "chiavi in mano" per generare e gestire grandi cataloghi di giochi sul proprio sito:
+## Workflow
 
-1. **Conversione e Parsing:** Usando i convertitori HTML integrati, puoi elaborare i feed JSON/RSS e incollarli direttamente nella struttura del tuo sito web.
-2. **Motore di Gestione Giochi:** Includendo lo script `motore-playcombo-v4.js` nel tuo portale, ottieni una gestione ottimizzata capace di far girare ed erogare fino a **500 giochi per singola pagina** senza appesantire la memoria del browser.
+1. Apri un convertitore nel browser e incolla il feed (JSON).
+2. Controlla il feed con `validate-feed.js` prima di usarlo.
+3. Copia l'elenco generato nella pagina della categoria, dentro `src/`.
+4. La pagina carica il motore, che filtra, pagina e apre i giochi.
 
----
+## Contenuto del repository
 
-## 📁 Contenuto del Repository
+* `convertitore-avanzato-v2.html`: convertitore HTML con validazione. Prepara il feed da incollare nella pagina.
+* `convertitore-FUNZIONANTE.html`: convertitore HTML più corto, per lo stesso lavoro di parsing.
+* `validate-feed.js`: controllo da terminale. Uso: `node validate-feed.js <file.json>`.
+* `motore-playcombo-v4.js`: motore delle schede. Paginazione, ricerca, righe della home e apertura del gioco.
+* `blocco-nav-fluttuante.html`: blocco fisso con il logo e la lente di ricerca.
+* `src/`: modelli HTML delle pagine. Ci sono `home.html`, `arcade.html`, `puzzle.html`, `sparabolle.html`, `match-3.html`, `mahjong.html`, `quizzzz!.html`, `girls.html`, `sport.html`, `corse.html`, `carte e memori.html`, `super bubble shoots.html`, `avventura.html`, `platform.html`, `2048.html`, `Stickman.html`, `Giochi .io.html`, `Giochi multiplayer.html` e `Giochi shooting.html`.
 
-### 🔄 Convertitori & Parsing Feed
-* **`convertitore-avanzato-v2.html`**: Strumento principale in HTML/JS per convertire, filtrare e preparare i feed JSON pronti da incollare sul sito.
-* **`convertitore-FUNZIONANTE.html`**: Utility rapida per l'elaborazione dei dati e il parsing diretto dei feed.
-* **`validate-feed.js`**: Script di supporto per validare la correttezza della struttura JSON prima dell'integrazione.
+## Come utilizzare
 
-### 🎮 Motore & Core
-* **`motore-playcombo-v4.js`**: Il motore di logica principale pensato per la resa fluida, l'iniezione dinamica e la gestione scalabile di centinaia di giochi in un'unica pagina web.
-* **`index.html`**: Pagina di esempio e test per verificare l'integrazione tra i feed convertiti e il motore.
+1. Apri `convertitore-avanzato-v2.html` (oppure `convertitore-FUNZIONANTE.html`) nel browser, incolla il feed e copia il risultato.
+2. Incolla l'elenco nella pagina giusta dentro `src/`.
+3. Collega `motore-playcombo-v4.js` a quella pagina.
+4. Se ti serve il logo fisso con la lente, usa `blocco-nav-fluttuante.html`.
+5. Prima di pubblicare, controlla la pagina nel browser: ricerca, cambio categoria e apertura di un gioco.
 
----
+## Fork e ripubblicazione
 
-## 🚀 Come Utilizzare
+I fork sono benvenuti. Se ripubblichi il progetto o un sito basato su questo codice, tieni il credito ad Antonio Prosperi e a PlayCombo con un link a https://www.playcombo.it/. Non presentarlo come il PlayCombo ufficiale e sostituisci gli ID partner di GamePix e GameMonetize con i tuoi. Un breve messaggio prima della pubblicazione è gradito.
 
-1. **Converti il feed:** Apri `convertitore-avanzato-v2.html` nel browser, incolla il tuo feed JSON per convertirlo nel formato ottimizzato e copia l'output.
-2. **Incolla e Integra:** Incolla il codice generato nelle pagine del tuo sito web.
-3. **Attiva il Motore:** Collega `motore-playcombo-v4.js` per gestire l'esecuzione fluida e leggera dei giochi pubblicati.
+## Licenza
 
----
+MIT License. Copyright (c) 2026 Antonio Prosperi. Vedi [LICENSE](LICENSE).
 
-## 📄 Licenza
-Progetto open-source. Libero di essere utilizzato, modificato e adattato per progetti personali e commerciali.
+Altri documenti: [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [CHANGELOG.md](CHANGELOG.md).
 
 ## Catalog maintenance CI
 
