@@ -7,6 +7,7 @@ import catalogText from '../../data/translations.json';
 import labels from '../../data/studio-category-review-draft.json';
 import {resolveCategoryDecision,isPublishedCategoryName} from '../../lib/studio-submission-content';
 import StudioCategorySearch from './studio-category-search';
+import StudioCategoryNameInputDraft from './studio-category-name-input-draft';
 
 export default function StudioCategoryReviewDraft({lang,proposedName,submittedCategory,reservedSlugs,onDecision}){
  const locale=Object.hasOwn(labels,lang)?lang:'en',t=labels[locale];
@@ -29,7 +30,7 @@ export default function StudioCategoryReviewDraft({lang,proposedName,submittedCa
   <fieldset className="studio-form-group"><legend>{t[0]}</legend>
    {proposedName&&<p>{t[1]}: <bdi>{proposedName}</bdi></p>}
    <StudioCategorySearch lang={locale} label={t[2]} value={choice} onChange={value=>{setChoice(value);setError(false);onDecision(null)}} selectName="review-category" proposalLabel={proposedName?t[3]:undefined} proposalValue="__new__" required placeholder={t[2]} />
-   {choice==='__new__'&&<><label>{t[4]}<input required maxLength={100} name="review-category-name" value={name} onChange={e=>{setName(e.target.value);setError(false);onDecision(null)}}/></label><label>{t[5]}<input required maxLength={60} name="review-category-key" dir="ltr" value={key} onChange={e=>{setKey(e.target.value);setError(false);onDecision(null)}}/></label></>}
+   {choice==='__new__'&&<><label>{t[4]}<StudioCategoryNameInputDraft lang={locale} name="review-category-name" value={name} onChange={value=>{setName(value);setError(false);onDecision(null)}}/></label><label>{t[5]}<input required maxLength={60} name="review-category-key" dir="ltr" value={key} onChange={e=>{setKey(e.target.value);setError(false);onDecision(null)}}/></label></>}
    {error&&<p role="alert">{t[7]}</p>}
   </fieldset><button type="submit">{t[6]}</button>
  </form>;

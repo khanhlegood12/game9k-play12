@@ -1,0 +1,14 @@
+{
+  "vi": "Tên thể loại tối đa 100 điểm mã Unicode, tính cả khoảng trắng và dấu tổ hợp.",
+  "en": "Category names allow at most 100 Unicode code points, including spaces and combining marks.",
+  "zh": "类别名称最多允许 100 个 Unicode 码位，包括空格和组合标记。",
+  "es": "El nombre admite hasta 100 puntos de código Unicode, incluidos espacios y marcas combinadas.",
+  "hi": "श्रेणी के नाम में रिक्त स्थान और संयोजक चिह्न सहित अधिकतम 100 यूनिकोड कोड पॉइंट हो सकते हैं।",
+  "ar": "يسمح اسم الفئة بحد أقصى 100 نقطة ترميز يونيكود، بما في ذلك المسافات وعلامات الدمج.",
+  "fr": "Le nom peut contenir au maximum 100 points de code Unicode, espaces et signes combinants compris.",
+  "pt": "O nome permite até 100 pontos de código Unicode, incluindo espaços e marcas combinantes.",
+  "ru": "В названии допускается не более 100 кодовых точек Юникода, включая пробелы и комбинируемые знаки.",
+  "ja": "カテゴリ名は空白や結合文字を含め、Unicodeコードポイント100個以内にしてください。",
+  "ko": "카테고리 이름은 공백과 결합 문자를 포함해 유니코드 코드 포인트 100개 이하여야 합니다.",
+  "it": "Il nome può contenere al massimo 100 punti di codice Unicode, inclusi spazi e segni combinanti."
+}
