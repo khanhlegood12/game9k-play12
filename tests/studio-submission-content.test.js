@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { LANGUAGES, validateDescriptions, selectDescriptions, resolveCategoryDecision } = require('../lib/studio-submission-content');
+const { LANGUAGES, validateDescriptions, selectDescriptions, validateCategoryProposal, resolveCategoryDecision } = require('../lib/studio-submission-content');
 
 test('English is always required; an English interface needs only one description', () => {
   assert.deepEqual(validateDescriptions(' English ', 'en', ''), {en:'English'});
@@ -13,6 +13,17 @@ test('English is always required; an English interface needs only one descriptio
   assert.throws(() => validateDescriptions('😀'.repeat(1500)+'a', 'en'), /English/);
   assert.equal(validateDescriptions('English', 'ja', '😀'.repeat(1500)).ja.length, 3000);
   assert.throws(() => validateDescriptions('English', 'ja', '😀'.repeat(1501)), /localized/);
+});
+
+test('description and new category previews reject strings that cannot round-trip through PostgreSQL UTF-8',()=>{
+  const bad=['a\0b','a\ud800b','a\udc00b','\ud800\ud800','\udc00\udc00'];
+  const registry=[{slug:'puzzle',name:'Puzzle',keys:['puzzle']}];
+  for(const value of [...bad,'a\tb','a\nb','\nname','name\t',' ', '😀'.repeat(101),' '.repeat(100)+'X']){assert.throws(()=>validateCategoryProposal(value),/category name/);assert.throws(()=>resolveCategoryDecision(registry,{kind:'new',name:value,key:'new-category'}),/category name/)}
+  for(const value of bad){assert.throws(()=>validateDescriptions(value,'en'),/English/);assert.throws(()=>validateDescriptions('English','vi',value),/localized/)}
+  assert.equal(validateCategoryProposal('  New words 😀  '),'New words 😀');
+  assert.deepEqual(validateDescriptions('Emoji 😀','vi','Việt 😀'),{en:'Emoji 😀',vi:'Việt 😀'});
+  assert.deepEqual(validateDescriptions('English','en','\ud800'),{en:'English'}); // inactive language is not submitted
+  assert.deepEqual(resolveCategoryDecision(registry,{kind:'new',name:'Genre 😀',key:'new-category'}),{kind:'new',name:'Genre 😀',key:'new-category'});
 });
 
 test('description whitespace uses ECMAScript trim and retains interior whitespace', () => {

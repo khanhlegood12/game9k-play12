@@ -5,7 +5,7 @@ import StudioCategoryReviewDraft from '../components/studio-category-review-draf
 import StudioDescriptionReviewDraft from '../components/studio-description-review-draft';
 import StudioCatalogDisplayPreviewDraft from '../components/studio-catalog-display-preview-draft';
 import {useLanguage,LanguageSelector} from '../components/language';
-import {LANGUAGES,selectDescriptions} from '../../lib/studio-submission-content';
+import {LANGUAGES,selectDescriptions,validateCategoryProposal} from '../../lib/studio-submission-content';
 import reviewLanguages from '../../data/studio-review-language-draft.json';
 import '../components/studio.css';
 
@@ -20,7 +20,7 @@ export default function Demo(){
  // decisions as if they applied to the new submission.
  function invalidate(){setResult('');setReviewInput(null);setDecision(null)}
  useLayoutEffect(()=>{if(previousLanguage.current!==lang){previousLanguage.current=lang;invalidate()}},[lang]);
- function submit(e){e.preventDefault();try{const description=selectDescriptions(drafts,lang);if(category==='__proposal__'&&!proposal.trim())throw Error('Missing category');const snapshot={category:category==='__proposal__'?null:category,proposal:category==='__proposal__'?proposal.trim():null,descriptions:description};setReviewInput(snapshot);setDecision(null);setReviewLanguage(lang);setResult(JSON.stringify(snapshot,null,2))}catch{setResult('Invalid input')}}
+ function submit(e){e.preventDefault();try{const description=selectDescriptions(drafts,lang);const snapshot={category:category==='__proposal__'?null:category,proposal:category==='__proposal__'?validateCategoryProposal(proposal):null,descriptions:description};setReviewInput(snapshot);setDecision(null);setReviewLanguage(lang);setResult(JSON.stringify(snapshot,null,2))}catch{setResult('Invalid input')}}
  return <main className="studio-page"><section className="studio-panel"><h1>Studio form prototype</h1><p>Fictional preview: form data stays in this tab and is discarded on reload. Your language preference may be saved locally.</p><LanguageSelector/><form className="studio-form" onSubmit={submit}>
   <StudioSubmissionDetailsFields lang={lang} category={category} onCategoryChange={value=>{invalidate();setCategory(value)}} proposal={proposal} onProposalChange={value=>{invalidate();setProposal(value)}} drafts={drafts} onDraftChange={(code,value)=>{invalidate();setDrafts(current=>({...current,[code]:value}))}}/>
   <button type="submit">Preview data</button>
