@@ -17,3 +17,5 @@ In the real Studio form, searching an unmatched category now explicitly says tha
 In the real form the limitation notice is always visible and associated with both the search input and category selector, including when a search returns other matching categories. The development-only proposal selector does not display this production limitation.
 
 The admin simulation displays the exact English and, where supplied, one local description with language and text direction metadata. It is only a fictional in-memory preview, not an admin endpoint or evidence that real review data is available; text is rendered as text, not HTML. Editing the form or changing language removes the preview until the user previews again.
+
+The simulated admin can select a presentation language independently of the Studio form. This changes only the local review labels and text direction, not the submitted description languages, saved site language, proposed name, category decision or form fields. A change to the Studio language or form still invalidates the snapshot. This selector is a demo tool, not a real admin account preference.
