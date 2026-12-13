@@ -1,0 +1,17 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),{PGlite}=require('@electric-sql/pglite');
+const base=fs.readFileSync('supabase/drafts/gamehub_profiles_reviews.sql','utf8'),fence=fs.readFileSync('supabase/drafts/gamehub_review_fence.sql','utf8'),cutover=fs.readFileSync('supabase/drafts/gamehub_review_fenced_cutover_experiment.sql','utf8');
+async function setup(){const db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);await db.exec(base);await db.exec(fence);return db}
+const oldSave='public.game9k_hub_save_review_draft(uuid,uuid,uuid,uuid,integer,text,boolean)',oldDelete='public.game9k_hub_delete_review_draft(uuid,uuid,uuid)';
+test('cutover removes both old RPCs and client table privileges without granting new ones',{timeout:30000},async()=>{const db=await setup();try{
+ await db.exec(`grant execute on function ${oldSave},${oldDelete} to authenticated;grant select,insert,update,delete on public.game9k_hub_reviews_draft to authenticated`);await db.exec(cutover);
+ const o=(await db.query('select to_regprocedure($1) a,to_regprocedure($2) b',[oldSave,oldDelete])).rows[0];assert.equal(o.a,null);assert.equal(o.b,null);
+ for(const role of ['anon','authenticated','service_role'])for(const name of ['public.game9k_hub_reviews_draft','public.game9k_hub_review_slots_draft'])for(const privilege of ['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'])assert.equal((await db.query('select has_table_privilege($1,$2,$3) allowed',[role,name,privilege])).rows[0].allowed,false,`${role} ${name} ${privilege}`);
+ await db.exec('set role authenticated');await assert.rejects(db.query('select public.game9k_hub_prepare_review_draft(null,null)'),/permission denied/);await assert.rejects(db.query('select * from public.game9k_hub_reviews_draft'),/permission denied/);
+ }finally{await db.close()}});
+test('dependent legacy objects stop cutover rather than being silently dropped',{timeout:30000},async()=>{const db=await setup();try{
+ await db.exec("create view public.draft_dependency as select public.game9k_hub_save_review_draft(null,null,null,null,5,'',true) v");await assert.rejects(db.exec(cutover),/depend|other objects/i);await db.exec('rollback');assert.notEqual((await db.query('select to_regprocedure($1) v',[oldSave])).rows[0].v,null);assert.notEqual((await db.query("select to_regclass('public.draft_dependency') v")).rows[0].v,null);
+ }finally{await db.close()}});
+test('inherited role grants stop cutover atomically',{timeout:30000},async()=>{const db=await setup();try{
+ await db.exec('create role unsafe_group;grant unsafe_group to authenticated;grant select on public.game9k_hub_reviews_draft to unsafe_group');await assert.rejects(db.exec(cutover),/Inherited table privilege/);await db.exec('rollback');assert.notEqual((await db.query('select to_regprocedure($1) v',[oldSave])).rows[0].v,null);assert.equal((await db.query("select has_table_privilege('authenticated','public.game9k_hub_reviews_draft','SELECT') allowed")).rows[0].allowed,true);
+ }finally{await db.close()}});

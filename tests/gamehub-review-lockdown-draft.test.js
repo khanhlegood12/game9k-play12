@@ -1,0 +1,15 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),{PGlite}=require('@electric-sql/pglite');
+const user='11111111-1111-4111-8111-111111111111',game='22222222-2222-4222-8222-222222222222';
+test('temporary lockdown blocks both protocols and exposes account-deletion blocker',{timeout:30000},async()=>{
+ const db=new PGlite();try{
+  await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);for(const f of ['gamehub_profiles_reviews.sql','gamehub_review_fence.sql'])await db.exec(fs.readFileSync('supabase/drafts/'+f,'utf8'));
+  await db.query('insert into auth.users values($1)',[user]);await db.query("insert into public.game9k_hub_profiles_draft(user_id,username,display_name,declared_role) values($1,'test-user','Sample','player')",[user]);await db.query('insert into public.game9k_hub_catalog_draft(id,source_key) values($1,$2)',[game,'a'.repeat(64)]);await db.query("insert into public.game9k_hub_reviews_draft(user_id,game_id,rating,content) values($1,$2,5,'Existing')",[user,game]);
+  await db.exec(fs.readFileSync('supabase/drafts/gamehub_review_lockdown_experiment.sql','utf8'));assert.equal((await db.query("select to_regprocedure('public.game9k_hub_save_review_draft(uuid,uuid,uuid,uuid,integer,text,boolean)') v")).rows[0].v,null);
+  const profile=(await db.query('select revision from public.game9k_hub_profiles_draft where user_id=$1',[user])).rows[0].revision,revision=(await db.query('select revision from public.game9k_hub_reviews_draft where user_id=$1 and game_id=$2',[user,game])).rows[0].revision;
+  // No production grant: temporary permissions are confined to this test.
+  await db.exec('grant execute on function public.game9k_hub_prepare_review_draft(uuid,uuid),public.game9k_hub_fenced_save_review_draft(uuid,uuid,uuid,uuid,uuid,integer,text,boolean),public.game9k_hub_fenced_delete_review_draft(uuid,uuid,uuid,uuid,uuid) to authenticated');await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);const token=(await db.query('select public.game9k_hub_prepare_review_draft($1,$2) v',[user,game])).rows[0].v;
+  await assert.rejects(db.query("select public.game9k_hub_fenced_save_review_draft($1,$2,$3,$4,$5,4,'Edited',true)",[user,game,profile,token,revision]),/Review writes temporarily disabled/);await assert.rejects(db.query('select public.game9k_hub_fenced_delete_review_draft($1,$2,$3,$4,$5)',[user,game,profile,token,revision]),/Review writes temporarily disabled/);
+  await db.exec('reset role');await assert.rejects(db.query('delete from auth.users where id=$1',[user]),/Review writes temporarily disabled/);assert.equal((await db.query('select count(*)::int n from auth.users where id=$1',[user])).rows[0].n,1);
+ }finally{await db.close()}
+});
