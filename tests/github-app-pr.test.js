@@ -7,6 +7,7 @@ const config = {appId:'123', installationId:'456', key:keys.privateKey.export({t
 const adminId = 'e6f31c37-a500-42c7-9d7a-d55fe6cd3310';
 const submission = {studio_name:'Test Studio',id:'1fc7e244-83b1-4008-a81f-88ef9f62abb1',titolo:'New game',url:'https://example.com/game',img:'https://example.com/img',desc:'Description',categoria:'arcade'};
 const categorySnapshot=JSON.stringify(require('../data/categories.json'));
+const categoryLabels=JSON.stringify(require('../data/translations.json'));
 const original = '<script>var listaGiochi = [{"titolo":"Old","url":"https://example.com/old","img":"https://example.com/old.png","desc":"Old","categoria":"arcade","id":"old"}];</script>';
 const answer = (obj,status=200) => new Response(JSON.stringify(obj),{status,headers:{'content-type':'application/json'}});
 
@@ -32,6 +33,7 @@ test('creates catalog and translation commits and a review PR, then recovers ide
     if (path.endsWith(`/compare/${mainSha}...${mainSha}`)) return answer({status:'identical'});
     if (path.endsWith(`/compare/${mainSha}...${branchSha}`)) return answer({status:'ahead',total_commits:1,files:[{filename:'index.html',status:'modified'},{filename:'data/descriptions-vi.json',status:'modified'}]});
     if (path.endsWith('/contents/data/categories.json')) return answer({encoding:'base64',content:Buffer.from(categorySnapshot).toString('base64')});
+    if(path.endsWith('/contents/data/translations.json'))return answer({encoding:'base64',content:Buffer.from(categoryLabels).toString('base64')});
     if (path.endsWith('/contents/index.html')) return answer({encoding:'base64',content:Buffer.from(u.searchParams.get('ref') === mainSha ? original : files['index.html']).toString('base64')});
     if (path.endsWith('/contents/data/descriptions-vi.json')) return answer({encoding:'base64',content:Buffer.from(u.searchParams.get('ref') === mainSha ? '{}' : files['data/descriptions-vi.json']).toString('base64')});
     if (path.endsWith('/git/trees') && method==='POST') { const data=JSON.parse(options.body); for (const f of data.tree) files[f.path]=f.content; return answer({sha:'new-tree'}); }
@@ -153,6 +155,7 @@ test('reusing a PR checks pinned catalog, Vietnamese text, canonical body and PR
     if(path.endsWith(`/compare/${baseSha}...${baseSha}`))return answer({status:ancestorStatus});
     if(path.endsWith(`/compare/${baseSha}...${sha}`))return answer({status:'ahead',total_commits:1,files:changedFiles});
     if(path.endsWith('/contents/data/categories.json')) return answer({encoding:'base64',content:Buffer.from(categorySnapshot).toString('base64')});
+    if(path.endsWith('/contents/data/translations.json'))return answer({encoding:'base64',content:Buffer.from(categoryLabels).toString('base64')});
     if(path.endsWith('/contents/index.html')){refs.push(u.searchParams.get('ref'));return answer({encoding:'base64',content:Buffer.from(u.searchParams.get('ref')===baseSha?original:html).toString('base64')})}
     if(path.endsWith('/contents/data/descriptions-vi.json')){refs.push(u.searchParams.get('ref'));return answer({encoding:'base64',content:Buffer.from(u.searchParams.get('ref')===baseSha?'{}':translation).toString('base64')})}
     if(path.endsWith('/pulls')&&options.method==='GET')return answer(prAbsent?[]:[{html_url:'https://github.com/khanhlegood2/giochi-playcombo/pull/99',state:prState,merged_at:prState==='closed'?'2026-12-01T00:00:00Z':null,body,head:{sha:head,ref:branch,repo:{full_name:'khanhlegood2/giochi-playcombo'}},base:{ref:baseRef,repo:{full_name:'khanhlegood2/giochi-playcombo'}}}]);
@@ -244,6 +247,7 @@ test('category registry must match the pinned parent and observed main before br
   if(p.endsWith(`/compare/${baseSha}...${mainSha}`))return answer({status:'ahead'});
   if(p.endsWith(`/compare/${baseSha}...${branchSha}`))return answer({status:'ahead',total_commits:1,files:[{filename:'index.html',status:'modified'},{filename:'data/descriptions-vi.json',status:'modified'}]});
   if(p.endsWith('/contents/data/categories.json')){const ref=u.searchParams.get('ref');reads.push(ref);return answer(encoded(ref===mainSha?mainRegistry:baseRegistry))}
+  if(p.endsWith('/contents/data/translations.json'))return answer(encoded(categoryLabels));
   if(p.endsWith('/contents/index.html'))return answer(encoded(original));
   if(p.endsWith('/contents/data/descriptions-vi.json'))return answer(encoded('{}'));
   if(p.endsWith('/pulls'))return answer([{html_url:'https://github.com/khanhlegood2/giochi-playcombo/pull/99',state:'open',body:submissionBody(submission,adminId),head:{sha:branchSha,ref:branch,repo:{full_name:'khanhlegood2/giochi-playcombo'}},base:{ref:'main',repo:{full_name:'khanhlegood2/giochi-playcombo'}}}]);
@@ -272,6 +276,7 @@ test('main changing after branch creation prevents opening a PR on an unrecogniz
   if(p.endsWith(`/compare/${baseSha}...${mainSha}`))return answer({status:'ahead'});
   if(p.endsWith(`/compare/${baseSha}...${branchSha}`))return answer({status:'ahead',total_commits:1,files:[{filename:'index.html',status:'modified'},{filename:'data/descriptions-vi.json',status:'modified'}]});
   if(p.endsWith('/contents/data/categories.json'))return answer(encoded(u.searchParams.get('ref')===mainSha?missing:categorySnapshot));
+  if(p.endsWith('/contents/data/translations.json'))return answer(encoded(categoryLabels));
   if(p.endsWith('/contents/index.html'))return answer(encoded(original));
   if(p.endsWith('/contents/data/descriptions-vi.json'))return answer(encoded('{}'));
   if(p.endsWith('/git/trees')&&method==='POST'){treeWrites++;return answer({sha:'tree'})}
@@ -281,4 +286,33 @@ test('main changing after branch creation prevents opening a PR on an unrecogniz
   throw Error('Unexpected simulated request');
  };
  try{await assert.rejects(createSubmissionPR(submission,config,adminId),/not in published catalog/);assert.equal(treeWrites,1);assert.equal(branchCreated,true);assert.equal(pullWrites,0)}finally{global.fetch=previous}
+});
+
+test('selected category labels must match across pinned parent and observed main before opening a PR',async()=>{
+ const previous=global.fetch,baseSha='b'.repeat(40),mainSha='c'.repeat(40),branchSha='a'.repeat(40),branch=`studio/submission-${submission.id}`;
+ const encoded=x=>({encoding:'base64',content:Buffer.from(x).toString('base64')}),changed=JSON.parse(categoryLabels),arcade=require('../data/categories.json').find(g=>g.keys.includes('arcade'));
+ changed.fr[13][arcade.index]+=' Changed';let labelBase=categoryLabels,labelMain=JSON.stringify(changed),branchCreated=false,mainReads=0,pullWrites=0,treeWrites=0,labelRefs=[];
+ global.fetch=async(url,options)=>{const u=new URL(url),p=u.pathname,method=options.method;
+  if(p==='/app/installations/456/access_tokens')return answer({token:'fictional'});
+  if(p.endsWith('/git/ref/heads/'+branch))return branchCreated?answer({object:{sha:branchSha}}):answer({},404);
+  if(p.endsWith('/git/ref/heads/main'))return answer({object:{sha:++mainReads===1?baseSha:mainSha}});
+  if(p.endsWith('/git/commits/'+baseSha))return answer({tree:{sha:'tree-sha'}});
+  if(p.endsWith('/git/commits/'+branchSha))return answer({sha:branchSha,parents:[{sha:baseSha}]});
+  if(p.endsWith(`/compare/${baseSha}...${mainSha}`))return answer({status:'ahead'});
+  if(p.endsWith(`/compare/${baseSha}...${branchSha}`))return answer({status:'ahead',total_commits:1,files:[{filename:'index.html',status:'modified'},{filename:'data/descriptions-vi.json',status:'modified'}]});
+  if(p.endsWith('/contents/data/categories.json'))return answer(encoded(categorySnapshot));
+  if(p.endsWith('/contents/data/translations.json')){const ref=u.searchParams.get('ref');labelRefs.push(ref);return answer(encoded(ref===mainSha?labelMain:labelBase))}
+  if(p.endsWith('/contents/index.html'))return answer(encoded(original));
+  if(p.endsWith('/contents/data/descriptions-vi.json'))return answer(encoded('{}'));
+  if(p.endsWith('/git/trees')&&method==='POST'){treeWrites++;return answer({sha:'tree'})}
+  if(p.endsWith('/git/commits')&&method==='POST')return answer({sha:branchSha});
+  if(p.endsWith('/git/refs')&&method==='POST'){branchCreated=true;return answer({},201)}
+  if(p.endsWith('/pulls')&&method==='POST')pullWrites++;
+  throw Error('Unexpected simulated request');
+ };
+ try{
+  labelBase='invalid json';await assert.rejects(createSubmissionPR(submission,config,adminId),/Invalid category translations/);assert.equal(treeWrites,0);assert.equal(branchCreated,false);assert.equal(pullWrites,0);
+  mainReads=0;labelRefs=[];labelBase=categoryLabels;await assert.rejects(createSubmissionPR(submission,config,adminId),/Published category labels changed/);assert.equal(treeWrites,1);assert.equal(branchCreated,true);assert.equal(pullWrites,0);assert.deepEqual(labelRefs,[baseSha,baseSha,mainSha]);
+  labelRefs=[];await assert.rejects(createSubmissionPR(submission,config,adminId),/Published category labels changed/);assert.equal(treeWrites,1);assert.equal(pullWrites,0);assert.deepEqual(labelRefs,[baseSha,mainSha]);
+ }finally{global.fetch=previous}
 });
