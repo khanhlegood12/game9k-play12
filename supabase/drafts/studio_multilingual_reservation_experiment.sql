@@ -69,3 +69,8 @@ begin
 end $$;
 revoke all on function public.game9k_multilingual_review_reserved_experiment(uuid,uuid,uuid,uuid,text,text,text) from public,anon,authenticated;
 do $$ begin if exists(select 1 from pg_catalog.pg_roles where rolname='service_role') then revoke all on function public.game9k_multilingual_review_reserved_experiment(uuid,uuid,uuid,uuid,text,text,text) from service_role; end if; end $$;
+
+-- Some Supabase installations configure explicit default function privileges.
+do $$ begin if exists(select 1 from pg_catalog.pg_roles where rolname='service_role') then
+ revoke all on function public.game9k_multilingual_reservation_collation_guard_experiment(),public.game9k_multilingual_reservation_reject_experiment() from service_role;
+end if; end $$;

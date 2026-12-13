@@ -39,33 +39,42 @@ revoke all on function public.game9k_multilingual_catalog_edit_experiment() from
 create trigger game9k_multilingual_catalog_categories_edit_experiment before insert or update or delete on public.game9k_multilingual_catalog_categories_experiment for each row execute function public.game9k_multilingual_catalog_edit_experiment();
 create trigger game9k_multilingual_catalog_labels_edit_experiment before insert or update or delete on public.game9k_multilingual_catalog_labels_experiment for each row execute function public.game9k_multilingual_catalog_edit_experiment();
 
-create function public.game9k_multilingual_catalog_collision_experiment() returns trigger
+-- Shared validation for reservation insertion and the separate read-only
+-- revalidation experiment. SHA matching is only equality to a local fixture.
+create function public.game9k_multilingual_catalog_check_experiment(p_key text,p_name text,p_expected_sha text) returns void
 language plpgsql security definer set search_path='' as $$
-declare expected_count integer;
+declare expected_count integer; actual_sha text;
 begin
- -- This prototype relies on a fresh statement snapshot after a lock wait.
  if pg_catalog.current_setting('transaction_isolation')<>'read committed' then raise exception 'Unsupported transaction isolation'; end if;
- -- SHARE excludes a compliant transition to building while this check runs.
- select expected_category_count into expected_count from public.game9k_multilingual_catalog_snapshot_experiment where id=true and state='ready' for share;
- if not found or (select count(*) from public.game9k_multilingual_catalog_categories_experiment)<>expected_count or exists(
+ select expected_category_count,source_sha into expected_count,actual_sha from public.game9k_multilingual_catalog_snapshot_experiment where id=true and state='ready' for share;
+ if not found or (p_expected_sha is not null and actual_sha is distinct from p_expected_sha) or
+    (select count(*) from public.game9k_multilingual_catalog_categories_experiment)<>expected_count or exists(
   select 1 from public.game9k_multilingual_catalog_categories_experiment c
   where (select count(*) from public.game9k_multilingual_catalog_labels_experiment l where l.category_key=c.category_key)<>12
-  ) or exists(
-  -- Each alias belongs to exactly one group; slugs may equal their own aliases
-  -- but cannot ambiguously belong to another group.
-  select 1 from public.game9k_multilingual_catalog_categories_experiment c,
-    pg_catalog.unnest(c.aliases) a(alias)
+ ) or exists(
+  select 1 from public.game9k_multilingual_catalog_categories_experiment c,pg_catalog.unnest(c.aliases) a(alias)
   group by a.alias having pg_catalog.count(*)<>1
  ) or exists(
   select 1 from public.game9k_multilingual_catalog_categories_experiment a
   join public.game9k_multilingual_catalog_categories_experiment b on a.category_key<>b.category_key and a.slug=any(b.aliases)
  ) then raise exception 'Published catalog fixture unavailable'; end if;
- if exists(select 1 from public.game9k_multilingual_catalog_categories_experiment c where new.category_key=c.category_key or new.category_key=c.slug or new.category_key=any(c.aliases)) or exists(
+ if exists(select 1 from public.game9k_multilingual_catalog_categories_experiment c where p_key=c.category_key or p_key=c.slug or p_key=any(c.aliases)) or exists(
   select 1 from public.game9k_multilingual_catalog_labels_experiment l
   where (pg_catalog.lower(pg_catalog.normalize(public.game9k_multilingual_trim(l.label),'NFKC') collate pg_catalog."und-x-icu") collate pg_catalog."C") =
-        (pg_catalog.lower(pg_catalog.normalize(public.game9k_multilingual_trim(new.category_name),'NFKC') collate pg_catalog."und-x-icu") collate pg_catalog."C")
+        (pg_catalog.lower(pg_catalog.normalize(public.game9k_multilingual_trim(p_name),'NFKC') collate pg_catalog."und-x-icu") collate pg_catalog."C")
  ) then raise exception 'Published category collision'; end if;
+end $$;
+revoke all on function public.game9k_multilingual_catalog_check_experiment(text,text,text) from public,anon,authenticated;
+create function public.game9k_multilingual_catalog_collision_experiment() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+ perform public.game9k_multilingual_catalog_check_experiment(new.category_key,new.category_name,null);
  return new;
 end $$;
 revoke all on function public.game9k_multilingual_catalog_collision_experiment() from public,anon,authenticated;
 create trigger game9k_multilingual_catalog_collision_experiment before insert or update on public.game9k_multilingual_reservations_experiment for each row execute function public.game9k_multilingual_catalog_collision_experiment();
+
+-- Explicit service-role defaults are possible even after revoking PUBLIC.
+do $$ begin if exists(select 1 from pg_catalog.pg_roles where rolname='service_role') then
+ revoke all on function public.game9k_multilingual_catalog_edit_experiment(),public.game9k_multilingual_catalog_check_experiment(text,text,text),public.game9k_multilingual_catalog_collision_experiment() from service_role;
+end if; end $$;
