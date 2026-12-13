@@ -25,4 +25,6 @@ The repository also contains a preparatory category registry migration; its orig
 
 A separate empty multilingual metadata preparation migration is also in the repository but outside this preflight. It has not been applied live and denies legacy PR claims outside READ COMMITTED. See `docs/studio-multilingual-preparation.md` before considering it.
 
+The later multilingual submission RPC migration is also unverified by this preflight, remains disabled and has not been applied live. See `docs/studio-multilingual-submit-preparation.md`.
+
 The new category/description functionality is still an isolated prototype. Its real form/API integration, idempotent request lifecycle, category synchronization, PR recovery, full authorization and safe promotion/release of category reservations remain unimplemented. A metadata match here is not a substitute for those requirements.
