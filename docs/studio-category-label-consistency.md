@@ -1,0 +1,9 @@
+# Existing-category label consistency for Studio PR creation
+
+The existing Studio GitHub App PR creator validates the selected category's published identity and labels. Before creating a new branch it validates the selected category and its labels in the pinned main commit. Before opening or recovering a PR, it compares the category identity and its twelve language labels at the branch parent and the observed main SHA. Malformed or missing labels, a changed selected label, or ambiguous cross-category slug/alias identity stop the operation for manual review. Changes to unrelated category labels do not stop it. This does not rename catalog categories.
+
+These checks are intentionally conservative and add reads of `data/translations.json`. A repository language-registry change requires updating the checked language contract. A mismatch discovered after creating the deterministic branch can leave that branch for manual reconciliation, but this code does not open a PR in that case. GitHub failures also stop the operation rather than silently proceeding.
+
+This is not an atomic main lock: main may change after the observed SHA, including between PR creation and merge. It does not revalidate at merge, check all static routes/domains, prove repository branch protection or activate the new-category/multilingual feature. Production still uses the legacy single description flow; the multilingual and proposed-category workflows remain disabled and undeployed. Deployment, GitHub App permissions and live platform state are not changed by this repository patch.
+
+Local tests mock GitHub responses; they cover all supported languages, unrelated changes, malformed snapshots, alias ambiguity, immutable ref arguments and the case where main changes after branch creation. They do not contact GitHub or prove live behavior.
