@@ -68,3 +68,8 @@ test('session loss and main movement prevent unsafe follow-up writes',async()=>{
  s=simulation();const prev=s.params.get;let mainReads=0;s.params.get=async path=>{const result=await prev(path);if(path.endsWith('/git/ref/heads/main')&&++mainReads===2)result.object.sha='f'.repeat(40);return result};
  assert.deepEqual(await run(s.params),{outcome:'unavailable'});assert.equal(s.calls.length,0);
 });
+test('malformed base tree is rejected before an experimental remote write',async()=>{
+ for(const edit of [tree=>{delete tree.tree.find(e=>e.path==='other.txt').sha},tree=>{tree.tree.find(e=>e.path==='other.txt').mode='100666'},tree=>{tree.tree.push({path:'other.txt/nested',type:'blob',mode:'100644',sha:head})},tree=>{tree.tree=tree.tree.filter(e=>e.path!=='data')}]){
+  const s=simulation();edit(s.input.baseTree);assert.deepEqual(await run(s.params),{outcome:'unavailable'});assert.equal(s.calls.length,0);
+ }
+});
