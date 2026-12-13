@@ -47,6 +47,14 @@ test('prototype preserves descriptions across language switches and never sends 
    assert.equal(await preview.locator('b').count(),0,code);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,code);
   }
   await lang.selectOption('vi');await search.fill('');await category.selectOption('arcade');assert.equal(await form.locator('[name=category-proposal]').count(),0);await category.selectOption('__proposal__');assert.equal(await form.locator('[name=category-proposal]').inputValue(),'Word games');
+  // An existing Studio selection is the initial admin selection, not the
+  // first catalog category. Choosing a different existing category is local to
+  // this game and never exposes a global name editor.
+  await lang.selectOption('en');await category.selectOption('arcade');await form.getByRole('button',{name:'Preview data'}).click();
+  assert.equal(await review.locator('[name=review-category]').inputValue(),'arcade');assert.equal(await review.locator('[name=review-category-name]').count(),0);
+  await review.getByRole('button',{name:'Preview decision'}).click();assert.deepEqual(JSON.parse(await page.locator('[data-review-result]').textContent()),{kind:'existing',key:'arcade'});
+  await review.locator('[name=review-category]').selectOption('sports');await review.getByRole('button',{name:'Preview decision'}).click();assert.deepEqual(JSON.parse(await page.locator('[data-review-result]').textContent()),{kind:'existing',key:'sports'});assert.equal(await review.locator('[name=review-category-name]').count(),0);
+  await category.selectOption('__proposal__');
   // Browser maxlength counts UTF-16 code units, including emoji as two.
   await lang.selectOption('en');await english.fill('😀'.repeat(1500)+'x');assert.equal((await english.inputValue()).length,3000);await form.getByRole('button',{name:'Preview data'}).click();result=JSON.parse(await page.locator('[data-preview-result]').textContent());assert.equal(result.descriptions.en,'😀'.repeat(1500));assert.equal(external,0);assert.equal(writes,0);
  }finally{await context?.close();await browser.close()}

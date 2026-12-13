@@ -8,9 +8,12 @@ import labels from '../../data/studio-category-review-draft.json';
 import {resolveCategoryDecision,isPublishedCategoryName} from '../../lib/studio-submission-content';
 import StudioCategorySearch from './studio-category-search';
 
-export default function StudioCategoryReviewDraft({lang,proposedName,reservedSlugs,onDecision}){
+export default function StudioCategoryReviewDraft({lang,proposedName,submittedCategory,reservedSlugs,onDecision}){
  const locale=Object.hasOwn(labels,lang)?lang:'en',t=labels[locale];
- const [choice,setChoice]=useState(proposedName?'__new__':groups[0].keys[0]);
+ // Preserve the submitted selection; never silently substitute the first
+ // catalog category if a snapshot is missing or no longer recognized.
+ const initialChoice=proposedName&&submittedCategory==null?'__new__':!proposedName&&groups.some(group=>group.keys.includes(submittedCategory))?submittedCategory:'';
+ const [choice,setChoice]=useState(initialChoice);
  const [name,setName]=useState(proposedName||''),[key,setKey]=useState(''),[error,setError]=useState(false);
  const registry=groups.map(item=>({slug:item.slug,keys:item.keys,name:catalogText.en[13][item.index]}));
  function preview(e){
@@ -25,7 +28,7 @@ export default function StudioCategoryReviewDraft({lang,proposedName,reservedSlu
  return <form onSubmit={preview} className="studio-form">
   <fieldset className="studio-form-group"><legend>{t[0]}</legend>
    {proposedName&&<p>{t[1]}: <bdi>{proposedName}</bdi></p>}
-   <StudioCategorySearch lang={locale} label={t[2]} value={choice} onChange={value=>{setChoice(value);setError(false);onDecision(null)}} selectName="review-category" proposalLabel={proposedName?t[3]:undefined} proposalValue="__new__" />
+   <StudioCategorySearch lang={locale} label={t[2]} value={choice} onChange={value=>{setChoice(value);setError(false);onDecision(null)}} selectName="review-category" proposalLabel={proposedName?t[3]:undefined} proposalValue="__new__" required placeholder={t[2]} />
    {choice==='__new__'&&<><label>{t[4]}<input required maxLength={100} name="review-category-name" value={name} onChange={e=>{setName(e.target.value);setError(false);onDecision(null)}}/></label><label>{t[5]}<input required maxLength={60} name="review-category-key" dir="ltr" value={key} onChange={e=>{setKey(e.target.value);setError(false);onDecision(null)}}/></label></>}
    {error&&<p role="alert">{t[7]}</p>}
   </fieldset><button type="submit">{t[6]}</button>

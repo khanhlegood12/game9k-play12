@@ -9,7 +9,7 @@ test('Studio presents one unique translated option per category group', () => {
   const source = fs.readFileSync('app/components/studio-client.js', 'utf8');
   assert.match(source, /<StudioCategorySearch\b/);
   const component = fs.readFileSync('app/components/studio-category-search.js', 'utf8');
-  assert.match(component, /value=\{group\.keys\[0\]\}/);
+  assert.match(component, /value=\{group===selected\?value:group\.keys\[0\]\}/);
   assert.match(component, /labels\[group\.index\]/);
   const {findStudioCategories}=require('../lib/studio-category-search');
   for(const [lang,labels] of Object.entries(translations)){

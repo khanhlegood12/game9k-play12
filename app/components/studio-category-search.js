@@ -8,9 +8,9 @@ const allLabels=Object.values(translations).map(value=>value[13]);
 
 // This searches existing categories only. The filter never creates a category
 // and does not change the selected canonical key until the user chooses one.
-export default function StudioCategorySearch({lang,label,value,onChange,proposalLabel,proposalValue="__proposal__",selectName,required=false,showProposalLimitation=false}){
+export default function StudioCategorySearch({lang,label,value,onChange,proposalLabel,proposalValue="__proposal__",selectName,required=false,showProposalLimitation=false,placeholder}){
  const [query,setQuery]=useState(''),statusId=useId(),helpId=useId(),selectRef=useRef(null),locale=Object.hasOwn(messages,lang)?lang:'en',copy=messages[locale];
- const labels=translations[locale][13],matches=findStudioCategories(groups,labels,query,allLabels),selected=groups.find(group=>group.keys[0]===value);
+ const labels=translations[locale][13],matches=findStudioCategories(groups,labels,query,allLabels),selected=groups.find(group=>group.keys.includes(value));
  const retained=!!selected&&!matches.some(group=>group.keys[0]===selected.keys[0]);
  const shown=retained?groups.filter(group=>group===selected||matches.includes(group)):matches;
  // A search filters choices but does not itself select a result. Make the
@@ -26,7 +26,8 @@ export default function StudioCategorySearch({lang,label,value,onChange,proposal
   {showProposalLimitation&&!proposalLabel&&<p id={helpId} className="form-guidance">{copy[4]}</p>}
   {proposalLabel&&!matches.length&&value!==proposalValue&&<button type="button" className="action-secondary" onClick={()=>{onChange(proposalValue);selectRef.current?.focus()}}>{proposalLabel}</button>}
   <label>{label}<select ref={selectRef} name={selectName} required={required} aria-describedby={description} value={value} onChange={e=>onChange(e.target.value)}>
-   {shown.map(group=><option key={group.index} value={group.keys[0]}>{labels[group.index]}{retained&&group===selected?` (${copy[2]})`:''}</option>)}
+   {placeholder&&<option value="" disabled>{placeholder}</option>}
+   {shown.map(group=><option key={group.index} value={group===selected?value:group.keys[0]}>{labels[group.index]}{retained&&group===selected?` (${copy[2]})`:''}</option>)}
    {proposalLabel&&<option value={proposalValue}>{proposalLabel}</option>}
   </select></label>
  </>;
