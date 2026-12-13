@@ -22,3 +22,16 @@ test('search preserves meaningful marks in Devanagari and Japanese',()=>{
  assert.ok(find(groups,ja,'バブル').some(x=>x.keys[0]==='shooter'));assert.ok(!find(groups,ja,'ハブル').some(x=>x.keys[0]==='shooter'));
  assert.ok(find(groups,ar,'الغاز').some(x=>x.keys[0]==='puzzle'));
 });
+
+
+test('foreign-language labels find the existing canonical group without changing its display language',()=>{
+ const all=Object.values(translations).map(value=>value[13]);
+ for(const [source,items] of Object.entries(translations))for(const group of groups){
+  const targetLabels=translations.vi[13],matches=find(groups,targetLabels,items[13][group.index],all);
+  assert.ok(matches.includes(group),`${source}:${group.slug}`);assert.equal(typeof targetLabels[group.index],'string');
+ }
+ assert.ok(find(groups,translations.vi[13],'cartes et memoire',all).some(group=>group.keys[0]==='card'));
+ assert.ok(find(groups,translations.en[13],'giải đố',all).some(group=>group.keys[0]==='puzzle'));
+ assert.deepEqual(find(groups,translations.en[13],'unlikely fictional unmatched category',all),[]);
+ assert.deepEqual(find(groups,translations.en[13],'puzzle',null),[]);
+});
