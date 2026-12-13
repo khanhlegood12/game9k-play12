@@ -31,3 +31,14 @@ test('public game pages validate cursor, filter, ordering and exact disclosure',
  for(const opt of [null,[],{bad:1},{after:'bad'},{after:first},{status:'other'}]){h=setup(null);assert.deepEqual(await read.publicGames(h.deps,'test-user',opt),{status:'invalid'});assert.equal(h.calls.length,0)}
  for(const data of [{epoch:rev,games:[],has_more:true},{epoch:rev,games:[{game_id:first,status:'playing'}],has_more:false},{epoch:rev,games:[{game_id:second,status:'played'}],has_more:false},{epoch:rev,games:[{game_id:second,status:'playing',user_id:user}],has_more:false},{epoch:rev,games:[{game_id:third,status:'playing'},{game_id:second,status:'playing'}],has_more:false},{epoch:rev,games:[{game_id:second,status:'playing'},{game_id:second,status:'playing'}],has_more:false},{epoch:rev,games:Array(21).fill({game_id:second,status:'playing'}),has_more:true}])assert.deepEqual(await read.publicGames(setup(data).deps,'test-user',{status:'playing',after:first,epoch:rev}),{status:'unavailable'});
 });
+test('public review page validates cursor, bounded shape and private author projection',async()=>{
+ const cursor='55555555-5555-4555-8555-555555555555',next='66666666-6666-4666-8666-666666666666';
+ let h=setup({reviews:Array(20).fill(row),next_after:next});const result=await read.publicReviewPage(h.deps,game,cursor);assert.equal(result.status,'ok');assert.equal(result.value.nextAfter,next);assert.equal(result.value.reviews[0].username,null);assert.ok(Object.isFrozen(result.value.reviews[0]));assert.deepEqual(h.calls[0].args,{p_game:game,p_after:cursor});
+ assert.deepEqual(await read.publicReviewPage(setup({reviews:[],next_after:null}).deps,game),{status:'ok',value:{reviews:[],nextAfter:null}});
+ for(const data of [null,{reviews:[],next_after:next},{reviews:Array(20).fill(row),next_after:cursor},{reviews:Array(21).fill(row),next_after:next},{reviews:[{...row,user_id:user}],next_after:null},{reviews:[{...row,date:'2026-02-30'}],next_after:null},{reviews:[],next_after:null,other:1}])assert.deepEqual(await read.publicReviewPage(setup(data).deps,game,cursor),{status:'unavailable'});
+ h=setup(null);assert.deepEqual(await read.publicReviewPage(h.deps,game,'bad'),{status:'invalid'});assert.equal(h.calls.length,0);
+});
+test('real Supabase builder sends only game and review-page cursor',async()=>{
+ const {createClient}=require('@supabase/supabase-js'),h=setup(null),requests=[];h.deps.client=createClient('https://project.invalid','mock-public',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{fetch:async(url,opts)=>{requests.push({url:String(url),body:JSON.parse(opts.body)});return Response.json({reviews:[],next_after:null})}}});
+ assert.equal((await read.publicReviewPage(h.deps,game)).status,'ok');assert.equal(requests[0].url,'https://project.invalid/rest/v1/rpc/game9k_hub_public_review_page_draft');assert.deepEqual(requests[0].body,{p_game:game,p_after:null});
+});

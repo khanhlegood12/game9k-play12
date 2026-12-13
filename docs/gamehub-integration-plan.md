@@ -19,3 +19,5 @@ An inert SQL/profile/review/status and fenced-review experiment now exists in `s
 The offline [local catalog identity experiment](gamehub-catalog-registry-draft.md) checks reviewed UUID/URL alias histories and reports unmapped games; there is no approved registry or trusted database synchronization yet. The current review SQL draft cannot represent its aliases and must not be synchronized from it.
 
 The disposable public-games pagination experiment and its privacy/snapshot limitations are described in [the storage experiment](gamehub-storage-experiment.md). It is not a production profile or a trusted game resolver.
+
+A separate disposable per-game review pagination experiment is documented in [the storage experiment](gamehub-storage-experiment.md), including its cursor linkability and snapshot/privacy limitations. It is not a release-ready public review API.
