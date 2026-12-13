@@ -12,7 +12,7 @@ create table public.game9k_progress_profiles (
   removal_version uuid not null default gen_random_uuid(),
   -- Block explicit bidi formatting/marks and Unicode line/paragraph breaks;
   -- ordinary RTL characters remain allowed. This is not spoof protection.
-  nickname text not null check (char_length(nickname) between 1 and 40 and nickname = btrim(nickname) and nickname !~ '[[:cntrl:]]' and translate(nickname,chr(1564) || chr(8206) || chr(8207) || chr(8232) || chr(8233) || chr(8234) || chr(8235) || chr(8236) || chr(8237) || chr(8238) || chr(8294) || chr(8295) || chr(8296) || chr(8297),'') = nickname),
+  nickname text not null check (char_length(nickname) between 1 and 40 and nickname = btrim(nickname) and pg_catalog.btrim(nickname, U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF') <> '' and nickname !~ '[[:cntrl:]]' and translate(nickname,chr(1564) || chr(8206) || chr(8207) || chr(8232) || chr(8233) || chr(8234) || chr(8235) || chr(8236) || chr(8237) || chr(8238) || chr(8294) || chr(8295) || chr(8296) || chr(8297),'') = nickname),
   participation_points bigint not null default 0 check (participation_points >= 0)
 );
 -- Revocation marker and invitation issuance quota retained after opt-out until
@@ -153,6 +153,9 @@ begin
  select p.progress_epoch into e from public.game9k_progress_profiles p where p.user_id=auth.uid();
  return query select v,e;
 end $$;
+-- Reject names made solely of ECMAScript whitespace even for direct RPC callers.
+-- Keep btrim's existing ASCII-only storage semantics; other whitespace around
+-- visible text is preserved. This is not Unicode spoof detection.
 -- The nickname is self-chosen, not verified identity or proof of guardianship.
 create function public.game9k_enable_progress(p_confirm_13_plus boolean, p_nickname text, p_expected_user_id uuid, p_consent_version uuid) returns void language plpgsql security definer set search_path = '' as $$
 declare current_version uuid;
@@ -160,7 +163,7 @@ begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
  if p_expected_user_id is distinct from auth.uid() then raise exception 'Account changed'; end if;
  if p_confirm_13_plus is distinct from true then raise exception 'Age confirmation required'; end if;
- if p_nickname is null or char_length(btrim(p_nickname)) not between 1 and 40 or p_nickname ~ '[[:cntrl:]]' or translate(p_nickname,chr(1564) || chr(8206) || chr(8207) || chr(8232) || chr(8233) || chr(8234) || chr(8235) || chr(8236) || chr(8237) || chr(8238) || chr(8294) || chr(8295) || chr(8296) || chr(8297),'') <> p_nickname then raise exception 'Invalid nickname'; end if;
+ if p_nickname is null or char_length(btrim(p_nickname)) not between 1 and 40 or pg_catalog.btrim(p_nickname, U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF') = '' or p_nickname ~ '[[:cntrl:]]' or translate(p_nickname,chr(1564) || chr(8206) || chr(8207) || chr(8232) || chr(8233) || chr(8234) || chr(8235) || chr(8236) || chr(8237) || chr(8238) || chr(8294) || chr(8295) || chr(8296) || chr(8297),'') <> p_nickname then raise exception 'Invalid nickname'; end if;
  select c.consent_version into current_version from public.game9k_progress_consent_versions c where c.user_id=auth.uid() for update;
  if not found or p_consent_version is null or current_version <> p_consent_version then raise exception 'Consent changed'; end if;
  if exists(select 1 from public.game9k_progress_profiles where user_id=auth.uid()) then raise exception 'Progress already enabled'; end if;
@@ -171,7 +174,7 @@ create function public.game9k_set_progress_nickname(p_nickname text, p_expected_
 begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
  if p_expected_user_id is distinct from auth.uid() then raise exception 'Account changed'; end if;
- if p_nickname is null or char_length(btrim(p_nickname)) not between 1 and 40 or p_nickname ~ '[[:cntrl:]]' or translate(p_nickname,chr(1564) || chr(8206) || chr(8207) || chr(8232) || chr(8233) || chr(8234) || chr(8235) || chr(8236) || chr(8237) || chr(8238) || chr(8294) || chr(8295) || chr(8296) || chr(8297),'') <> p_nickname then raise exception 'Invalid nickname'; end if;
+ if p_nickname is null or char_length(btrim(p_nickname)) not between 1 and 40 or pg_catalog.btrim(p_nickname, U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF') = '' or p_nickname ~ '[[:cntrl:]]' or translate(p_nickname,chr(1564) || chr(8206) || chr(8207) || chr(8232) || chr(8233) || chr(8234) || chr(8235) || chr(8236) || chr(8237) || chr(8238) || chr(8294) || chr(8295) || chr(8296) || chr(8297),'') <> p_nickname then raise exception 'Invalid nickname'; end if;
  update public.game9k_progress_profiles set nickname=btrim(p_nickname), nickname_revision=gen_random_uuid() where user_id=auth.uid() and progress_epoch=p_progress_epoch and nickname_revision=p_nickname_revision;
  if not found then raise exception 'Progress not enabled or changed'; end if;
  update public.game9k_family_invites set nickname_version=gen_random_uuid() where creator_id=auth.uid() and used_at is null;
