@@ -3,12 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { extractGames } = require('../scripts/catalog-maintenance');
 const translations = require('../data/descriptions-vi.json');
+const english = require('../data/descriptions-en.json');
+const {checkVietnamese}=require('./helpers/description-catalog-contract');
 
-test('Vietnamese descriptions match the current source and cover the catalog', () => {
+test('Vietnamese descriptions match their source; only marked English sources may omit them', () => {
   const games = extractGames(fs.readFileSync('index.html', 'utf8'));
-  assert.ok(games.length > 0);
-  for (const game of games) {
-    assert.equal(translations[game.url]?.source, game.desc, game.titolo);
-    assert.ok(translations[game.url]?.vi, game.titolo);
-  }
+  checkVietnamese(games,translations,english);
 });

@@ -11,6 +11,9 @@ test('every current catalog game has a source-validated English description', ()
     const item = enDescriptions[game.url];
     assert.equal(item?.source, game.desc, game.titolo);
     assert.ok(item.en.trim(), game.titolo);
+    // Explicit English-source provenance is optional for legacy games, but a
+    // present marker must match the exact source, not a translation of it.
+    if (Object.hasOwn(item,'sourceLanguage')) {assert.equal(item.sourceLanguage,'en',game.titolo);assert.equal(item.en,game.desc,game.titolo)}
     assert.equal(translatedGameDescription(game, 'en', viDescriptions, multilingual, enDescriptions), item.en);
     if (game.desc === 'del gioco completa') assert.match(item.en, /has not supplied a detailed description/);
   }
