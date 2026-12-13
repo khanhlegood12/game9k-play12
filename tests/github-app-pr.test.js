@@ -37,7 +37,7 @@ test('GitHub App JWT is signed and configuration is validated', () => {
 });
 
 test('creates catalog and translation commits and a review PR, then recovers idempotently', async () => {
-  const previous = global.fetch; let branch = false, pr = null, files = {}, writes = 0, createdBody = '';
+  const previous = global.fetch; let branch = false, pr = null, files = {}, writes = 0, createdBody = '', treeFault = '', pullReads = 0;
   const branchSha='a'.repeat(40),mainSha='b'.repeat(40);
   global.fetch = async (url, options) => {
     const u = new URL(url), path = u.pathname, method = options.method;
@@ -45,8 +45,10 @@ test('creates catalog and translation commits and a review PR, then recovers ide
     assert.equal(options.headers.Authorization, 'Bearer installation-token');
     if (path.endsWith('/git/ref/heads/studio/submission-' + submission.id)) return branch ? answer({object:{sha:branchSha}}) : answer({},404);
     if (path.endsWith('/git/ref/heads/main')) return answer({object:{sha:mainSha}});
-    if (path.endsWith('/git/commits/'+mainSha)) return answer({tree:{sha:'tree-sha'}});
-    if (path.endsWith('/git/commits/'+branchSha)) return answer({sha:branchSha,parents:[{sha:mainSha}]});
+    if (path.endsWith('/git/commits/'+mainSha)) return answer({sha:mainSha,tree:{sha:baseTreeSha}});
+    if (path.endsWith('/git/commits/'+branchSha)) return answer({sha:branchSha,parents:[{sha:mainSha}],tree:{sha:headTreeSha}});
+    if (path.endsWith('/git/trees/'+baseTreeSha)) return answer(fictionalTree(baseTreeSha,original,'{}'));
+    if (path.endsWith('/git/trees/'+headTreeSha)) { const t=fictionalTree(headTreeSha,files['index.html'],files['data/descriptions-vi.json']);if(treeFault==='extra')t.tree.push({path:'hidden.txt',type:'blob',mode:'100644',sha:'8'.repeat(40)});if(treeFault==='truncated')t.truncated=true;return answer(t); }
     if (path.endsWith(`/compare/${mainSha}...${mainSha}`)) return answer({status:'identical'});
     if (path.endsWith(`/compare/${mainSha}...${branchSha}`)) return answer({status:'ahead',total_commits:1,files:[{filename:'index.html',status:'modified'},{filename:'data/descriptions-vi.json',status:'modified'}]});
     if (path.endsWith('/contents/data/categories.json')) return answer({encoding:'base64',content:Buffer.from(categorySnapshot).toString('base64')});
@@ -56,7 +58,7 @@ test('creates catalog and translation commits and a review PR, then recovers ide
     if (path.endsWith('/git/trees') && method==='POST') { const data=JSON.parse(options.body); for (const f of data.tree) files[f.path]=f.content; return answer({sha:'new-tree'}); }
     if (path.endsWith('/git/commits') && method==='POST') return answer({sha:'new-commit'});
     if (path.endsWith('/git/refs') && method==='POST') { branch=true; return answer({},201); }
-    if (path.endsWith('/pulls') && method==='GET') return answer(pr ? [pr] : []);
+    if (path.endsWith('/pulls') && method==='GET') {pullReads++;return answer(pr ? [pr] : [])};
     if (path.endsWith('/pulls') && method==='POST') { writes++; createdBody=JSON.parse(options.body).body; pr={html_url:'https://github.com/khanhlegood2/giochi-playcombo/pull/999',state:'open',body:createdBody,head:{sha:branchSha,ref:`studio/submission-${submission.id}`,repo:{full_name:'khanhlegood2/giochi-playcombo'}},base:{ref:'main',repo:{full_name:'khanhlegood2/giochi-playcombo'}}}; return answer(pr,201); }
     throw new Error(`Unexpected ${method} ${url}`);
   };
@@ -69,6 +71,10 @@ test('creates catalog and translation commits and a review PR, then recovers ide
     assert.match(createdBody, /Test Studio/);
     assert.match(createdBody, new RegExp(adminId));
     assert.ok(createdBody.includes(submission.url));
+    // Even when a deterministic branch was just created, an inconsistent
+    // tree must stop before finding or opening any PR.
+    for(const fault of ['extra','truncated']){branch=false;pr=null;treeFault=fault;const before=pullReads;await assert.rejects(createSubmissionPR(submission,config,adminId),/tree requires manual review/);assert.equal(pullReads,before);assert.equal(writes,1);assert.equal(branch,true)}
+
   } finally { global.fetch = previous; }
 });
 
@@ -163,21 +169,35 @@ test('reusing a PR checks pinned catalog, Vietnamese text, canonical body and PR
   const previous=global.fetch,sha='c'.repeat(40),other='d'.repeat(40),baseSha='b'.repeat(40),branch=`studio/submission-${submission.id}`;
   const originalAdmin=adminId, retryAdmin='0f18c329-9041-4f5c-80bf-f8235f2d12cb';
   let translation=JSON.stringify({[submission.url]:{source:submission.desc,vi:submission.desc}},null,2)+'\n',body=submissionBody(submission,originalAdmin),head=sha,baseRef='main',refs=[],mutations=0;
-  let branchUnavailable=false,prAbsent=false,prState='open';
+  let branchUnavailable=false,prAbsent=false,prState='open',treeFault='',pullReads=0;
   let html=addSubmissionToCatalog(original,submission),parentList=[{sha:baseSha}],ancestorStatus='identical',changedFiles=[{filename:'index.html',status:'modified'},{filename:'data/descriptions-vi.json',status:'modified'}];
   global.fetch=async(url,options)=>{
     const u=new URL(url),path=u.pathname;
     if(path==='/app/installations/456/access_tokens')return answer({token:'mock-token'});
     if(path.endsWith('/git/ref/heads/'+branch))return branchUnavailable?answer({},404):answer({object:{sha}});
     if(path.endsWith('/git/ref/heads/main'))return answer({object:{sha:baseSha}});
-    if(path.endsWith('/git/commits/'+sha))return answer({sha,parents:parentList});
+    if(path.endsWith('/git/commits/'+sha))return answer({sha,parents:parentList,tree:{sha:treeFault==='head-sha'?'invalid':headTreeSha}});
+    if(path.endsWith('/git/commits/'+baseSha))return answer({sha:treeFault==='parent-sha'?other:baseSha,tree:{sha:baseTreeSha}});
+    if(path.endsWith('/git/trees/'+baseTreeSha)){const t=fictionalTree(baseTreeSha,original,'{}');if(treeFault==='hidden')t.tree.push({path:'extra.txt',type:'blob',mode:'100644',sha:'1'.repeat(40)});return answer(t)}
+    if(path.endsWith('/git/trees/'+headTreeSha)){
+      const t=fictionalTree(headTreeSha,html,translation);
+      if(treeFault==='hidden')t.tree.push({path:'extra.txt',type:'blob',mode:'100644',sha:'2'.repeat(40)});
+      if(treeFault==='extra')t.tree.push({path:'extra.txt',type:'blob',mode:'100644',sha:'2'.repeat(40)});
+      if(treeFault==='mode')t.tree.find(e=>e.path==='index.html').mode='100755';
+      if(treeFault==='digest')t.tree.find(e=>e.path==='index.html').sha='8'.repeat(40);
+      if(treeFault==='truncated')t.truncated=true;
+      if(treeFault==='wrong-tree')t.sha='8'.repeat(40);
+      if(treeFault==='large')return new Response('{}',{status:200,headers:{'content-length':String(16*1024*1024+1)}});
+      if(treeFault==='stream')return new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array(16*1024*1024+1));c.close()}}),{status:200});
+      return answer(t);
+    }
     if(path.endsWith(`/compare/${baseSha}...${baseSha}`))return answer({status:ancestorStatus});
     if(path.endsWith(`/compare/${baseSha}...${sha}`))return answer({status:'ahead',total_commits:1,files:changedFiles});
     if(path.endsWith('/contents/data/categories.json')) return answer({encoding:'base64',content:Buffer.from(categorySnapshot).toString('base64')});
     if(path.endsWith('/contents/data/translations.json'))return answer({encoding:'base64',content:Buffer.from(categoryLabels).toString('base64')});
     if(path.endsWith('/contents/index.html')){refs.push(u.searchParams.get('ref'));return answer({encoding:'base64',content:Buffer.from(u.searchParams.get('ref')===baseSha?original:html).toString('base64')})}
     if(path.endsWith('/contents/data/descriptions-vi.json')){refs.push(u.searchParams.get('ref'));return answer({encoding:'base64',content:Buffer.from(u.searchParams.get('ref')===baseSha?'{}':translation).toString('base64')})}
-    if(path.endsWith('/pulls')&&options.method==='GET')return answer(prAbsent?[]:[{html_url:'https://github.com/khanhlegood2/giochi-playcombo/pull/99',state:prState,merged_at:prState==='closed'?'2026-12-01T00:00:00Z':null,body,head:{sha:head,ref:branch,repo:{full_name:'khanhlegood2/giochi-playcombo'}},base:{ref:baseRef,repo:{full_name:'khanhlegood2/giochi-playcombo'}}}]);
+    if(path.endsWith('/pulls')&&options.method==='GET'){pullReads++;return answer(prAbsent?[]:[{html_url:'https://github.com/khanhlegood2/giochi-playcombo/pull/99',state:prState,merged_at:prState==='closed'?'2026-12-01T00:00:00Z':null,body,head:{sha:head,ref:branch,repo:{full_name:'khanhlegood2/giochi-playcombo'}},base:{ref:baseRef,repo:{full_name:'khanhlegood2/giochi-playcombo'}}}])};
     if(options.method!=='GET')mutations++;
     throw Error('Unexpected network request');
   };
@@ -190,6 +210,10 @@ test('reusing a PR checks pinned catalog, Vietnamese text, canonical body and PR
     branchUnavailable=true;await assert.rejects(createSubmissionPR(openClaim,config,retryAdmin),/branch unavailable/);branchUnavailable=false;
     prState='closed';await assert.rejects(createSubmissionPR(openClaim,config,retryAdmin),/Existing PR changed/);prState='open';
     assert.equal(mutations,0);
+    for(const fault of ['hidden','extra','mode','digest','truncated','wrong-tree','large','stream','head-sha','parent-sha']){
+      treeFault=fault;const before=pullReads;await assert.rejects(createSubmissionPR(submission,config,retryAdmin),/tree|history/i,fault);assert.equal(pullReads,before,fault);assert.equal(mutations,0,fault);
+    }
+    treeFault='';
     html=addSubmissionToCatalog(original,submission)+'<script>unexpected()</script>';await assert.rejects(createSubmissionPR(submission,config,retryAdmin),/branch content changed/);html=addSubmissionToCatalog(original,submission);
     changedFiles=[...changedFiles,{filename:'app/other.js',status:'modified'}];await assert.rejects(createSubmissionPR(submission,config,retryAdmin),/Unexpected submission branch changes/);changedFiles=changedFiles.slice(0,2);
     parentList=[{sha:baseSha},{sha:other}];await assert.rejects(createSubmissionPR(submission,config,retryAdmin),/branch history/);parentList=[{sha:baseSha}];
