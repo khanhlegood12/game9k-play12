@@ -7,8 +7,14 @@ const { validateSubmission } = require('../lib/submission-catalog');
 
 test('Studio presents one unique translated option per category group', () => {
   const source = fs.readFileSync('app/components/studio-client.js', 'utf8');
-  assert.match(source, /categoryOptions = groups\.map\(group => \(\{ value: group\.keys\[0\], index: group\.index \}\)\)/);
-  assert.match(source, /categoryOptions\.map\(option=><option key=\{option\.value\} value=\{option\.value\}>\{catalogTranslations\[lang\]\[13\]\[option\.index\]\}/);
+  assert.match(source, /<StudioCategorySearch\b/);
+  const component = fs.readFileSync('app/components/studio-category-search.js', 'utf8');
+  assert.match(component, /value=\{group\.keys\[0\]\}/);
+  assert.match(component, /labels\[group\.index\]/);
+  const {findStudioCategories}=require('../lib/studio-category-search');
+  for(const [lang,labels] of Object.entries(translations)){
+    assert.deepEqual(findStudioCategories(groups,labels[13],'').map(g=>g.keys[0]),groups.map(g=>g.keys[0]),lang);
+  }
   const keys = groups.map(g => g.keys[0]);
   assert.equal(new Set(keys).size, groups.length);
   for (const [lang, labels] of Object.entries(translations)) {

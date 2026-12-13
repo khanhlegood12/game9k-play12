@@ -1,0 +1,14 @@
+{
+  "vi": ["Tìm thể loại hiện có", "Không tìm thấy thể loại phù hợp. Lựa chọn hiện tại không thay đổi.", "đang chọn"],
+  "en": ["Search existing categories", "No matching categories found. Your current selection has not changed.", "selected"],
+  "zh": ["搜索现有类别", "未找到匹配的类别。当前选择未更改。", "当前选择"],
+  "es": ["Buscar categorías existentes", "No se encontraron categorías. La selección actual no ha cambiado.", "seleccionada"],
+  "hi": ["मौजूदा श्रेणियाँ खोजें", "कोई मिलती श्रेणी नहीं मिली। आपका मौजूदा चयन नहीं बदला है।", "चयनित"],
+  "ar": ["البحث في الفئات الموجودة", "لم يتم العثور على فئات مطابقة. لم يتغير اختيارك الحالي.", "المحددة"],
+  "fr": ["Rechercher parmi les catégories existantes", "Aucune catégorie correspondante. Votre sélection actuelle reste inchangée.", "sélectionnée"],
+  "pt": ["Buscar categorias existentes", "Nenhuma categoria correspondente. A seleção atual não foi alterada.", "selecionada"],
+  "ru": ["Поиск существующих категорий", "Подходящих категорий нет. Текущий выбор не изменился.", "выбрана"],
+  "ja": ["既存のカテゴリを検索", "一致するカテゴリがありません。現在の選択は変更されていません。", "選択中"],
+  "ko": ["기존 카테고리 검색", "일치하는 카테고리가 없습니다. 현재 선택은 변경되지 않았습니다.", "선택됨"],
+  "it": ["Cerca tra le categorie esistenti", "Nessuna categoria corrispondente. La selezione attuale non è cambiata.", "selezionata"]
+}
