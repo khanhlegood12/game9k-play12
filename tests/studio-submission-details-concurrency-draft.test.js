@@ -19,7 +19,7 @@ test('draft category decisions serialize with competing reviewers and PR claims'
   let row=(await rootClient.query('select categoria,status from public.game9k_submissions where id=$1',[s.id])).rows[0];assert.equal(row.categoria,'word-games');assert.equal(row.status,'pending');
   // Different submissions can race to reserve the same proposed category.
   const first=await submission(),second=await submission();await a.query('begin');await reviewBy(a,[first.id,first.revision,'number-games','Number games']);
-  const duplicate=reviewBy(b,[second.id,second.revision,'number-games','Number games']);duplicate.catch(()=>{});await blocked(b);await a.query('commit');await assert.rejects(duplicate,/Category reservation conflict/);
+  const duplicate=reviewBy(b,[second.id,second.revision,'different-key','\u00a0Ｎｕｍｂｅｒ　ｇａｍｅｓ\ufeff']);duplicate.catch(()=>{});await blocked(b);await a.query('commit');await assert.rejects(duplicate,/Category reservation conflict/);
   const unchanged=(await rootClient.query('select categoria,status from public.game9k_submissions where id=$1',[second.id])).rows[0];assert.equal(unchanged.categoria,'puzzle');assert.equal(unchanged.status,'pending');
   const secondDetail=(await rootClient.query('select category_reviewed from public.game9k_submission_details_draft where submission_id=$1',[second.id])).rows[0];assert.equal(secondDetail.category_reviewed,false);
   await assert.rejects(reviewBy(b,[second.id,second.revision,'other-key','NUMBER GAMES']),/Category reservation conflict/);
