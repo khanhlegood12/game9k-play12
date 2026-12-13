@@ -23,4 +23,6 @@ Local PGlite tests exercise both the old schema and repository migrations, inclu
 
 The repository also contains a preparatory category registry migration; its original CHECK stays in force and no new category is enabled. It has not been applied to live and is outside the preflight checks. See `docs/studio-category-registry-stage.md` for lock and synchronization limits.
 
+A separate empty multilingual metadata preparation migration is also in the repository but outside this preflight. It has not been applied live and denies legacy PR claims outside READ COMMITTED. See `docs/studio-multilingual-preparation.md` before considering it.
+
 The new category/description functionality is still an isolated prototype. Its real form/API integration, idempotent request lifecycle, category synchronization, PR recovery, full authorization and safe promotion/release of category reservations remain unimplemented. A metadata match here is not a substitute for those requirements.
