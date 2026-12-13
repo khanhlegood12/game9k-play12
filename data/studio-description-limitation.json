@@ -1,0 +1,14 @@
+{
+  "vi": "Hiện biểu mẫu chỉ gửi một mô tả; khi xuất bản, mô tả này được gắn là tiếng Việt. Chưa hỗ trợ gửi riêng nhiều ngôn ngữ.",
+  "en": "The form currently submits one description, which is labeled Vietnamese when published. Separate multilingual descriptions are not yet supported.",
+  "zh": "目前表单只能提交一段描述，发布时会标记为越南语。暂不支持分别提交多种语言的描述。",
+  "es": "Actualmente el formulario envía una sola descripción, que se etiqueta como vietnamita al publicarse. Aún no admite descripciones separadas en varios idiomas.",
+  "hi": "फ़ॉर्म अभी केवल एक विवरण भेजता है, जिसे प्रकाशित करते समय वियतनामी के रूप में चिह्नित किया जाता है। अलग-अलग भाषाओं में विवरण अभी समर्थित नहीं हैं।",
+  "ar": "يرسل النموذج حالياً وصفاً واحداً يُوسم بأنه باللغة الفيتنامية عند النشر. لا يدعم بعد أوصافاً منفصلة بلغات متعددة.",
+  "fr": "Le formulaire envoie actuellement une seule description, étiquetée en vietnamien lors de la publication. Les descriptions distinctes en plusieurs langues ne sont pas encore prises en charge.",
+  "pt": "O formulário envia atualmente uma única descrição, identificada como vietnamita na publicação. Descrições separadas em vários idiomas ainda não são aceitas.",
+  "ru": "Сейчас форма отправляет только одно описание, которое при публикации помечается как вьетнамское. Отдельные описания на нескольких языках пока не поддерживаются.",
+  "ja": "現在、このフォームで送信できる説明は1つだけで、公開時にはベトナム語として扱われます。言語ごとに別の説明を送信する機能にはまだ対応していません。",
+  "ko": "현재 양식은 설명 하나만 전송하며, 게시할 때 베트남어로 표시합니다. 언어별로 별도의 설명을 보내는 기능은 아직 지원하지 않습니다.",
+  "it": "Il modulo invia attualmente una sola descrizione, indicata come vietnamita al momento della pubblicazione. Le descrizioni separate in più lingue non sono ancora supportate."
+}
