@@ -18,6 +18,7 @@ for(const status of ['draft','pending','approved','rejected','suspended'])test(`
   });
   const page=await context.newPage();page.setDefaultTimeout(7000);await page.addInitScript(()=>localStorage.setItem('playcombo-language','vi'));await page.goto(origin.origin+'/studio/');await page.locator('details.auth-email summary').click();await page.getByLabel('Email',{exact:true}).fill('a@example.invalid');await page.getByLabel('Mật khẩu',{exact:true}).fill('fictional');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
   const form=page.locator('form.studio-form'),submit=form.getByRole('button',{name:'Gửi chờ duyệt'});await page.waitForFunction(()=>document.querySelector('form.studio-form input[name=studio_name]')?.value==='Studio A');
+  if(status!=='suspended')await form.getByText(require('../data/studio-submission-owned-profile.json').vi[1],{exact:false}).waitFor();
   await form.locator('[name=titolo]').fill('Game');await form.locator('[name=url]').fill('https://example.invalid/game');await form.locator('[name=img]').fill('https://example.invalid/image');await form.locator('[name=desc]').fill('Example');
   if(status==='suspended'){
    assert.equal(await submit.isDisabled(),true);await form.evaluate(element=>element.requestSubmit());await page.waitForTimeout(200);assert.equal(writes.length,0);assert.equal(await form.locator('[name=titolo]').inputValue(),'Game');
