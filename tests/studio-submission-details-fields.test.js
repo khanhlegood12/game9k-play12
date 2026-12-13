@@ -5,7 +5,7 @@ function loadComponent(component='studio-submission-details-fields'){
  const file=path.resolve('app/components/'+component+'.js'),source=fs.readFileSync(file,'utf8');
  const output=babel.core().transformSync(source,{filename:file,babelrc:false,configFile:false,presets:[[babel.presetReact().default,{runtime:'classic'}]],plugins:[babel.pluginTransformModulesCommonjs().default]}).code;
  // JSX classic runtime requires React in scope in this isolated test.
- const m=new Module(file,module);m.filename=file;m.paths=Module._nodeModulePaths(path.dirname(file));m.require=function(request){if(request==='./studio-category-search')return {__esModule:true,default:loadComponent('studio-category-search')};return Module.prototype.require.call(this,request)};m._compile('var React=require("react");\n'+output,file);return m.exports.default;
+ const m=new Module(file,module);m.filename=file;m.paths=Module._nodeModulePaths(path.dirname(file));m.require=function(request){if(request==='./studio-category-search')return {__esModule:true,default:loadComponent('studio-category-search')};if(request==='./studio-category-name-input-draft')return {__esModule:true,default:loadComponent('studio-category-name-input-draft')};return Module.prototype.require.call(this,request)};m._compile('var React=require("react");\n'+output,file);return m.exports.default;
 }
 test('prototype renders one English and the selected local description for every supported language',()=>{
  const Component=loadComponent(),labels=require('../data/studio-submission-details-fields.json'),fn=()=>{};
@@ -62,4 +62,15 @@ test('fictional admin description preview shows exactly the submitted languages 
 test('fictional admin language selector has copy for every supported language',()=>{
  const labels=require('../data/studio-review-language-draft.json'),{LANGUAGES}=require('../lib/studio-submission-content');
  assert.deepEqual(Object.keys(labels).sort(),[...LANGUAGES].sort());for(const label of Object.values(labels))assert.ok(typeof label==='string'&&label.trim());
+});
+test('both draft category name fields expose translated raw Unicode code-point limits',()=>{
+ const limits=require('../data/studio-category-name-limit.json'),labels=require('../data/studio-submission-details-fields.json'),Submission=loadComponent(),Review=loadComponent('studio-category-review-draft'),fn=()=>{};
+ assert.deepEqual(Object.keys(limits).sort(),Object.keys(labels).sort());
+ for(const lang of Object.keys(labels)){
+  assert.ok(limits[lang].includes('100'),lang);
+  const submission=renderToStaticMarkup(React.createElement(Submission,{lang,category:'__proposal__',onCategoryChange:fn,proposal:'😀'.repeat(100),onProposalChange:fn,drafts:{en:'English'},onDraftChange:fn}));
+  assert.match(submission,/maxLength="400"[^>]*name="category-proposal"/);assert.ok(submission.includes(limits[lang]));assert.doesNotMatch(submission,/aria-invalid="true"/);
+  const invalid=renderToStaticMarkup(React.createElement(Submission,{lang,category:'__proposal__',onCategoryChange:fn,proposal:'x'.repeat(101),onProposalChange:fn,drafts:{en:'English'},onDraftChange:fn}));assert.match(invalid,/aria-invalid="true"/);
+  const review=renderToStaticMarkup(React.createElement(Review,{lang,proposedName:'Word games',reservedSlugs:[],onDecision:fn}));assert.match(review,/maxLength="400"[^>]*name="review-category-name"/);assert.ok(review.includes(limits[lang]));
+ }
 });

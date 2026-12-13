@@ -3,6 +3,7 @@
 // Do not wire to live submission until the coordinated backend is reviewed.
 import {useId} from 'react';
 import StudioCategorySearch from './studio-category-search';
+import StudioCategoryNameInputDraft from './studio-category-name-input-draft';
 import labels from '../../data/studio-submission-details-fields.json';
 
 export default function StudioSubmissionDetailsFields({lang,category,onCategoryChange,proposal,onProposalChange,drafts,onDraftChange,disabled=false}){
@@ -16,7 +17,7 @@ export default function StudioSubmissionDetailsFields({lang,category,onCategoryC
   <legend>{copy[0]} &amp; {copy[4]}</legend>
   <div className="studio-form-group-fields">
    <StudioCategorySearch lang={locale} label={<>{copy[0]}{mark}</>} value={category} onChange={onCategoryChange} proposalLabel={copy[1]} selectName="category" required />
-   {category==='__proposal__'&&<label><span>{copy[2]}{mark}</span><input required name="category-proposal" maxLength={100} value={proposal} onChange={e=>onProposalChange(e.target.value)} aria-describedby={hintId}/><small id={hintId}>{copy[3]}</small></label>}
+   {category==='__proposal__'&&<label><span>{copy[2]}{mark}</span><StudioCategoryNameInputDraft lang={locale} name="category-proposal" value={proposal} onChange={onProposalChange} describedBy={hintId}/><small id={hintId}>{copy[3]}</small></label>}
    <label className="studio-form-wide"><span>{englishLabel}{mark}</span><textarea required name="description-en" lang="en" dir="auto" maxLength={3000} value={drafts.en||''} onChange={e=>onDraftChange('en',e.target.value)} /></label>
    {locale!=='en'&&<label className="studio-form-wide"><span>{localLabel}{mark}</span><textarea required name="description-local" lang={locale} dir="auto" maxLength={3000} value={drafts[locale]||''} onChange={e=>onDraftChange(locale,e.target.value)} /></label>}
   </div>
