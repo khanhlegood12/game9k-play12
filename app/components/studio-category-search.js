@@ -13,10 +13,14 @@ export default function StudioCategorySearch({lang,label,value,onChange,proposal
  const labels=translations[locale][13],matches=findStudioCategories(groups,labels,query,allLabels),selected=groups.find(group=>group.keys[0]===value);
  const retained=!!selected&&!matches.some(group=>group.keys[0]===selected.keys[0]);
  const shown=retained?groups.filter(group=>group===selected||matches.includes(group)):matches;
+ // A search filters choices but does not itself select a result. Make the
+ // retained value explicit even when there are matching alternatives.
+ const proposalRetained=!!proposalLabel && value===proposalValue && !!query.trim();
+ const notice=!matches.length?copy[1]:(retained||proposalRetained)?copy[3]:'';
  return <>
-  <label><span>{copy[0]}</span><input type="search" name="category-search" aria-label={copy[0]} autoComplete="off" maxLength={120} value={query} aria-describedby={!matches.length?statusId:undefined} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing)e.preventDefault()}} /><span id={statusId} aria-live="polite">{!matches.length?copy[1]:''}</span></label>
+  <label><span>{copy[0]}</span><input type="search" name="category-search" aria-label={copy[0]} autoComplete="off" maxLength={120} value={query} aria-describedby={notice?statusId:undefined} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing)e.preventDefault()}} /><span id={statusId} aria-live="polite">{notice}</span></label>
   {proposalLabel&&!matches.length&&value!==proposalValue&&<button type="button" className="action-secondary" onClick={()=>{onChange(proposalValue);selectRef.current?.focus()}}>{proposalLabel}</button>}
-  <label>{label}<select ref={selectRef} name={selectName} required={required} value={value} onChange={e=>onChange(e.target.value)}>
+  <label>{label}<select ref={selectRef} name={selectName} required={required} aria-describedby={notice?statusId:undefined} value={value} onChange={e=>onChange(e.target.value)}>
    {shown.map(group=><option key={group.index} value={group.keys[0]}>{labels[group.index]}{retained&&group===selected?` (${copy[2]})`:''}</option>)}
    {proposalLabel&&<option value={proposalValue}>{proposalLabel}</option>}
   </select></label>
