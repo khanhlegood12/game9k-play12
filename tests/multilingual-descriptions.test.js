@@ -5,22 +5,11 @@ const translations = require('../data/descriptions-multilingual.json');
 const notices = require('../data/description-fallback-notices.json');
 const fs = require('node:fs');
 const viDescriptions = require('../data/descriptions-vi.json');
+const englishDescriptions = require('../data/descriptions-en.json');
+const {checkMultilingual}=require('./helpers/description-catalog-contract');
 const { translatedGameDescription } = require('../lib/game-description');
-test('all 2048 games have source-validated copy in 12 supported languages', () => {
-  const langs = ['en','zh','es','hi','ar','fr','pt','ru','ja','ko','it'];
-  const categoryGames = games.filter(g => g.categoria === '2048');
-  assert.equal(categoryGames.length, 48);
-  for (const game of categoryGames) {
-    assert.ok(translations[game.url], game.titolo);
-    assert.equal(viDescriptions[game.url]?.source, game.desc, game.titolo);
-    assert.ok(viDescriptions[game.url]?.vi, game.titolo);
-  }
-  for (const [url, item] of Object.entries(translations)) {
-    const game = games.find(g => g.url === url);
-    assert.ok(game, url);
-    assert.equal(item.source, game.desc, url);
-    for (const lang of langs) assert.ok(typeof item[lang] === 'string' && item[lang].trim(), `${url}: ${lang}`);
-  }
+test('legacy 2048 translations remain complete; marked English sources may be partial', () => {
+  checkMultilingual(games,viDescriptions,translations,englishDescriptions);
 });
 test('fallback notices and source validation prevent misleading descriptions', () => {
   for (const lang of ['vi','en','zh','es','hi','ar','fr','pt','ru','ja','ko','it']) assert.ok(notices[lang]);

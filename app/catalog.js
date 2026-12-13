@@ -11,7 +11,7 @@ import multilingualDescriptions from '../data/descriptions-multilingual.json';
 import fallbackNotices from '../data/description-fallback-notices.json';
 import emptyMessages from '../data/catalog-empty-translations.json';
 import { pageSizeForGrid } from '../lib/catalog-pagination';
-import { translatedGameDescription } from '../lib/game-description';
+import { translatedGameDescription, sourceDescriptionLanguage } from '../lib/game-description';
 import { useLanguage } from './components/language';
 import SiteHeader from './components/site-header';
 
@@ -145,6 +145,6 @@ export default function Catalog({ categoryIndex = '' }) {
         items={games.filter(g => group.keys.includes((g.categoria || '').toLowerCase()))} card={card}
         onShowAll={() => selectCategory(group.index)} />)}
     </div>}
-    {game && <div className="overlay" onClick={() => { setGame(null); setPlaying(false); }}><section ref={dialogRef} className="dialog" role="dialog" aria-modal="true" aria-label={game.titolo} onClick={e => e.stopPropagation()}><button className="close" onClick={() => { setGame(null); setPlaying(false); }} aria-label={t[8]}>×</button>{playing ? <iframe title={game.titolo} src={game.url} allowFullScreen referrerPolicy="no-referrer" /> : <div className="game-info"><img className="game-info-art" src={game.img} alt="" /><h2>{game.titolo}</h2>{!translatedDescription && <p className="translation-notice">{fallbackNotices[lang]}</p>}<p lang={translatedDescription ? lang : undefined}>{translatedDescription || game.desc}</p><button className="play" onClick={playGame}>{t[6]}</button></div>}</section></div>}
+    {game && <div className="overlay" onClick={() => { setGame(null); setPlaying(false); }}><section ref={dialogRef} className="dialog" role="dialog" aria-modal="true" aria-label={game.titolo} onClick={e => e.stopPropagation()}><button className="close" onClick={() => { setGame(null); setPlaying(false); }} aria-label={t[8]}>×</button>{playing ? <iframe title={game.titolo} src={game.url} allowFullScreen referrerPolicy="no-referrer" /> : <div className="game-info"><img className="game-info-art" src={game.img} alt="" /><h2>{game.titolo}</h2>{!translatedDescription && <p className="translation-notice">{fallbackNotices[lang]}</p>}<p lang={translatedDescription ? lang : sourceDescriptionLanguage(game, englishDescriptions)} dir="auto">{translatedDescription || game.desc}</p><button className="play" onClick={playGame}>{t[6]}</button></div>}</section></div>}
   </main>;
 }
