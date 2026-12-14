@@ -25,3 +25,5 @@ A separate disposable per-game review pagination experiment is documented in [th
 A disposable report/hide experiment and a demonstrated delete-and-recreate bypass are documented in [the storage experiment](gamehub-storage-experiment.md). It is not effective moderation and must not be deployed.
 
 A follow-up disposable hold experiment closes the tested delete/recreate path only after a successful hide; PostgreSQL also demonstrates a deadlock and a delete-before-hide race. See [storage experiment](gamehub-storage-experiment.md); it is not production moderation.
+
+A further local case and cooperative lock-order experiment narrows the tested delete-before-hide gap but has no evidence or appeals and can hide newer unrelated content; direct writers still deadlock. See [storage experiment](gamehub-storage-experiment.md). It is not release-ready.
