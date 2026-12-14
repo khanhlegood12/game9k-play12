@@ -1,0 +1,20 @@
+'use strict';
+// Two test-only owner connections, local socket cluster. Never use with production.
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{execFileSync}=require('node:child_process'),{Client}=require('pg');
+const bin=process.env.FAMILY_TEST_PG_BIN,id='11111111-1111-4111-8111-111111111111',a='a'.repeat(64),b='b'.repeat(64),c='c'.repeat(64);
+test('waiting READ COMMITTED compare-and-set fails on changed key but succeeds after ABA',{skip:!bin,timeout:60000},async()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'hub-catalog-pg-')),data=path.join(root,'data'),socket=path.join(root,'socket'),clients=[];fs.mkdirSync(socket);let started=false;const run=(e,args)=>execFileSync(path.join(bin,e),args,{stdio:'pipe'});
+ try{run('initdb',['-D',data,'-A','trust','-U','postgres','--no-locale','--encoding=UTF8']);run('pg_ctl',['-D',data,'-l',path.join(root,'pg.log'),'-o',`-F -c listen_addresses='' -c unix_socket_directories=${socket}`,'-w','start']);started=true;
+ const connect=async()=>{const x=new Client({host:socket,user:'postgres',database:'postgres',port:5432});await x.connect();clients.push(x);await x.query("set statement_timeout='10s'");return x},admin=await connect(),writer=await connect(),stale=await connect(),observer=await connect();
+ await admin.query('create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select null::uuid$$;');await admin.query(fs.readFileSync('supabase/drafts/gamehub_profiles_reviews.sql','utf8'));await admin.query('insert into public.game9k_hub_catalog_draft(id,source_key) values($1,$2)',[id,a]);await admin.query(fs.readFileSync('supabase/drafts/gamehub_catalog_alias_invariants.sql','utf8'));await admin.query('insert into public.game9k_hub_catalog_aliases_draft(source_key,game_id) values($1,$3),($2,$3)',[b,c,id]);
+ const update=(client,from,to)=>client.query('update public.game9k_hub_catalog_draft set source_key=$1 where id=$2 and source_key=$3 returning source_key',[to,id,from]);
+ const blocked=async()=>{const until=Date.now()+5000;while(Date.now()<until){if((await observer.query('select cardinality(pg_blocking_pids($1)) n',[stale.processID])).rows[0].n>0)return;await new Promise(r=>setTimeout(r,10))}throw Error('Expected lock wait')};
+ // Both requests start from a prior observation of A. A competing transaction
+ // holds the row; the waiting statement rechecks its condition after commit.
+ await writer.query('begin');assert.equal((await update(writer,a,b)).rowCount,1);let pending=update(stale,a,c);pending.catch(()=>{});await blocked();await writer.query('commit');assert.equal((await pending).rowCount,0);
+ await admin.query('update public.game9k_hub_catalog_draft set source_key=$1 where id=$2',[a,id]);await writer.query('begin');assert.equal((await update(writer,a,b)).rowCount,1);assert.equal((await update(writer,b,a)).rowCount,1);pending=update(stale,a,c);pending.catch(()=>{});await blocked();await writer.query('commit');assert.equal((await pending).rowCount,1);assert.equal((await admin.query('select source_key from public.game9k_hub_catalog_draft where id=$1',[id])).rows[0].source_key,c);
+ // An independent alias append changes history but leaves the primary intact,
+ // so primary-only CAS still cannot establish snapshot freshness.
+ await admin.query('update public.game9k_hub_catalog_draft set source_key=$1 where id=$2',[a,id]);await admin.query('insert into public.game9k_hub_catalog_aliases_draft(source_key,game_id) values($1,$2)',['d'.repeat(64),id]);assert.equal((await update(stale,a,b)).rowCount,1);assert.equal((await admin.query('select count(*)::int n from public.game9k_hub_catalog_aliases_draft where game_id=$1',[id])).rows[0].n,4);
+ }finally{for(const x of clients)await x.end().catch(()=>{});if(started)try{run('pg_ctl',['-D',data,'-m','immediate','-w','stop'])}catch{}fs.rmSync(root,{recursive:true,force:true})}
+});
