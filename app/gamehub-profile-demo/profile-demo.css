@@ -7,3 +7,5 @@
 .hub-back-arrow{display:inline-block}:dir(rtl) .hub-back-arrow{transform:scaleX(-1)}
 
 .hub-visitor-preview{max-width:900px;margin:32px auto}.hub-visitor-preview>section{margin-top:24px;padding:clamp(18px,4vw,30px);border:1px solid var(--border-subtle);border-radius:16px;background:var(--surface-raised)}.hub-visitor-preview h1,.hub-visitor-preview h2{overflow-wrap:anywhere}.hub-visitor-games ul{padding-inline-start:1.5rem;line-height:1.8}.hub-visitor-preview :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+.hub-delete-sample{display:inline-block;vertical-align:top;max-width:100%}.hub-delete-confirm{margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:10px}.hub-delete-confirm p{margin-top:0;overflow-wrap:anywhere}.hub-delete-confirm div{display:flex;flex-wrap:wrap;gap:8px}.hub-delete-notice:empty{display:none}.hub-card :focus-visible,.hub-tabs :focus-visible{outline:3px solid var(--accent);outline-offset:3px}

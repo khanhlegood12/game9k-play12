@@ -41,3 +41,5 @@ The demo is marked `noindex, nofollow` (an advisory crawler instruction, **not**
 In the in-memory add form, a game must be explicitly chosen (unless entering from a specific sample game page). Changing the search clears the pending choice, so an unrelated previously selected game cannot silently receive the sample review. The select's native required validation and the save handler both reject an empty choice; these are demo UX checks, not authorization or catalog identity validation.
 
 A sample opinion requires a star rating on save; otherwise it would be silently hidden from the review lists. Status-only records remain possible without an opinion or rating. This is a demo rule, not a decision about future production validation or moderation.
+
+Removing an in-memory sample game now requires an inline confirmation explaining that the sample status and review are also removed. Cancel/Escape returns focus to the initiating control; confirmation returns focus to the games control and announces the result. This only affects local demo state, not actual game or review deletion; no retention, undo, or production deletion semantics are implied.
