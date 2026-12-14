@@ -12,3 +12,6 @@ test('translated keys stay in sync with the English preview copy',()=>{
   for(const [lang,copy] of Object.entries(translations[group]))assert.deepEqual(Object.keys(copy).sort(),expected,`${group} ${lang}`);
  }
 });
+test('visitor simulation copy is present across all twelve supported languages',()=>{
+ const visitor=require('../lib/gamehub-visitor-preview-copy'),langs=['ar','en','es','fr','hi','it','ja','ko','pt','ru','vi','zh'];assert.deepEqual(Object.keys(visitor).sort(),langs);const keys=Object.keys(visitor.en).sort();assert.ok(keys.includes('privateHelp')&&keys.includes('intro')&&keys.includes('author'));for(const [lang,copy] of Object.entries(visitor)){assert.deepEqual(Object.keys(copy).sort(),keys,lang);for(const value of Object.values(copy))assert.ok(typeof value==='string'&&value.trim().length>0)}
+});
